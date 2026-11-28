@@ -38,7 +38,7 @@ export function publicAccountImport(preview) {
     status: preview.status || "validated",
     summary: preview.summary,
     rows: preview.rows,
-    canConfirm: preview.schemaVersion === 2 && Boolean(preview.displayFilename) &&
+    canConfirm: !preview.excluded && preview.schemaVersion === 2 && Boolean(preview.displayFilename) &&
       preview.status === "validated" && preview.summary.totalRows > 0 &&
       preview.summary.totalRows <= config.maxRows && preview.summary.invalidRows === 0 &&
       new Date(preview.expiresAt).getTime() > Date.now(),
@@ -103,7 +103,7 @@ export async function confirmAccountImport(previewId, owner) {
     if (!preview || preview.status === "completed" || new Date(preview.expiresAt).getTime() <= Date.now()) return stateResponse(preview);
     const cutoff = new Date(Date.now() - config.processingTimeoutMs);
     const recoverable = preview.status === "processing" && new Date(preview.processingStartedAt) <= cutoff;
-    if ((preview.status !== "validated" && !recoverable) || preview.schemaVersion !== 2 || !preview.displayFilename ||
+    if ((preview.status !== "validated" && !recoverable) || preview.excluded || preview.schemaVersion !== 2 || !preview.displayFilename ||
       preview.summary.invalidRows !== 0 || preview.summary.validRows !== preview.summary.totalRows)
       return stateResponse(preview);
     await assertImportPrerequisites({ users: User.collection, imports: AccountImport.collection, db: mongoose.connection.db });

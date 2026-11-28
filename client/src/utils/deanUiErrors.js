@@ -15,16 +15,20 @@ const messages = {
  SERVICE_UNAVAILABLE: 'This service is temporarily unavailable. Please try again later.',
  CSV_MISSING: 'Select one CSV file.',
  CSV_UNSUPPORTED: 'Select one supported CSV file.',
- CSV_TOO_LARGE: 'CSV file must be 1 MiB or smaller.',
- CSV_EMPTY: 'CSV must contain at least one data row.',
- CSV_INVALID: 'Check the CSV format, required columns, UTF-8 encoding and row limits, then upload again.',
- CSV_INVALID_HEADERS: 'Give every column a readable, nonempty header on the first row, then upload the CSV again.',
+ CSV_TOO_LARGE: 'CSV file must be 1 MB or smaller.',
+ CSV_EMPTY: 'No account records were found. Add accounts below the headings and upload again.',
+ CSV_INVALID: 'Check the CSV for malformed quotes, unsupported characters, or unusually long records.',
+ CSV_INVALID_ENCODING: 'Upload a CSV saved in UTF-8 encoding.',
+ CSV_AMBIGUOUS_DELIMITER: 'The column separator could not be recognized. Use the CSV template.',
+ CSV_COLUMN_LIMIT: 'Choose a CSV with up to 128 columns.',
+ CSV_INVALID_HEADERS: 'Use a CSV with recognizable column headings in the first row, or download the template.',
  CSV_DUPLICATE_HEADERS: 'Rename repeated headers so every source column has a unique name, then upload the CSV again.',
  CSV_ROW_LIMIT: 'This file exceeds the account limit. Prepare separate CSV files of up to 200 accounts each.',
  CSV_INVALID_MAPPING: 'Choose source columns from the uploaded CSV and validate the mapping again.',
  CSV_DUPLICATE_MAPPING: 'Use each account field and source column only once.',
- CSV_MISSING_MAPPING: 'Map the institutional ID, first name, last name, and official email before validating.',
+ CSV_MISSING_MAPPING: 'Select a source column for every required account field.',
  CSV_INVALID_BATCH_ROLE: 'Map a role column or choose Student or Faculty as the batch account type.',
+ CSV_STRUCTURE_MISMATCH: 'The selected file changed. Upload it again.',
  PASSWORD_INPUT_INVALID: 'Check your current password and the new password requirements.',
  PASSWORD_SAME: 'Choose a new password different from your current password.',
  PASSWORD_CHANGE_UNCERTAIN: 'Password change could not be confirmed. Check whether you can sign in before trying again.',
@@ -72,7 +76,7 @@ export function deanUiError(error, context) {
  if (Object.hasOwn(messages, error?.code)) return messages[error.code];
  if (error?.status === 401) return 'Your session is unavailable. Please sign in again.';
  if (error?.status === 403) return 'You do not have access to this record or action.';
- if (error?.status === 429 && context === 'csv') return 'Too many CSV uploads. Wait before trying again.';
+ if (error?.status === 429 && context === 'csv') return 'Too many import requests. Wait before trying again.';
  if (error?.status === 429 && context === 'username') return 'Too many username attempts. Wait before trying again.';
  if (error?.status === 429 && context === 'transfer') return 'Too many transfer requests. Wait before trying again.';
  if (error?.status === 409 && context === 'transfer') return messages.TRANSFER_CONFLICT;

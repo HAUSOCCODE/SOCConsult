@@ -146,15 +146,23 @@ export async function validateAccountRows(input, {
       row[field] = normalizeCsvAccountValue(field, value[field]);
     }
     // A structural upload error cannot be repaired by discarding extra columns.
-    if (value.errors?.some((error) => error.code === "COLUMN_COUNT"))
-      row.errors.push({ field: "row", code: "COLUMN_COUNT", message: "Row must have the same number of fields as the header." });
+    for (const error of value.errors ?? []) {
+      if (error.code === "COLUMN_COUNT")
+        row.errors.push({ field: "row", code: "COLUMN_COUNT", message: "Row must have the same number of fields as the header." });
+      if (error.code === "NAME_TRANSFORM")
+        row.errors.push({ field: "name", code: "NAME_TRANSFORM", message: "Cannot split the full name using this format. Check the name order or use separate name columns in the template." });
+      if (error.code === "UNMAPPED_ROLE")
+        row.errors.push({ field: "role", code: "UNMAPPED_ROLE", message: "Unrecognized account type. Correct the file or choose one account type for the whole batch." });
+      if (error.code === "CONTROL_CONTENT" && CSV_ACCOUNT_COLUMNS.includes(error.field))
+        row.errors.push({ field: error.field, code: "CONTROL_CONTENT", message: "Control content is not supported." });
+    }
     const add = (field, code, message) => row.errors.push({ field, code, message });
     for (const field of CSV_ACCOUNT_REQUIRED_FIELDS)
       if (!row[field]) add(field, "REQUIRED", `${field} is required.`);
     if (Buffer.byteLength(row.institutional_id, "utf8") > 72)
       add("institutional_id", "ID_LENGTH", "Institutional ID must be 72 UTF-8 bytes or fewer.");
     for (const field of CSV_ACCOUNT_COLUMNS)
-      if (/[\x00-\x1f\x7f-\x9f]/.test(row[field]))
+      if (/[\x00-\x1f\x7f-\x9f]/.test(row[field]) && !row.errors.some((error) => error.code === "CONTROL_CONTENT" && error.field === field))
         add(field, "CONTROL_CONTENT", "Control content is not supported.");
     const names = validatePersonName({
       firstName: row.first_name,

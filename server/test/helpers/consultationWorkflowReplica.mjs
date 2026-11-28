@@ -8,23 +8,38 @@ export async function verifyConsultationWorkflow({ database, request, signIn, de
   const facultyEmail = `pei07-provider@${env.facultyDomain}`;
   const studentEmail = `pei07-learner@${env.studentDomain}`;
   const csv = [
-    "Surname,Campus Number,Given Name,Email Address,Kind,Unused",
-    `Fixture,FIX-1,Provider,${facultyEmail},faculty,discard`,
-    `Fixture,FIX-LEARNER,Learner,${studentEmail},student,discard`,
+    "Complete Name;Reference;Email Address;Kind;Unused",
+    `"Fixture, Provider J.";FIX-1;${facultyEmail};Instructor;discard`,
+    `"Fixture, Learner";FIX-LEARNER;${studentEmail};Learner;discard`,
   ].join("\n");
-  const mapping = { columns: [["last_name", 0], ["institutional_id", 1], ["first_name", 2], ["official_email", 3], ["role", 4]] };
-  const upload = (contents, columns) => {
+  const upload = (contents, columns, endpoint = "/validate", method = "POST") => {
     const body = new FormData();
     body.append("file", new Blob([contents], { type: "text/csv" }), "pei07-fixture.csv");
     if (columns) body.append("mapping", JSON.stringify(columns));
-    return request(`${imports}/validate`, { token: deanToken, method: "POST", body });
+    return request(`${imports}${endpoint}`, { token: deanToken, method, body });
   };
   const confirm = id => request(`${imports}/${id}/confirm`, { token: deanToken, method: "POST" });
   const ok = (result, status = 200) => {
     assert.equal(result.status, status, Buffer.isBuffer(result.body) ? result.contentType : JSON.stringify(result.body));
     return result.body;
   };
+  const identity = { email: { $in: [facultyEmail, studentEmail] } };
+  const users = database.collection("users");
+  const previews = database.collection("accountimports");
+  const beforePreviews = await previews.countDocuments();
+  const inspection = ok(await upload(csv, null, "/inspect"));
+  const mapping = {
+    version: 2, fingerprint: inspection.fingerprint,
+    columns: [["full_name", 0], ["institutional_id", 1], ["official_email", 2], ["role", 3]],
+    name: { mode: "combined", format: "last_first" }, role: { mode: "mapped" },
+  };
+  assert.equal(await previews.countDocuments(), beforePreviews);
+  assert.equal(await users.countDocuments(identity), 0);
   assert.equal((await upload('"unterminated')).status, 400);
+  const superseded = ok(await upload(csv, mapping));
+  ok(await request(`${imports}/${superseded.previewId}/invalidate`, { token: deanToken, method: "POST" }));
+  assert.equal((await confirm(superseded.previewId)).status, 409);
+  assert.equal(await users.countDocuments(identity), 0);
   const expired = ok(await upload(csv, mapping));
   assert.equal(expired.canConfirm, true);
   // Age only the disposable preview fixture. Keep purgeAt in the future so TTL cannot hide the expiry check.
@@ -34,12 +49,17 @@ export async function verifyConsultationWorkflow({ database, request, signIn, de
 
   const preview = ok(await upload(csv, mapping));
   assert.equal(preview.canConfirm, true);
+  assert.deepEqual(preview.rows.map(({ rowNumber, first_name, middle_name, last_name }) =>
+    [rowNumber, first_name, middle_name, last_name]), [[2, "Provider", "J.", "Fixture"], [3, "Learner", "", "Fixture"]]);
+  assert.equal(await users.countDocuments(identity), 0);
   const created = ok(await confirm(preview.previewId), 201);
   assert.deepEqual([created.successfulRows, created.failedRows, created.studentCount, created.facultyCount], [2, 0, 1, 1]);
   const duplicate = ok(await upload(csv, mapping));
   assert.equal(duplicate.canConfirm, false);
   assert.equal((await confirm(duplicate.previewId)).status, 409);
   assert.equal(await database.collection("users").countDocuments({ email: { $in: [facultyEmail, studentEmail] } }), 2);
+  for (const row of await users.find(identity).toArray())
+    assert.doesNotMatch(JSON.stringify(row), /discard|Complete Name|Instructor/);
 
   const facultyLogin = ok(await signIn("faculty", facultyEmail, "FIX-1"));
   const studentLogin = ok(await signIn("student", studentEmail, "FIX-LEARNER"));
@@ -117,6 +137,6 @@ export async function verifyConsultationWorkflow({ database, request, signIn, de
   assert.deepEqual(await appointments.findOne({ _id: blockingId }), blockingBefore);
   assert.deepEqual(await appointments.findOne({ _id: appointmentId }), snapshot);
   await verifyReport(facultyToken);
-  console.log("PASS: mapped CSV onboarding, invalid and expired previews, booking and attendance, protected semester availability, stale versions, and retained history and PDF export.");
+  console.log("PASS: flexible CSV onboarding, invalid and expired previews, booking and attendance, protected semester availability, stale versions, and retained history and PDF export.");
   return { faculty, studentToken, completedId: appointment._id, slotIds: [historical, reserved, eligible, changed].map(slot => slot._id), verifyReport };
 }

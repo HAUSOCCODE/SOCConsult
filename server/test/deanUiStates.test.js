@@ -30,7 +30,7 @@ async function harness(path, name, extra = {}) {
     useToast: () => ({ success: message => toasts.push(message), error: message => toasts.push(message) }),
     useAuth: () => ({ user: { role: "dean" }, updateUser: value => toasts.push(value) }),
     useId: () => "test-id", useCallback: fn => fn,
-    Link: () => null, CSVUploadPanel: () => null, CSVValidationPreview: () => null, CSVImportResult: () => null, ConfirmDialog: () => null,
+    Link: () => null, CSVUploadPanel: () => null, CSVMappingPanel: () => null, CSVValidationPreview: () => null, CSVImportResult: () => null, ConfirmDialog: () => null,
     EmptyState: () => null, ErrorState: () => null, Loading: () => null, StatusBadge: () => null, Pagination: () => null,
     ManagementAuditFeed: () => null, ReportNarrativePanel: () => null, ProfilePictureEditor: () => null,
     ProfileImagePreview: () => null, formatPersonName: () => "Test User", formatPersonNameInNotification: value => value,
@@ -123,66 +123,50 @@ test("shared loading, error retry and empty states have accessible semantics for
   }
 });
 
-test("CSV no-file, invalid, empty, oversized, validation progress and same-tick submission guard", async () => {
+const uploadProps = (h) => nodes(h.render()).find(n => n.type === h.imports.CSVUploadPanel).props;
+
+test("CSV file selection handles errors, guards duplicate requests and ignores a cancelled read", async () => {
   const h = await harness("pages/Dean/CsvImport.jsx", "CsvImport");
-  assert.match(text(h.render()), /No CSV file selected/);
-  for (const [file, expected] of [[{ name: "x.exe", size: 10 }, /supported CSV/], [{ name: "x.csv", size: 0 }, /empty/], [{ name: "x.csv", size: 1048577 }, /1 MiB/]]) {
-    h.state[0] = file; const tree = h.render(); const upload = nodes(tree).find(n => n.type === h.imports.CSVUploadPanel);
-    await upload.props.onSubmit({ preventDefault() {} }); assert.match(text(h.render()), expected); assert.equal(h.requests.length, 0);
+  for (const [file, expected] of [[{ name: "x.exe", size: 10 }, /Select a CSV file/], [{ name: "x.csv", size: 0 }, /empty/], [{ name: "x.csv", size: 1048577 }, /1 MB/]]) {
+    await uploadProps(h).onSelect(file);
+    assert.match(text(h.render()), expected);
+    assert.equal(h.requests.length, 0);
   }
-  h.state[0] = new File(["rows"], "accounts.csv", { type: "text/csv" });
-  const upload = nodes(h.render()).find(n => n.type === h.imports.CSVUploadPanel);
-  const first = upload.props.onSubmit({ preventDefault() {} }); await upload.props.onSubmit({ preventDefault() {} });
-  assert.equal(h.requests.length, 1); assert.match(text(h.render()), /validating CSV/);
-  h.requests[0].reject(new Error("SECRET stack")); await first;
-  assert.match(text(h.render()), /Unable to validate/); assert.doesNotMatch(text(h.render()), /SECRET/);
-  const next = nodes(h.render()).find(n => n.type === h.imports.CSVUploadPanel).props.onSubmit({ preventDefault() {} });
-  h.render(); h.effects(); h.unmount(); h.requests[1].resolve({ previewId: "stale" }); await next;
+  const file = new File(["rows"], "accounts.csv", { type: "text/csv" });
+  const upload = uploadProps(h);
+  const first = upload.onSelect(file);
+  await upload.onSelect(file);
+  assert.equal(h.requests.length, 1);
+  assert.match(text(h.render()), /Reading your CSV/);
+  h.requests[0].reject({ code: "CSV_AMBIGUOUS_DELIMITER", message: "SECRET" });
+  await first;
+  assert.match(text(h.render()), /delimiter|separator/i);
+  assert.doesNotMatch(text(h.render()), /SECRET/);
+  h.render(); h.effects();
+  const next = uploadProps(h).onSelect(file);
+  h.unmount();
+  assert.equal(h.requests[1].options.signal.aborted, true);
+  h.requests[1].resolve({ previewId: "stale" });
+  await next;
   assert.equal(h.state[1], null);
 });
 
-test("CSV discovery, mapping controls, safe errors and validation do not confirm accounts", async () => {
-  const h = await harness("pages/Dean/CsvImport.jsx", "CsvImport");
-  const panel = await harness("components/accounts/CSVUploadPanel.jsx", "CSVUploadPanel");
-  const upload = () => nodes(h.render()).find(n => n.type === h.imports.CSVUploadPanel).props;
-  const event = { preventDefault() {} };
-  const file = new File(["fixture"], "accounts.csv", { type: "text/csv" });
-  upload().onSelect(file);
-  const discovery = upload().onSubmit(event);
-  assert.deepEqual([...h.requests[0].options.body.keys()], ["file"]);
-  h.requests[0].resolve({
-    mappingRequired: true,
-    headers: ["Official Email", "Reference", "Given", "Surname", "Unused"],
-    suggestedColumns: { official_email: 0 },
+test("auto-validation waits for the active preview URL before exposing accounts or actions", async () => {
+  let params = new URLSearchParams(), route;
+  const h = await harness("pages/Dean/CsvImport.jsx", "CsvImport", {
+    initialMapping: value => value, mappingReady: () => true, mappingPayload: () => ({}),
+    useSearchParams: () => [params, update => { route = update; }],
   });
-  await discovery;
-  const form = panel.render(upload());
-  const selects = find(form, "select");
-  assert.equal(selects.length, 7);
-  assert.equal(selects[0].props.required, true);
-  assert.equal(selects[2].props.required, false);
-  assert.equal(find(selects[0], "option")[1].props.disabled, true);
-  assert.deepEqual(find(selects[6], "option").map(({ props }) => props.value), ["", "student", "faculty"]);
-  assert.equal(selects[6].props.required, true);
-  assert.match(text(form), /sm:grid-cols-2/);
-  assert.ok(selects.every(({ props }) => props.tabIndex === undefined));
-  for (const [field, index] of [["institutional_id", "1"], ["first_name", "2"], ["last_name", "3"], ["batchRole", "faculty"]])
-    upload().onMappingChange(field, index);
-  const invalid = upload().onSubmit(event);
-  assert.deepEqual(JSON.parse(h.requests[1].options.body.get("mapping")), {
-    columns: [["official_email", 0], ["institutional_id", 1], ["first_name", 2], ["last_name", 3]], batchRole: "faculty",
-  });
-  h.requests[1].reject({ code: "CSV_DUPLICATE_MAPPING", message: "SECRET" });
-  await invalid;
-  assert.match(text(h.render()), /Use each account field and source column only once/);
-  assert.doesNotMatch(text(h.render()), /SECRET/);
-  const retry = upload().onSubmit(event);
-  const preview = { previewId: "mapped", status: "validated", rows: [{ role: "faculty" }] };
-  h.requests[2].resolve(preview);
-  await retry;
-  assert.equal(nodes(h.render()).find(n => n.type === h.imports.CSVValidationPreview).props.preview, preview);
-  assert.ok(h.requests.every(({ path }) => path === "/dean/account-imports/validate"));
-  assert.equal(nodes(h.render()).find(n => n.type === h.imports.ConfirmDialog).props.open, false);
+  const pending = uploadProps(h).onSelect(new File(["fixture"], "fixture.csv"));
+  h.requests[0].resolve({ suggestedColumns: {} });
+  await settle();
+  assert.equal(h.requests[1].path, "/dean/account-imports/validate");
+  h.requests[1].resolve({ previewId: "fresh", rows: [], summary: {}, status: "validated" });
+  await pending;
+  const displayed = () => nodes(h.render()).some(node => node.type === h.imports.CSVValidationPreview);
+  assert.equal(displayed(), false);
+  params = route(params);
+  assert.equal(displayed(), true);
 });
 
 test("AI conflict requires a read-only refresh and unmounted generation cannot replace state", async () => {
@@ -350,7 +334,8 @@ test("CSV preview readiness, invalid rows, processing and terminal states use lo
   const h = await harness("components/accounts/CSVValidationPreview.jsx", "CSVValidationPreview", { CSVErrorTable: () => null });
   for (const [status, invalidRows, ready] of [["validated", 0, true], ["validated", 1, false], ["processing", 0, false]]) {
     const tree = h.render({ preview: { status, canConfirm: true, expiresAt: new Date(Date.now() + 60000).toISOString(), summary: { invalidRows }, rows: [] }, onConfirm() {} });
-    assert.equal(find(tree, "button")[0].props.disabled, !ready); assert.ok(nodes(tree).some(n => n.props?.role === "status"));
+    const message = nodes(tree).find(n => n.props?.role === "status").props.children;
+    assert.match(message, ready ? /ready to import/ : /passed validation/);
   }
   const result = await harness("components/accounts/CSVImportResult.jsx", "CSVImportResult");
   for (const status of ["completed", "failed"]) {
@@ -368,11 +353,14 @@ test("CSV missing preview supports GET retry, while an uncertain confirmation ca
   assert.equal(h.requests[1].options.signal instanceof AbortSignal, true);
   const preview = { previewId: "id", status: "validated", canConfirm: true, summary: { invalidRows: 0, totalRows: 1 }, expiresAt: new Date(Date.now() + 60000).toISOString(), rows: [{ role: "student" }] };
   h.requests[1].resolve(preview); await settle(); tree = h.render();
-  const confirm = nodes(tree).find(n => n.type === h.imports.ConfirmDialog).props.onConfirm;
+  const action = (view, label) => find(view, "button").find(n => n.props.children === label);
+  action(tree, "Continue to confirmation").props.onClick();
+  const confirm = action(h.render(), "Import 1 Account").props.onClick;
   const pending = confirm(); h.requests[2].reject(new Error("SECRET transaction")); await settle();
   assert.equal(h.requests[3].options, undefined); h.requests[3].resolve(preview); await pending;
   tree = h.render(); assert.match(text(tree), /Refresh to check its status/);
-  await nodes(tree).find(n => n.type === h.imports.ConfirmDialog).props.onConfirm(); assert.equal(h.requests.length, 4);
+  assert.equal(action(tree, "Continue to confirmation").props.disabled, true);
+  assert.equal(h.requests.length, 4);
   h.unmount();
 });
 

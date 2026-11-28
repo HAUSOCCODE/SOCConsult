@@ -2,10 +2,13 @@ import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { csvUpload } from "../middleware/csvUpload.js";
 import { accountImportConfig as config } from "../config/accountImport.js";
+import { accountLimit } from "../middleware/accountSecurity.js";
 import {
+  inspectAccountImport,
   validateAccountImport,
   getAccountImport,
   confirmImport,
+  invalidatePreview,
 } from "../controllers/accountImportController.js";
 
 const router = Router();
@@ -38,7 +41,9 @@ const limiter = rateLimit({
       });
   },
 });
+router.post("/inspect", accountLimit(config.uploadLimit * 3), csvUpload, inspectAccountImport);
 router.post("/validate", limiter, csvUpload, validateAccountImport);
 router.get("/:previewId", getAccountImport);
+router.post("/:previewId/invalidate", invalidatePreview);
 router.post("/:previewId/confirm", confirmImport);
 export default router;

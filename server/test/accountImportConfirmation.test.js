@@ -278,11 +278,12 @@ test("imported users immediately log in and can change their initial password th
 });
 
 test("malformed, missing, unowned, expired and legacy previews never create accounts", async () => {
-  for (const mode of ["malformed", "missing", "unowned", "expired", "legacy", "processing", "invalidated", "failed"]) {
+  for (const mode of ["malformed", "missing", "unowned", "expired", "legacy", "exclusions", "processing", "invalidated", "failed"]) {
     const h = await harness(["student"]);
     try {
       if (mode === "missing") h.batch = null;
       if (mode === "expired") h.batch.expiresAt = new Date(0);
+      if (mode === "exclusions") h.batch.excluded = { footer: { count: 1, startLine: 4, endLine: 4 } };
       if (mode === "legacy") { h.batch.schemaVersion = 1; delete h.batch.displayFilename; }
       if (["processing", "invalidated", "failed"].includes(mode)) { h.batch.status = mode; h.batch.processingStartedAt = new Date(); }
       const result = await confirmAccountImport(mode === "malformed" ? "bad" : previewId,

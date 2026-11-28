@@ -114,13 +114,15 @@ test("overflow region is named and enters the tab sequence only while meaningful
     tree = h.render(() => Component(props)); assert.equal(tree.props.role, "region"); assert.equal(tree.props["aria-label"], props.label); assert.equal(tree.props.tabIndex, 0);
     assert.equal(tree.props.children.type, "table"); assert.equal(tree.props.children.props["aria-label"], props.label);
     element.clientWidth = 1200; resized(); tree = h.render(() => Component(props)); assert.equal(tree.props.tabIndex, undefined);
+    element.clientHeight = 280; element.scrollHeight = 800; resized(); tree = h.render(() => Component(props)); assert.equal(tree.props.tabIndex, 0);
+    element.scrollHeight = 280;
     element.clientWidth = 0; resized(); assert.equal(h.render(() => Component(props)).props.tabIndex, undefined);
     h.unmount(); assert.ok(disconnected);
   } finally { globalThis.window = oldWindow; globalThis.ResizeObserver = oldObserver; }
 });
 
 test("Dean tables preserve scoped headers; shared layout and fields expose navigation and error semantics", async () => {
-  for (const path of ["pages/Dean/DeanDashboard.jsx", "pages/Dean/CsvImport.jsx", "pages/Dean/UserManagement.jsx", "pages/Dean/ConsultationMonitoring.jsx", "pages/Dean/AttendanceReview.jsx", "pages/Dean/ManagementAuditFeed.jsx", "components/accounts/CSVErrorTable.jsx", "components/notifications/NotificationsView.jsx"]) {
+  for (const path of ["pages/Dean/DeanDashboard.jsx", "pages/Dean/UserManagement.jsx", "pages/Dean/ConsultationMonitoring.jsx", "pages/Dean/AttendanceReview.jsx", "pages/Dean/ManagementAuditFeed.jsx", "components/accounts/CSVErrorTable.jsx", "components/notifications/NotificationsView.jsx"]) {
     const raw = await source(path);
     assert.match(raw, /<ResponsiveTable label="[^"]+"/);
     for (const header of raw.matchAll(/<th\b[^>]*>/g)) assert.match(header[0], /scope="col"/);

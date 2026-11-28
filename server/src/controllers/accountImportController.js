@@ -11,6 +11,8 @@ import {
   CsvValidationError,
 } from "../services/csvValidationService.js";
 import { publicAccountImport, validPreviewId, sanitizeFilename, findAccountConflicts, confirmAccountImport } from "../services/accountImportService.js";
+import { csvFail, inspectCsv } from "../services/csvInspectionService.js";
+import { validateMappedCsv } from "../services/csvMappingService.js";
 
 function parseMapping(value) {
   if (value === undefined) return undefined;
@@ -20,16 +22,45 @@ function parseMapping(value) {
   throw new CsvValidationError("Provide a valid column mapping.", "CSV_INVALID_MAPPING");
 }
 
+export async function inspectAccountImport(req, res) {
+  try {
+    if (req.body?.mapping !== undefined) csvFail("CSV_INVALID_MAPPING", "Upload the file without import settings.");
+    const { inspection: result } = inspectCsv(req.file.buffer, config);
+    return res.json({ ...result, displayFilename: sanitizeFilename(req.file.originalname) });
+  } catch (error) {
+    if (error instanceof CsvValidationError) {
+      return res.status(400).json({ code: error.code, message: error.message });
+    }
+    return res.status(503).json({ code: "SERVICE_UNAVAILABLE", message: "Unable to inspect this CSV." });
+  } finally {
+    delete req.file;
+  }
+}
+
 export async function validateAccountImport(req, res) {
   let session;
   const attemptId = new mongoose.Types.ObjectId();
   try {
-    const result = await validateCsv(req.file.buffer, {
-      mapping: parseMapping(req.body?.mapping),
+    const mapping = parseMapping(req.body?.mapping);
+    const flexible = mapping != null && Object.hasOwn(mapping, "version");
+    if (!flexible && Buffer.byteLength(req.body?.mapping ?? "") > 1024)
+      csvFail("CSV_INVALID_MAPPING", "Legacy column mapping exceeds the size limit.");
+    // Older API clients send comma-based column assignments. Enforce the same
+    // heading and optional identity checks before accepting their assignments.
+    if (!flexible) {
+      const { delimiter, inspection } = inspectCsv(req.file.buffer, config);
+      if (delimiter !== "comma") csvFail("CSV_INVALID_MAPPING", "Inspect this file to match its columns.");
+      if (inspection.ambiguousMiddleName && !(Array.isArray(mapping?.columns) &&
+          mapping.columns.some(entry => Array.isArray(entry) && entry[0] === "middle_name")))
+        csvFail("CSV_MISSING_MAPPING", "Choose a middle-name column or explicitly leave it blank.");
+    }
+    const options = {
       studentDomain: env.studentDomain,
       facultyDomain: env.facultyDomain,
       findUsers: findAccountConflicts,
-    });
+    };
+    const result = await (flexible ? validateMappedCsv(req.file.buffer, mapping, options) :
+      validateCsv(req.file.buffer, { ...options, mapping }));
     if (result.mappingRequired) return res.json(result);
     session = await mongoose.startSession();
     let preview;
@@ -89,6 +120,23 @@ export async function getAccountImport(req, res) {
     return res
       .status(500)
       .json({ code: "SERVICE_UNAVAILABLE", message: "Unable to retrieve preview. Please try again." });
+  }
+}
+
+export async function invalidatePreview(req, res) {
+  const { previewId } = req.params;
+  if (!validPreviewId(previewId)) return res.status(404).json({ code: "PREVIEW_UNAVAILABLE" });
+  try {
+    const owner = req.user._id;
+    const result = await AccountImport.updateOne({ owner, previewId, status: "validated" }, { $set: { status: "invalidated" } });
+    if (!result.matchedCount) {
+      const current = await AccountImport.findOne({ owner, previewId }).select("status").lean();
+      if (current && current.status !== "invalidated")
+        return res.status(409).json({ code: "PREVIEW_INVALID" });
+    }
+    return res.json({ invalidated: true });
+  } catch {
+    return res.status(503).json({ code: "SERVICE_UNAVAILABLE" });
   }
 }
 
