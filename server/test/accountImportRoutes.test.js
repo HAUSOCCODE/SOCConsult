@@ -242,6 +242,31 @@ test("authenticated upload, ownership, expiration, limits and no User writes", a
     assert.equal(audits.at(-1).action, "accounts_csv_validated");
     assert.equal(audits.at(-1).metadata.outcome, "valid");
     assert.equal((await call(`/${mapped.data.previewId}`)).status, 200);
+    const flexibleSource = 'Reference;Full Name;Email;Extra\n00032;"Cruz, Ana E.";ana@student.hau.edu.ph;discard';
+    const inspectionForm = form(flexibleSource);
+    assert.equal((await call("/inspect", inspectionForm, false)).status, 401);
+    role = "faculty";
+    assert.equal((await call("/inspect", inspectionForm)).status, 403);
+    role = "dean";
+    const beforeInspection = [previews.length, protectedReads, audits.length];
+    const inspected = await call("/inspect", inspectionForm);
+    assert.equal(inspected.status, 200);
+    assert.equal(inspected.headers.get("Cache-Control"), "no-store");
+    assert.deepEqual([previews.length, protectedReads, audits.length], beforeInspection);
+    const flexible = form(flexibleSource);
+    flexible.append("mapping", JSON.stringify({
+      version: 2, fingerprint: inspected.data.fingerprint,
+      columns: [["institutional_id", 0], ["full_name", 1], ["official_email", 2]],
+      name: { mode: "combined", format: "last_first" },
+      role: { mode: "batch", value: "student" },
+    }));
+    const transformed = await call("/validate", flexible);
+    assert.equal(transformed.status, 200);
+    assert.equal(transformed.data.canConfirm, true);
+    assert.deepEqual(transformed.data.rows.map(({ rowNumber, institutional_id, first_name, middle_name, last_name }) =>
+      [rowNumber, institutional_id, first_name, middle_name, last_name]), [[2, "00032", "Ana", "E.", "Cruz"]]);
+    assert.doesNotMatch(JSON.stringify(previews.at(-1)), /Cover page|discard|Full Name|fingerprint/);
+    assert.doesNotMatch(JSON.stringify(audits.at(-1)), /Cruz|00032|ana@student/);
     activeId = owner;
     assert.equal((await call(`/${mapped.data.previewId}`)).status, 404);
   } finally {

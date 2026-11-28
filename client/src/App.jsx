@@ -37,9 +37,9 @@ import DeanNotifications from "./pages/Dean/DeanNotifications";
 import AuditLogs from "./pages/Dean/AuditLogs";
 import NotFoundPage from "./pages/Public/NotFoundPage";
 import RouteDocumentTitle from "./components/RouteDocumentTitle";
-function DeanRouteRedirect({ to }) {
+function DeanRouteRedirect({ to, fallbackHash = "" }) {
   const location = useLocation();
-  return <Navigate to={to + location.search + location.hash} replace />;
+  return <Navigate to={to + location.search + (location.hash || fallbackHash)} replace />;
 }
 function ConsultationMonitoringRedirect() {
   const location = useLocation();
@@ -118,7 +118,7 @@ export default function App() {
               element={<DeanRouteRedirect to="/dean/account" />}
             />
             <Route path="account" element={<DeanAccountSettings />} />
-            <Route path="import" element={<DeanRouteRedirect to="/dean/users" />} />
+            <Route path="import" element={<DeanRouteRedirect to="/dean/users" fallbackHash="#csv-import" />} />
             <Route
               path="attendance-review"
               element={<AttendanceReview />}

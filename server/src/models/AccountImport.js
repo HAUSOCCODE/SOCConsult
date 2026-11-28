@@ -36,6 +36,8 @@ const schema = new mongoose.Schema({
   facultyCount: { type: Number, default: 0 },
   failureCode: { type: String, enum: ["REVALIDATION_FAILED", "ACCOUNT_CONFLICT", "IMPORT_FAILED", "SERVICE_UNAVAILABLE"] },
   rows: [rowSchema],
+  // Read historical flexible previews so confirmation can require a fresh upload.
+  excluded: mongoose.Schema.Types.Mixed,
   summary: {
     totalRows: Number,
     validRows: Number,

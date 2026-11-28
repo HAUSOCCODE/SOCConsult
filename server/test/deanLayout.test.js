@@ -35,53 +35,31 @@ async function loadComponent(path, imports) {
   )(React, ...Object.values({ ...sharedClientImports, ...imports }));
 }
 
-test("Dean Import preserves template guidance and includes upload and preview", async () => {
+test("Dean Import offers a simple upload and an optional template", async () => {
+  const CSVUploadPanel = await loadComponent("components/accounts/CSVUploadPanel.jsx", {
+    useEffect: React.useEffect,
+    useRef: React.useRef,
+  });
   const CsvImport = await loadComponent("pages/Dean/CsvImport.jsx", {
-    Link: router.Link,
     useSearchParams: router.useSearchParams,
     useState: React.useState,
     useEffect: React.useEffect,
     useRef: React.useRef,
     api: () => { throw new Error("Unexpected request during rendering"); },
-    CSVUploadPanel: () => React.createElement("input", { type: "file" }),
+    CSVUploadPanel,
     CSVValidationPreview: () => null,
     CSVImportResult: () => null,
     ConfirmDialog: () => null,
   });
   const html = renderToString(
-    React.createElement(
-      router.MemoryRouter,
-      null,
-      React.createElement(CsvImport),
-    ),
+    React.createElement(router.MemoryRouter, null, React.createElement(CsvImport)),
   );
-  assert.match(
-    html,
-    /href="\/templates\/socconsult-account-import-template.csv"/,
-  );
-  assert.match(html, /download="socconsult-account-import-template.csv"/);
-  const columns = [
-    "institutional_id",
-    "first_name",
-    "middle_name",
-    "last_name",
-    "official_email",
-    "role",
-  ];
-  let previous = -1;
-  for (const column of columns) {
-    const position = html.indexOf(`>${column}</td>`);
-    assert.ok(position > previous, column);
-    previous = position;
-  }
-  assert.match(html, /Optional value/);
-  assert.match(html, /student or faculty only/);
-  assert.match(html, /choose Student or Faculty for the batch/);
-  assert.match(html, /200 accounts/);
+  assert.match(html, /Import Accounts/);
+  assert.match(html, /up to 200 accounts/);
   assert.match(html, /type="file"/);
-  const page = await source("pages/Dean/CsvImport.jsx");
-  assert.match(page, /FormData/);
-  assert.match(page, /account-imports\/validate/);
+  assert.match(html, /Download CSV template/);
+  assert.match(html, /aria-current="step"[^>]*>.*?<\/span>Upload/);
+  assert.doesNotMatch(html, /format requirements|column requirements|Inspect CSV|Advanced settings|Mapping presets/i);
 });
 
 test("URL workspace selection survives refresh and validates shared-page context", () => {

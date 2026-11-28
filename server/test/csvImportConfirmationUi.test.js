@@ -31,6 +31,8 @@ test("terminal result renders only safe fields and navigation, ignoring extra cr
 });
 
 test("actual page confirmation blocks repeated clicks and recovers completed state with GET", async () => {
+  const nodes = (value) => !value || typeof value !== "object" ? [] :
+    Array.isArray(value) ? value.flatMap(nodes) : [value, ...nodes(value.props?.children)];
   for (const uncertain of [false, true]) {
     const preview = { previewId: "preview-id", status: "validated", canConfirm: true,
       expiresAt: new Date(Date.now() + 60000).toISOString(), summary: { totalRows: 2, invalidRows: 0 },
@@ -39,7 +41,6 @@ test("actual page confirmation blocks repeated clicks and recovers completed sta
     let index = 0, resolve, reject;
     const ref = { current: false };
     const calls = [];
-    const ConfirmDialog = () => null;
     const Component = await component("pages/Dean/CsvImport", {
       useState: (initial) => { const slot = index++; if (!(slot in state)) state[slot] = initial; return [state[slot], (value) => { state[slot] = value; }]; },
       useRef: initial => initial === false ? ref : { current: initial }, useEffect: () => {},
@@ -49,18 +50,16 @@ test("actual page confirmation blocks repeated clicks and recovers completed sta
         if (options?.method === "POST") return new Promise((yes, no) => { resolve = yes; reject = no; });
         return Promise.resolve(result);
       },
-      Link: () => null, CSVUploadPanel: () => null, CSVValidationPreview: () => null,
-      CSVImportResult: () => null, ConfirmDialog,
+      CSVUploadPanel: () => null, CSVValidationPreview: () => null,
+      CSVImportResult: () => null,
     });
     const tree = Component();
-    const dialog = tree.props.children.find((element) => element?.type === ConfirmDialog);
-    assert.match(dialog.props.message, /2 accounts: 1 Students and 1 Faculty/);
-    assert.match(dialog.props.supportingText, /Official email is the login/);
-    assert.match(dialog.props.supportingText, /institutional ID is their initial password/);
-    assert.match(dialog.props.supportingText, /Passwords will not appear in results/);
-    assert.match(dialog.props.supportingText, /change their password later/);
-    const first = dialog.props.onConfirm();
-    const duplicate = dialog.props.onConfirm();
+    assert.ok(nodes(tree).some((element) => Array.isArray(element.props?.children) && element.props.children.join("") === "2 accounts to import"));
+    assert.match(JSON.stringify(tree), /Students?|Faculty/);
+    const action = nodes(tree).find((element) => element.type === "button" && element.props.children === "Import 2 Accounts");
+    assert.equal(action.props.disabled, false);
+    const first = action.props.onClick();
+    const duplicate = action.props.onClick();
     assert.equal(calls.length, 1); assert.equal(state[4], true);
     assert.equal(calls[0].options.body, undefined);
     if (uncertain) reject(new Error("Response lost")); else resolve(result);

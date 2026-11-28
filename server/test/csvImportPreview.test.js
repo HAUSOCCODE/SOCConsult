@@ -27,7 +27,7 @@ async function load(name, imports = {}) {
     `${compiled.code}; return ${name};`,
   )(React, ...Object.values({ ...sharedClientImports, ...imports }));
 }
-test("preview confirmation requires a valid eligible lifecycle and renders errors", async () => {
+test("preview summarizes readiness and keeps all identity details and validation errors", async () => {
   const CSVErrorTable = await load("CSVErrorTable");
   const Component = await load("CSVValidationPreview", { CSVErrorTable });
   for (const valid of [true, false]) {
@@ -48,6 +48,9 @@ test("preview confirmation requires a valid eligible lifecycle and renders error
           endLineNumber: 2,
           institutional_id: "0001",
           fullName: "Juan Santos",
+          first_name: "Juan",
+          middle_name: "River",
+          last_name: "Santos",
           official_email: "j@student.hau.edu.ph",
           role: "student",
           valid,
@@ -55,21 +58,17 @@ test("preview confirmation requires a valid eligible lifecycle and renders error
         },
       ],
     };
-    const html = renderToString(React.createElement(Component, { preview, onConfirm: () => {} }));
-    assert.match(html, /Duplicate\/conflict rows/);
+    const html = renderToString(React.createElement(Component, { preview }));
     assert.match(html, /0001/);
+    assert.match(html, /Juan River Santos/);
+    assert.match(html, /j@student.hau.edu.ph/);
     if (valid) {
-      assert.doesNotMatch(html, /disabled=""/);
-      assert.match(html, /Confirm Account Creation/);
+      assert.match(html, /1 account ready to import/);
     } else {
       assert.match(html, /ID conflict/);
-      assert.match(html, /disabled=""/);
+      assert.match(html, /duplicate or conflicting accounts/);
     }
     assert.doesNotMatch(html, /password/i);
-    for (const status of ["processing", "completed", "invalidated", "failed"])
-      assert.match(renderToString(React.createElement(Component, { preview: { ...preview, status }, onConfirm: () => {} })), /disabled=""/);
-    for (const extra of [{ expiresAt: new Date(0).toISOString() }, { canConfirm: false }])
-      assert.match(renderToString(React.createElement(Component, { preview: { ...preview, ...extra }, onConfirm: () => {} })), /disabled=""/);
-    assert.match(renderToString(React.createElement(Component, { preview, busy: true, onConfirm: () => {} })), /disabled=""/);
+    assert.doesNotMatch(html, /<button/);
   }
 });

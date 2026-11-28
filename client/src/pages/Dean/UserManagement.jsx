@@ -1,7 +1,7 @@
 import { formatManilaDisplay } from "../../utils/formatDateTime";
 import ResponsiveTable from "../../components/ResponsiveTable";
 import useDialogFocus from "../../hooks/useDialogFocus";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -37,7 +37,8 @@ const dateLabel = (value) =>
 
 export default function UserManagement() {
   const toast = useToast();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const importOpen = params.get("import") === "1" || params.has("preview") || globalThis.window?.location?.hash === "#csv-import";
   const linkedUserId = params.getAll("userId").length === 1 && /^[a-f\d]{24}$/i.test(params.get("userId") || "") ? params.get("userId") : null;
   const [users, setUsers] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, total: 0 });
@@ -64,6 +65,22 @@ export default function UserManagement() {
   const detailRequest = useRef(0);
   const mounted = useRef(true);
   const searchId = useId();
+  const returnToImportButton = useRef(false);
+  const importButton = useCallback((node) => {
+    if (node && returnToImportButton.current) {
+      returnToImportButton.current = false;
+      node.focus();
+    }
+  }, []);
+  const toggleImport = (open) => {
+    returnToImportButton.current = !open;
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      if (open) next.set("import", "1");
+      else { next.delete("import"); next.delete("preview"); }
+      return next;
+    }, { replace: true });
+  };
 
   const load = useCallback(async () => {
     const request = ++listRequest.current;
@@ -237,28 +254,33 @@ export default function UserManagement() {
     </button>
   );
 
+  if (importOpen) {
+    return <CsvImport onClose={() => toggleImport(false)} onImported={({ successfulRows }) => {
+      toggleImport(false);
+      toast.success(`${successfulRows} ${successfulRows === 1 ? "account" : "accounts"} imported successfully.`);
+      void latestLoad.current();
+    }} />;
+  }
+
   return (
     <div className="w-full min-w-0 space-y-5 pb-16">
-      <header>
-        <h1 className="text-2xl font-bold text-maroon-900">Account Management</h1>
-        <p className="mt-1 text-sm text-slate-600">Create and manage Student and Faculty accounts.</p>
-      </header>
-      <section aria-labelledby="account-creation-title" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 id="account-creation-title" className="text-xl font-bold text-maroon-900">Account Creation</h2>
-            <p className="mt-1 text-sm text-slate-600">Add one account or import a CSV batch.</p>
-          </div>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-maroon-900">Account Management</h1>
+          <p className="mt-1 text-sm text-slate-600">Create and manage Student and Faculty accounts.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn-secondary" ref={importButton} onClick={() => toggleImport(true)}>
+            Import Accounts
+          </button>
           <button type="button" className="btn-primary" disabled={busy} onClick={() => setManualOpen(true)}>
             Create Account
           </button>
         </div>
-        <div className="mt-6"><CsvImport onImported={() => void latestLoad.current()} /></div>
-      </section>
+      </header>
       <section aria-labelledby="user-accounts-title" className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="user-accounts-title" className="text-xl font-bold text-maroon-900">User Accounts</h2>
-          <Link className="text-sm text-maroon-800 underline underline-offset-2" to="/dean/audit-logs">Audit logs</Link>
         </div>
       <div className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_11rem_11rem]">
         <label

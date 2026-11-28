@@ -6,7 +6,10 @@ export default function ResponsiveTable({ label, children, className = "" }) {
   const [scrollable, setScrollable] = useState(false);
   useEffect(() => {
     const element = region.current;
-    const measure = () => setScrollable(element.clientWidth > 0 && element.scrollWidth > element.clientWidth + 1);
+    const measure = () => setScrollable(
+      (element.clientWidth > 0 && element.scrollWidth > element.clientWidth + 1) ||
+      (element.clientHeight > 0 && element.scrollHeight > element.clientHeight + 1),
+    );
     measure();
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
     observer?.observe(element);

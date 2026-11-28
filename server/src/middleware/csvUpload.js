@@ -4,7 +4,7 @@ import { accountImportConfig as config } from "../config/accountImport.js";
 
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { files: 1, fields: 1, parts: 3, fieldSize: 1024, fileSize: config.maxBytes },
+  limits: { files: 1, fields: 1, parts: 3, fieldSize: 4096, fileSize: config.maxBytes },
   fileFilter: (_req, file, callback) => {
     const supported =
       path.extname(file.originalname).toLowerCase() === ".csv" &&
