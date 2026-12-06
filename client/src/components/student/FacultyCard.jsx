@@ -15,24 +15,24 @@ export default function FacultyCard({
 
   return (
     <article
-      className={`w-full min-w-0 overflow-hidden rounded-xl border bg-white p-4 shadow-sm transition-colors hover:border-maroon-300 sm:p-5 ${selected ? "border-maroon-400 bg-maroon-50/40" : "border-slate-200"}`}
+      className={`w-full min-w-0 overflow-hidden rounded-[10px] border bg-white p-4 shadow-[0_1px_2px_rgba(26,7,9,0.04)] transition-colors hover:border-maroon-200 sm:p-5 ${selected ? "border-maroon-300 ring-1 ring-maroon-100" : "border-line"}`}
     >
       <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
         <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
           <ProfileImagePreview
             user={provider}
-            className="h-14 w-14 shrink-0 rounded-full bg-maroon-800 text-lg font-bold text-white sm:h-16 sm:w-16"
+            className="h-14 w-14 shrink-0 rounded-full bg-maroon-800 font-display text-lg font-bold text-gold-300 ring-1 ring-gold-200 sm:h-16 sm:w-16"
             buttonClassName="rounded-full"
           />
           <div className="min-w-0 flex-1">
-            <h3 className="break-words text-base font-bold leading-5 text-slate-900 sm:text-lg">
+            <h3 className="break-words font-display text-base font-semibold leading-5 tracking-[-0.02em] text-ink sm:text-lg">
               {formatPersonName(provider) || "Consultation Provider"}
             </h3>
-            <p className="mt-1 break-words text-sm font-medium text-slate-600">
+            <p className="mt-1 break-words text-sm font-medium text-stone-600">
               {provider.position || "Position not provided"}
             </p>
             {details.length > 0 && (
-              <p className="mt-1 break-words text-xs leading-5 text-slate-500">
+              <p className="mt-1 break-words text-xs leading-5 text-stone-500">
                 {details.join(" · ")}
               </p>
             )}
@@ -41,7 +41,7 @@ export default function FacultyCard({
                 {modes.map((mode) => (
                   <span
                     key={mode}
-                    className="rounded-full bg-maroon-50 px-2 py-1 text-[11px] font-semibold text-maroon-800"
+                    className="rounded-full border border-line bg-cream px-2 py-0.5 text-xs font-medium text-stone-700"
                   >
                     {mode}
                   </span>
@@ -50,8 +50,12 @@ export default function FacultyCard({
             )}
           </div>
         </div>
-        <div className="flex min-w-0 flex-col gap-2 border-t border-slate-200 pt-3 sm:w-48 sm:shrink-0 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
-          <p className="text-center text-sm font-bold text-maroon-900">
+        <div className="flex min-w-0 flex-col gap-2 border-t border-line pt-3 sm:w-52 sm:shrink-0 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
+          <p className="flex items-center justify-center gap-2 text-center text-sm font-medium text-ink">
+            <span
+              aria-hidden="true"
+              className={`h-2 w-2 shrink-0 rounded-full ${count > 0 ? "bg-emerald-700" : "bg-stone-300"}`}
+            />
             {count > 0
               ? `${count} Matching ${count === 1 ? "Schedule" : "Schedules"}`
               : "No Matching Schedules"}
@@ -59,7 +63,7 @@ export default function FacultyCard({
           <button
             type="button"
             onClick={() => onViewAvailability(provider)}
-            className="btn-primary inline-flex min-h-10 w-full items-center justify-center gap-1 px-3 text-sm"
+            className="btn-primary w-full gap-1 px-3"
           >
             View Availability
             <ChevronRight size={16} aria-hidden="true" />

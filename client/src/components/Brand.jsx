@@ -2,9 +2,9 @@ export default function Brand({ light = false }) {
   return (
     <div className="flex items-center">
       <span
-        className={`text-xl font-extrabold tracking-[-.03em] ${light ? "text-white" : "text-maroon-900"}`}
+        className={`font-display text-lg font-bold tracking-[-0.04em] ${light ? "text-white" : "text-ink"}`}
       >
-        SOC<span className="text-gold-500">Consult</span>
+        SOC<span className={light ? "text-gold-300" : "text-gold-600"}>Consult</span>
       </span>
     </div>
   );

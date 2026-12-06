@@ -1,10 +1,9 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --soc-scrollbar-track: #f1f5f9;
+  --soc-scrollbar-track: #f3ede6;
   --soc-scrollbar-thumb: #681827;
   --soc-scrollbar-thumb-hover: #4b101c;
 }
@@ -99,7 +98,7 @@ body,
     max-width: 100%;
   }
   body {
-    @apply min-w-0 max-w-full bg-slate-50 text-slate-800 antialiased;
+    @apply min-w-0 max-w-full bg-cream text-stone-800 antialiased;
   }
   #root {
     @apply w-full min-w-0 max-w-full;
@@ -134,35 +133,39 @@ body,
   .container-page {
     @apply mx-auto w-full min-w-0 max-w-7xl px-4 sm:px-6 lg:px-8;
   }
+  /* App buttons, restyled to match .btn-brand / .btn-brand-secondary below
+     (6px radius, maroon-800 with a maroon-700 hover, thin `line` borders).
+     Small buttons keep their compact desktop height but grow to 44px on
+     phones (below md) and on touch screens (coarse pointer). */
   .btn-primary {
-    @apply inline-flex min-h-11 max-w-full items-center justify-center rounded-xl bg-maroon-800 px-4 py-3 text-center font-bold leading-5 text-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-maroon-900 hover:shadow-lg focus-visible:ring-4 focus-visible:ring-maroon-200 disabled:cursor-not-allowed disabled:opacity-50 sm:px-6;
+    @apply inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-md bg-maroon-800 px-5 py-2.5 text-center text-sm font-semibold leading-5 text-white shadow-sm transition-colors duration-200 hover:bg-maroon-700 focus-visible:ring-4 focus-visible:ring-maroon-200 disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-secondary {
-    @apply inline-flex h-9 max-w-full items-center justify-center rounded-lg border border-maroon-200 bg-white px-3 text-center text-sm font-semibold leading-5 text-maroon-800 shadow-sm transition duration-200 hover:border-maroon-400 hover:bg-maroon-50 focus-visible:ring-2 focus-visible:ring-maroon-100 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-10 max-w-full items-center justify-center gap-2 rounded-md border border-line bg-white px-4 py-2 text-center text-sm font-semibold leading-5 text-ink shadow-sm transition-colors duration-200 hover:border-maroon-200 hover:text-maroon-800 focus-visible:ring-2 focus-visible:ring-maroon-200 disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-11 [@media(pointer:coarse)]:min-h-11;
   }
   .btn-action {
-    @apply inline-flex h-9 max-w-full items-center justify-center whitespace-nowrap rounded-lg border border-maroon-200 bg-white px-3 text-center text-[13px] font-semibold leading-none text-maroon-800 transition hover:border-maroon-400 hover:bg-maroon-50 focus-visible:ring-2 focus-visible:ring-maroon-100 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-9 max-w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-line bg-white px-3 text-center text-[13px] font-semibold leading-none text-ink transition-colors hover:border-maroon-200 hover:text-maroon-800 focus-visible:ring-2 focus-visible:ring-maroon-200 disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-11 [@media(pointer:coarse)]:min-h-11;
   }
   .btn-action-sm {
-    @apply inline-flex h-[30px] max-w-full items-center justify-center whitespace-nowrap rounded-lg border border-maroon-200 bg-white px-2 text-center text-xs font-semibold leading-none text-maroon-800 transition hover:border-maroon-400 hover:bg-maroon-50 focus-visible:ring-2 focus-visible:ring-maroon-100 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[30px] max-w-full items-center justify-center gap-1 whitespace-nowrap rounded-md border border-line bg-white px-2 text-center text-xs font-semibold leading-none text-ink transition-colors hover:border-maroon-200 hover:text-maroon-800 focus-visible:ring-2 focus-visible:ring-maroon-200 disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-11 [@media(pointer:coarse)]:min-h-11;
   }
   .btn-danger-action {
-    @apply inline-flex h-9 max-w-full items-center justify-center whitespace-nowrap rounded-lg border border-red-200 bg-white px-3 text-center text-[13px] font-semibold leading-none text-red-700 transition hover:border-red-300 hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-100 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-9 max-w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-red-200 bg-white px-3 text-center text-[13px] font-semibold leading-none text-red-700 transition-colors hover:border-red-300 hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-100 disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-11 [@media(pointer:coarse)]:min-h-11;
   }
   .btn-danger-action-sm {
-    @apply inline-flex h-[30px] max-w-full items-center justify-center whitespace-nowrap rounded-lg border border-red-200 bg-white px-2 text-center text-xs font-semibold leading-none text-red-700 transition hover:border-red-300 hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-100 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[30px] max-w-full items-center justify-center gap-1 whitespace-nowrap rounded-md border border-red-200 bg-white px-2 text-center text-xs font-semibold leading-none text-red-700 transition-colors hover:border-red-300 hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-100 disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-11 [@media(pointer:coarse)]:min-h-11;
   }
   .btn-table-primary {
-    @apply inline-flex h-[30px] max-w-full items-center justify-center whitespace-nowrap rounded-lg border border-maroon-800 bg-maroon-800 px-2.5 text-center text-xs font-semibold leading-none text-white transition hover:bg-maroon-900 focus-visible:ring-2 focus-visible:ring-maroon-200 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[30px] max-w-full items-center justify-center gap-1 whitespace-nowrap rounded-md border border-maroon-800 bg-maroon-800 px-2.5 text-center text-xs font-semibold leading-none text-white transition-colors hover:border-maroon-700 hover:bg-maroon-700 focus-visible:ring-2 focus-visible:ring-maroon-200 disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-11 [@media(pointer:coarse)]:min-h-11;
   }
   .field {
-    @apply w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 shadow-sm outline-none transition duration-200 placeholder:text-slate-400 hover:border-slate-300 focus:border-maroon-500 focus:ring-4 focus:ring-maroon-100 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500;
+    @apply w-full min-w-0 max-w-full rounded-md border border-line bg-white px-4 py-3 text-ink shadow-[0_1px_2px_rgba(26,7,9,0.04)] outline-none transition duration-200 placeholder:text-stone-400 hover:border-stone-300 focus:border-maroon-700 focus:ring-4 focus:ring-maroon-100 disabled:cursor-not-allowed disabled:bg-cream disabled:text-stone-500;
   }
   .panel {
-    @apply w-full min-w-0 max-w-full rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6;
+    @apply w-full min-w-0 max-w-full rounded-[10px] border border-line bg-white p-4 shadow-[0_1px_2px_rgba(26,7,9,0.04)] sm:p-6;
   }
   .responsive-table-shell {
-    @apply w-full min-w-0 max-w-full rounded-t-2xl border border-slate-200 bg-white shadow-sm;
+    @apply w-full min-w-0 max-w-full rounded-t-[10px] border border-line bg-white shadow-[0_1px_2px_rgba(26,7,9,0.04)];
   }
   .responsive-table-scroll {
     @apply w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain;
@@ -173,11 +176,103 @@ body,
   .table-action-group {
     @apply flex min-w-0 items-center gap-1.5;
   }
+  /* Page heading pair, same as the landing's SectionHeading: a small gold
+     uppercase eyebrow, then an Inter Tight title with tight tracking. */
   .page-title {
-    @apply text-xl font-extrabold tracking-tight text-maroon-900 sm:text-3xl;
+    @apply break-words font-display text-2xl font-semibold leading-[1.1] tracking-[-0.04em] text-ink sm:text-[2rem];
   }
   .eyebrow {
-    @apply text-xs font-extrabold uppercase tracking-[.18em] text-gold-600;
+    @apply text-xs font-semibold uppercase tracking-[0.16em] text-gold-700;
+  }
+  /* Card/section heading inside a panel. */
+  .section-title {
+    @apply break-words font-display text-lg font-semibold leading-tight tracking-[-0.02em] text-ink;
+  }
+
+  /* White card with a thin `line` border (the landing's feature cards). */
+  .surface-card {
+    @apply min-w-0 rounded-[10px] border border-line bg-white shadow-[0_1px_2px_rgba(26,7,9,0.04)];
+  }
+  /* Ink summary strip with gold-300 highlights (the landing's dark
+     section). Only for the main stats/summary strip of a dashboard. */
+  .ink-panel {
+    @apply relative min-w-0 overflow-hidden rounded-[10px] bg-ink text-white;
+  }
+  /* Overview stat cards from the hero mockup: big Inter Tight number, small
+     muted label; add .stat-card-gold to the one highlighted card. */
+  .stat-card {
+    @apply min-w-0 rounded-md border border-line bg-white p-4;
+  }
+  .stat-card-gold {
+    @apply border-gold-200 bg-gold-100/60;
+  }
+  .stat-value {
+    @apply break-words font-display text-2xl font-semibold leading-none tracking-[-0.03em] text-ink;
+  }
+  .stat-card-gold .stat-value {
+    @apply text-gold-700;
+  }
+  .stat-label {
+    @apply mt-2 break-words text-xs text-stone-600;
+  }
+
+  /* Landing/public buttons from the redesign (6px radius, maroon-800 with a
+     maroon-700 hover). The app-wide .btn-* classes above match these. */
+  .btn-brand {
+    @apply inline-flex min-h-10 max-w-full items-center justify-center gap-2 rounded-md bg-maroon-800 px-4 text-center text-sm font-semibold leading-5 text-white shadow-sm transition-colors duration-200 hover:bg-maroon-700 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-brand-secondary {
+    @apply inline-flex min-h-10 max-w-full items-center justify-center gap-2 rounded-md border border-line bg-white px-4 text-center text-sm font-semibold leading-5 text-ink shadow-sm transition-colors duration-200 hover:border-maroon-200 hover:text-maroon-800 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  /* Signature "pixel stripe": five horizontal bands from light gold to maroon
+     with an 18% white checker overlay (values sampled from the approved
+     design). Purely decorative; size and place it with Tailwind utilities.
+     Bands line up with the checker when the height is a multiple of
+     5 x 2 x --pixel-size (e.g. 160px or 200px at the default 8px). */
+  .pixel-stripe {
+    --pixel-size: 8px;
+    background-color: #c9862b;
+    background-image:
+      repeating-conic-gradient(
+        rgb(255 255 255 / 0.18) 0 25%,
+        transparent 0 50%
+      ),
+      linear-gradient(
+        to bottom,
+        #f2e1b2 0 20%,
+        #e2bd62 20% 40%,
+        #c9862b 40% 60%,
+        #9e3a2e 60% 80%,
+        #681827 80% 100%
+      );
+    background-size:
+      calc(var(--pixel-size) * 2) calc(var(--pixel-size) * 2),
+      100% 100%;
+  }
+
+  /* Thin version of the same stripe used as a section divider (e.g. above
+     the footer): 16px tall, one checker row per band. */
+  .pixel-divider {
+    --pixel-size: 8px;
+    height: 16px;
+    background-color: #c9862b;
+    background-image:
+      repeating-conic-gradient(
+        rgb(255 255 255 / 0.18) 0 25%,
+        transparent 0 50%
+      ),
+      linear-gradient(
+        to bottom,
+        #f2e1b2 0 20%,
+        #e2bd62 20% 40%,
+        #c9862b 40% 60%,
+        #9e3a2e 60% 80%,
+        #681827 80% 100%
+      );
+    background-size:
+      calc(var(--pixel-size) * 2) 40%,
+      100% 100%;
   }
 }
 .scrollbar-hide {
@@ -246,12 +341,12 @@ body,
   .appointment-schedule-action {
     grid-column: 2;
     grid-row: 1;
-    border-bottom: 1px solid rgb(226 232 240);
+    border-bottom: 1px solid #e8ddd3;
   }
   .appointment-schedule-status {
     grid-column: 1;
     grid-row: 2;
-    border-right: 1px solid rgb(226 232 240);
+    border-right: 1px solid #e8ddd3;
     border-bottom: 0;
   }
   .appointment-schedule-time {
@@ -276,7 +371,7 @@ body,
   }
   .appointment-schedule-info {
     grid-column: 1;
-    border-right: 1px solid rgb(226 232 240);
+    border-right: 1px solid #e8ddd3;
   }
   .appointment-schedule-status {
     grid-column: 2;
@@ -284,7 +379,7 @@ body,
   .appointment-schedule-time {
     grid-column: 3;
     min-width: 0;
-    border-left: 1px solid rgb(226 232 240);
+    border-left: 1px solid #e8ddd3;
   }
   .appointment-schedule-action {
     grid-column: 4;
@@ -305,7 +400,7 @@ body,
 .student-history-table-actions .btn-table-primary {
   padding-left: 0.375rem;
   padding-right: 0.375rem;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 @container (min-width: 920px) {
   .student-notifications-heading {
@@ -428,9 +523,9 @@ body,
 .responsive-table-scroll th, .responsive-table-scroll td { overflow-wrap: anywhere; }
 .responsive-table-scroll pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 button:focus-visible, a:focus-visible { outline: 2px solid #8A2436; outline-offset: 3px; }
-aside button:focus-visible, aside a:focus-visible { outline-color: #F2C14E; }
+/* The workspace sidebar is light now, so its focus ring stays maroon. */
+aside button:focus-visible, aside a:focus-visible { outline-color: #681827; }
 @media (max-width: 639px) {
   main form fieldset { min-width: 0; }
   main form label { min-width: 0; max-width: 100%; }
-  .btn-secondary { height: auto; min-height: 2.25rem; }
 }

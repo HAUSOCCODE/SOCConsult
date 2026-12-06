@@ -125,21 +125,19 @@ export default function StudentConsultationsView() {
   return (
     <div className="w-full min-w-0 space-y-5 pb-16 md:pb-0">
       <ConfirmDialog open={Boolean(cancelTarget)} title="Cancel Consultation" message="Are you sure you want to cancel this consultation?" supportingText="The consultation will move to Consultation History and cannot be restored here." confirmLabel="Cancel Consultation" loadingLabel="Cancelling..." loading={cancelling} inputLabel="Cancellation Reason (Optional)" inputValue={cancellationReason} onInputChange={setCancellationReason} inputPlaceholder="Briefly explain why you are cancelling" inputMaxLength={500} onCancel={() => { if (!cancelling) { setCancelTarget(null); setCancellationReason(""); } }} onConfirm={cancel} />
-      <section className="rounded-2xl border border-maroon-100 bg-white p-5 shadow-sm sm:p-6">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-gold-700">Consultation Management</p>
-            <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-maroon-900 sm:text-[28px]">Consultations / Requests</h1>
-            <p className="mt-2 text-sm leading-6 text-slate-600">Manage your consultation requests, upcoming appointments, and scheduling responses.</p>
-          </div>
-          <span className="hidden h-12 w-12 shrink-0 place-items-center rounded-xl border border-gold-300 bg-maroon-50 text-maroon-800 md:grid"><CalendarDays size={23} /></span>
+      <header className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="eyebrow">Consultation Management</p>
+          <h1 className="page-title mt-2">Consultations / Requests</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-600 sm:text-[15px]">Manage your consultation requests, upcoming appointments, and scheduling responses.</p>
         </div>
-      </section>
+        <span className="hidden h-12 w-12 shrink-0 place-items-center rounded-md bg-maroon-800 text-gold-300 md:grid"><CalendarDays size={21} aria-hidden="true" /></span>
+      </header>
       <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-5" role="tablist" aria-label="Consultation groups">
         {TABS.map((entry) => (
-          <button key={entry.id} type="button" role="tab" aria-selected={tab === entry.id} onClick={() => setTab(entry.id)} className={`min-w-0 rounded-xl border px-3 py-3 text-sm font-bold transition ${tab === entry.id ? "border-maroon-700 bg-maroon-800 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-maroon-300"}`}>
-            <span className="break-words">{entry.label}</span>
-            <span className={`ml-2 rounded-full px-2 py-0.5 text-xs ${tab === entry.id ? "bg-white/20" : "bg-maroon-50 text-maroon-800"}`}>{groups[entry.id]?.length || 0}</span>
+          <button key={entry.id} type="button" role="tab" aria-selected={tab === entry.id} onClick={() => setTab(entry.id)} className={`flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-md border px-3 py-2.5 text-left text-sm font-semibold transition-colors ${tab === entry.id ? "border-maroon-200 bg-maroon-50 text-maroon-800" : "border-line bg-white text-stone-700 hover:border-maroon-200 hover:text-maroon-800"}`}>
+            <span className="min-w-0 break-words">{entry.label}</span>
+            <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${tab === entry.id ? "bg-maroon-800 text-white" : "bg-cream text-stone-600"}`}>{groups[entry.id]?.length || 0}</span>
           </button>
         ))}
       </div>
@@ -155,28 +153,28 @@ export default function StudentConsultationsView() {
             const canReportOutcome = (!initiatorWorkflow || studentInitiated) && ended && ["Confirmed", "Awaiting Attendance Update"].includes(appointment.status);
             const awaitingOtherReporter = initiatorWorkflow && !studentInitiated && ended && ["Confirmed", "Awaiting Attendance Update"].includes(appointment.status);
             return (
-              <article key={appointment._id} className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+              <article key={appointment._id} className="surface-card p-4 sm:p-5">
                 <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    <h2 className="break-words text-base font-bold text-slate-900">{appointment.subject || "Subject not provided"}</h2>
-                    <p className="mt-1 text-xs font-bold uppercase tracking-wide text-maroon-700">{appointment.initiatedByRole === "faculty" ? "Requested by Faculty" : "Requested by You"}</p>
-                    <p className="mt-1 flex min-w-0 items-center gap-1.5 text-sm text-slate-600"><UserRound size={15} className="shrink-0 text-maroon-700" /><span className="break-words">{providerName}</span></p>
+                    <p className="text-xs font-semibold uppercase tracking-[0.12em] text-gold-700">{appointment.initiatedByRole === "faculty" ? "Requested by Faculty" : "Requested by You"}</p>
+                    <h2 className="mt-1 break-words font-display text-lg font-semibold leading-snug tracking-[-0.02em] text-ink">{appointment.subject || "Subject not provided"}</h2>
+                    <p className="mt-1 flex min-w-0 items-center gap-1.5 text-sm text-stone-600"><UserRound size={15} className="shrink-0 text-maroon-800" /><span className="break-words">{providerName}</span></p>
                   </div>
                   <StatusBadge appointment status={getAppointmentDisplayStatus(appointment)} compact allowWrap />
                 </div>
-                <p className="mt-3 line-clamp-2 break-words text-sm leading-6 text-slate-600"><span className="font-semibold text-slate-700">Consultation Concern:</span> {appointment.reason || "Not provided"}</p>
-                <div className="mt-4 grid min-w-0 gap-2 rounded-lg bg-slate-50 p-3 text-sm text-slate-700 sm:grid-cols-2">
-                  <p className="flex min-w-0 items-start gap-2"><CalendarDays size={15} className="mt-0.5 shrink-0 text-maroon-700" /><span className="break-words">{appointment.startAt ? dateLabel(appointment.startAt) : appointment.requestedConsultationDate || dateLabel()}</span></p>
-                  {(appointment.startAt || appointment.requestedConsultationTime) && <p className="flex min-w-0 items-start gap-2"><Clock3 size={15} className="mt-0.5 shrink-0 text-maroon-700" /><span className="break-words">{appointment.startAt ? `${timeLabel(appointment.startAt)} – ${timeLabel(appointment.endAt)}` : `${appointment.requestedConsultationTime} preferred`}</span></p>}
-                  <p className="flex min-w-0 items-start gap-2 sm:col-span-2"><ModeIcon size={15} className="mt-0.5 shrink-0 text-maroon-700" /><span className="break-words">{mode}</span></p>
+                <p className="mt-3 line-clamp-2 break-words text-sm leading-6 text-stone-600"><span className="font-semibold text-ink">Consultation Concern:</span> {appointment.reason || "Not provided"}</p>
+                <div className="mt-4 grid min-w-0 gap-2 rounded-md border border-line bg-cream/60 p-3 text-sm text-stone-700 sm:grid-cols-2">
+                  <p className="flex min-w-0 items-start gap-2"><CalendarDays size={15} className="mt-0.5 shrink-0 text-maroon-800" /><span className="break-words">{appointment.startAt ? dateLabel(appointment.startAt) : appointment.requestedConsultationDate || dateLabel()}</span></p>
+                  {(appointment.startAt || appointment.requestedConsultationTime) && <p className="flex min-w-0 items-start gap-2"><Clock3 size={15} className="mt-0.5 shrink-0 text-maroon-800" /><span className="break-words">{appointment.startAt ? `${timeLabel(appointment.startAt)} – ${timeLabel(appointment.endAt)}` : `${appointment.requestedConsultationTime} preferred`}</span></p>}
+                  <p className="flex min-w-0 items-start gap-2 sm:col-span-2"><ModeIcon size={15} className="mt-0.5 shrink-0 text-maroon-800" /><span className="break-words">{mode}</span></p>
                 </div>
                 <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                  <button type="button" onClick={() => { setOutcomeMode(false); setDetails(appointment); }} className="btn-primary inline-flex min-h-10 items-center justify-center gap-2 px-4"><Eye size={16} /> View Details</button>
-                  {canReportOutcome && <button type="button" onClick={() => { setOutcomeMode(true); setDetails(appointment); }} className="btn-secondary min-h-10 px-4">Report Outcome</button>}
-                  {awaitingOtherReporter && <p className="self-center text-sm font-semibold text-slate-600">Awaiting Faculty Outcome Report</p>}
-                  {appointment.status === "Pending" && appointment.initiatedByRole === "faculty" && <button type="button" onClick={() => setFacultyRequestTarget(appointment)} className="btn-secondary min-h-10 px-4">Respond to Faculty Request</button>}
-                  {canRespondToProposal(appointment) && <button type="button" onClick={() => setProposalTarget(appointment)} className="btn-secondary min-h-10 px-4">Respond to Proposal</button>}
-                  {canStudentCancelAppointment(appointment) && <button type="button" onClick={() => setCancelTarget(appointment)} className="btn-secondary min-h-10 px-4">Cancel Consultation</button>}
+                  <button type="button" onClick={() => { setOutcomeMode(false); setDetails(appointment); }} className="btn-primary px-4"><Eye size={16} /> View Details</button>
+                  {canReportOutcome && <button type="button" onClick={() => { setOutcomeMode(true); setDetails(appointment); }} className="btn-secondary px-4">Report Outcome</button>}
+                  {awaitingOtherReporter && <p className="self-center text-sm font-semibold text-stone-600">Awaiting Faculty Outcome Report</p>}
+                  {appointment.status === "Pending" && appointment.initiatedByRole === "faculty" && <button type="button" onClick={() => setFacultyRequestTarget(appointment)} className="btn-secondary px-4">Respond to Faculty Request</button>}
+                  {canRespondToProposal(appointment) && <button type="button" onClick={() => setProposalTarget(appointment)} className="btn-secondary px-4">Respond to Proposal</button>}
+                  {canStudentCancelAppointment(appointment) && <button type="button" onClick={() => setCancelTarget(appointment)} className="btn-secondary px-4 hover:border-red-200 hover:text-red-700">Cancel Consultation</button>}
                 </div>
               </article>
             );

@@ -18,13 +18,17 @@ export default function FacultyConsultationCalendar({ consultationsPath = "/facu
     queueMicrotask(() => (target?.isConnected ? target : root.current)?.focus());
   };
   return <div ref={root} tabIndex={-1} className="min-w-0 space-y-6">
+    <div className="min-w-0">
+    {/* Eyebrow for the shared calendar page title (rendered inside ConsultationCalendar). */}
+    <p className="eyebrow mb-2">Faculty · Calendar</p>
     <ConsultationCalendar includeAvailability personalCalendar revision={revision} onEventClick={open}
       consultationsPath={consultationsPath} title="Calendar"
       description="View your consultation schedule and upcoming appointments in Asia/Manila."
       emptyMessage="No dated events in this period. Unscheduled requests remain available in Consultations / Requests." />
-    <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600">
+    </div>
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-[10px] border border-line bg-white px-4 py-2 text-sm text-stone-600">
       <p>Availability and consultation events share this calendar without changing their booking status.</p>
-      <Link className="font-semibold text-maroon-800 underline" to={base + "/availability"}>Manage Availability</Link>
+      <Link className="inline-flex min-h-11 items-center font-semibold text-maroon-800 underline hover:text-maroon-700" to={base + "/availability"}>Manage Availability</Link>
     </div>
     <FacultyConsultationsView detailOnly selection={selection?.kind === "appointment" ? selection : null}
       onChanged={refresh} onDetailClose={close} />

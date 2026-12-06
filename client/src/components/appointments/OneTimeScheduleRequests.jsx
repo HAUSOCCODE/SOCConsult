@@ -169,35 +169,35 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
     <section className="w-full max-w-none space-y-3">
       {!reviewRequest && <>
       <div>
-        <h2 className="text-lg font-bold text-maroon-900">
+        <h2 className="text-lg font-display font-semibold tracking-[-0.02em] text-ink">
           Requests for a Schedule
         </h2>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-stone-500">
           Students here have not chosen a published schedule. Approve with a
           one-time consultation time or reject.
         </p>
       </div>
       <div className="min-w-0 space-y-3">
         {requests.length === 0 ? (
-          <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500">
+          <p className="rounded-[10px] border border-line bg-white p-4 text-sm text-stone-500">
             No pending schedule requests.
           </p>
         ) : (
           requests.map((request) => (
             <article
               key={request._id}
-              className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
+              className="surface-card p-4 sm:p-5"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h3 className="font-bold text-maroon-900">
+                  <h3 className="font-display font-semibold tracking-[-0.02em] text-ink">
                     {request.subject}
                   </h3>
-                  <p className="mt-1 text-sm text-slate-700">
+                  <p className="mt-1 text-sm text-stone-700">
                     {formatPersonName(request.student?.name)} ·{" "}
                     {request.estimatedDurationMinutes} minutes
                   </p>
-                  <p className="mt-1 text-sm text-slate-600">
+                  <p className="mt-1 text-sm text-stone-600">
                     {request.reason}
                   </p>
                 </div>
@@ -227,7 +227,7 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
       {selected &&
         createPortal(
           <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4 sm:p-6"
+            className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-ink/55 p-4 sm:p-6"
             role="presentation"
             onMouseDown={(event) => {
               if (event.target === event.currentTarget && !busy) {
@@ -241,36 +241,37 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
               aria-modal="true"
               aria-labelledby="review-schedule-request-title"
               tabIndex={-1}
-              className="flex max-h-[calc(100dvh-48px)] w-[min(680px,calc(100vw-32px))] min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl outline-none"
+              className="flex max-h-[calc(100dvh-48px)] w-[min(680px,calc(100vw-32px))] min-w-0 flex-col overflow-hidden rounded-[10px] border border-line bg-white shadow-[0_30px_70px_-30px_rgba(26,7,9,0.45)] outline-none"
               onMouseDown={(event) => event.stopPropagation()}
             >
-              <header className="shrink-0 border-b border-slate-200 px-4 py-4 sm:px-6 sm:py-5">
+              <div aria-hidden="true" className="pixel-divider shrink-0" />
+              <header className="shrink-0 border-b border-line px-4 py-4 sm:px-6 sm:py-5">
                 <h3
                   id="review-schedule-request-title"
-                  className="text-xl font-bold text-maroon-900"
+                  className="break-words font-display text-xl font-semibold tracking-[-0.03em] text-ink"
                 >
                   Review Request
                 </h3>
-                <p className="mt-2 break-words text-sm text-slate-700">
+                <p className="mt-2 break-words text-sm text-stone-700">
                   {formatPersonName(selected.student?.name)} ·{" "}
                   {selected.subject}
                 </p>
-                <p className="mt-1 break-words text-sm text-slate-600">
+                <p className="mt-1 break-words text-sm text-stone-600">
                   {selected.reason}
                 </p>
-                <p className="mt-1 text-sm text-slate-600">Requested date: <strong>{selected.requestedConsultationDate || "Legacy request"}</strong> · Preferred mode: <strong>{selected.consultationMode || "Not provided"}</strong></p>
-                {selected.availableTimeSlots?.length ? <div className="mt-3 rounded-lg border border-maroon-100 bg-maroon-50/50 p-3 text-sm"><p className="font-bold text-maroon-900">Student available times (Asia/Manila)</p><ul className="mt-1 list-disc space-y-1 pl-5">{selected.availableTimeSlots.map((slot, index) => <li key={`${slot.startTime}-${slot.endTime}-${index}`}>{displayTime(slot.startTime)} – {displayTime(slot.endTime)}</li>)}</ul></div>
-                  : <p className="mt-1 text-sm text-slate-600">Preferred time: <strong>{selected.requestedConsultationTime || "Not provided"}</strong></p>}
+                <p className="mt-1 text-sm text-stone-600">Requested date: <strong>{selected.requestedConsultationDate || "Legacy request"}</strong> · Preferred mode: <strong>{selected.consultationMode || "Not provided"}</strong></p>
+                {selected.availableTimeSlots?.length ? <div className="mt-3 rounded-md border border-maroon-100 bg-maroon-50/60 p-3 text-sm"><p className="font-display font-semibold tracking-[-0.02em] text-ink">Student available times (Asia/Manila)</p><ul className="mt-1 list-disc space-y-1 pl-5">{selected.availableTimeSlots.map((slot, index) => <li key={`${slot.startTime}-${slot.endTime}-${index}`}>{displayTime(slot.startTime)} – {displayTime(slot.endTime)}</li>)}</ul></div>
+                  : <p className="mt-1 text-sm text-stone-600">Preferred time: <strong>{selected.requestedConsultationTime || "Not provided"}</strong></p>}
               </header>
               <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-4 sm:px-6 sm:py-5">
-                <label className="mb-4 block text-sm font-semibold">Review Action
+                <label className="mb-4 block max-w-sm text-sm font-semibold text-ink">Review Action
                   <select className="field mt-1" disabled={busy} value={reviewAction} onChange={event => { setReviewAction(event.target.value); setDecisionError(""); }}>
                     <option value="approve">Approve and Schedule</option>
                     <option value="reschedule">Reschedule Request</option>
                   </select>
                 </label>
                 <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
-                  <label className="text-sm font-semibold">
+                  <label className="text-sm font-semibold text-ink">
                     {reviewAction === "reschedule" ? "Proposed consultation date" : "Consultation date"}
                     <input disabled={busy || (reviewAction === "approve" && Boolean(selected.requestedConsultationDate))}
                       type="date"
@@ -281,7 +282,7 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
                       }
                     />
                   </label>
-                  <label className="text-sm font-semibold">
+                  <label className="text-sm font-semibold text-ink">
                     Start time (Asia/Manila)
                     <input disabled={busy || (reviewAction === "approve" && Boolean(selected.requestedConsultationTime) && !selected.availableTimeSlots?.length)}
                       type="time"
@@ -292,7 +293,7 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
                       }
                     />
                   </label>
-                  <label className="text-sm font-semibold">
+                  <label className="text-sm font-semibold text-ink">
                     Duration (minutes)
                     <input disabled={busy}
                       type="number"
@@ -308,7 +309,7 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
                       }
                     />
                   </label>
-                  <label className="text-sm font-semibold">
+                  <label className="text-sm font-semibold text-ink">
                     Mode
                     <select disabled={busy}
                       className="field mt-1"
@@ -322,7 +323,7 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
                     </select>
                   </label>
                   {form.mode === "Face-to-Face" ? (
-                    <label className="text-sm font-semibold sm:col-span-2">
+                    <label className="text-sm font-semibold text-ink sm:col-span-2">
                       Location
                       <input disabled={busy}
                         className="field mt-1"
@@ -335,7 +336,7 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
                     </label>
                   ) : (
                     <>
-                      <label className="text-sm font-semibold">
+                      <label className="text-sm font-semibold text-ink">
                         Meeting platform
                         <input disabled={busy}
                           className="field mt-1"
@@ -349,7 +350,7 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
                           }
                         />
                       </label>
-                      <label className="text-sm font-semibold">
+                      <label className="text-sm font-semibold text-ink">
                         Meeting link (optional)
                         <input disabled={busy}
                           type="url"
@@ -365,13 +366,13 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
                       </label>
                     </>
                   )}
-                  {reviewAction === "reschedule" && <label className="text-sm font-semibold sm:col-span-2">Reason for rescheduling (required)
+                  {reviewAction === "reschedule" && <label className="text-sm font-semibold text-ink sm:col-span-2">Reason for rescheduling (required)
                     <textarea disabled={busy} className="field mt-1 min-h-20 resize-y" maxLength="500" value={form.reason} onChange={event => setForm({ ...form, reason: event.target.value })} />
                   </label>}
                 </div>
-                {decisionError && <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{decisionError}</p>}
+                {decisionError && <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{decisionError}</p>}
               </div>
-              <footer className="sticky bottom-0 flex shrink-0 flex-col-reverse gap-2 border-t border-slate-200 bg-white px-4 py-3 min-[460px]:flex-row min-[460px]:flex-wrap min-[460px]:justify-end sm:px-6 sm:py-4">
+              <footer className="sticky bottom-0 flex shrink-0 flex-col-reverse gap-2 border-t border-line bg-cream px-4 py-3 min-[460px]:flex-row min-[460px]:flex-wrap min-[460px]:justify-end sm:px-6 sm:py-4">
                 <button
                   type="button"
                   className="btn-secondary w-full min-[460px]:w-auto"

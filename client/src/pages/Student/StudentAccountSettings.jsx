@@ -24,11 +24,11 @@ function ReadOnlyDetails({ user }) {
   return (
     <dl className="mt-5 grid gap-4 sm:grid-cols-2">
       {items.map(([label, value]) => (
-        <div key={label} className="min-w-0 rounded-xl bg-slate-50 p-3">
-          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <div key={label} className="min-w-0 rounded-md border border-line bg-cream/60 p-3">
+          <dt className="text-xs font-medium uppercase tracking-[0.12em] text-stone-500">
             {label}
           </dt>
-          <dd className="mt-1 break-words font-semibold text-slate-900">
+          <dd className="mt-1 break-words font-semibold text-ink">
             {value || "Not recorded"}
           </dd>
         </div>
@@ -79,28 +79,28 @@ function StudentProfileSettings() {
   return (
     <div className="space-y-6">
       <section className="panel" aria-labelledby="institutional-information-title">
-        <h2 id="institutional-information-title" className="text-xl font-bold text-maroon-900">
+        <h2 id="institutional-information-title" className="text-xl font-display font-semibold tracking-[-0.02em] text-ink">
           Institutional Information
         </h2>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-stone-600">
           If your institutional information is incorrect, please contact the Dean.
         </p>
         <ReadOnlyDetails user={user} />
       </section>
 
       <section className="panel" aria-labelledby="editable-profile-title">
-        <h2 id="editable-profile-title" className="text-xl font-bold text-maroon-900">
+        <h2 id="editable-profile-title" className="text-xl font-display font-semibold tracking-[-0.02em] text-ink">
           Editable Profile Information
         </h2>
         <div className="mt-5 grid min-w-0 gap-6 md:grid-cols-[auto_minmax(0,1fr)] md:items-start">
           <div>
-            <h3 className="mb-3 text-sm font-semibold text-slate-700">Profile picture</h3>
+            <h3 className="mb-3 text-sm font-semibold text-stone-700">Profile picture</h3>
             <ProfilePictureEditor />
-            <p className="mt-3 text-xs text-slate-500">JPG, PNG, or WebP. Maximum 4 MB.</p>
+            <p className="mt-3 text-xs text-stone-500">JPG, PNG, or WebP. Maximum 4 MB.</p>
           </div>
           <form onSubmit={save} aria-busy={saving} className="min-w-0">
-            <label htmlFor="student-contact-number" className="text-sm font-semibold text-slate-800">
-              Contact number <span className="font-normal text-slate-500">(optional)</span>
+            <label htmlFor="student-contact-number" className="text-sm font-semibold text-ink">
+              Contact number <span className="font-normal text-stone-500">(optional)</span>
             </label>
             <input
               id="student-contact-number"
@@ -112,8 +112,8 @@ function StudentProfileSettings() {
               onChange={(event) => setContactNumber(event.target.value)}
               className="field mt-2 w-full"
             />
-            <p className="mt-2 text-xs text-slate-500">Enter a phone number where you can be contacted.</p>
-            {saving && <p className="mt-3 text-sm" role="status">Saving profile...</p>}
+            <p className="mt-2 text-xs text-stone-500">Enter a phone number where you can be contacted.</p>
+            {saving && <p className="mt-3 text-sm text-stone-600" role="status">Saving profile...</p>}
             <button
               type="submit"
               disabled={saving || !dirty}
@@ -149,12 +149,12 @@ export default function StudentAccountSettings() {
     <div className="space-y-6">
       <header>
         <p className="eyebrow">Account</p>
-        <h1 className="page-title mt-1">Account Settings</h1>
-        <p className="mt-2 text-sm text-slate-500">
+        <h1 className="page-title mt-2">Account Settings</h1>
+        <p className="mt-2 text-sm leading-6 text-stone-600 sm:text-[15px]">
           Manage your contact information, profile picture, and password.
         </p>
       </header>
-      <div role="tablist" aria-label="Account settings" className="flex border-b border-slate-200">
+      <div role="tablist" aria-label="Account settings" className="flex border-b border-line">
         {tabs.map((tab, index) => (
           <button
             key={tab.id}
@@ -166,7 +166,7 @@ export default function StudentAccountSettings() {
             tabIndex={activeTab === tab.id ? 0 : -1}
             onClick={() => setActiveTab(tab.id)}
             onKeyDown={(event) => selectTabFromKeyboard(event, index)}
-            className={`min-h-11 border-b-2 px-4 py-2 text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon-700 ${activeTab === tab.id ? "border-maroon-800 text-maroon-900" : "border-transparent text-slate-500 hover:text-maroon-800"}`}
+            className={`min-h-11 border-b-2 px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon-700 ${activeTab === tab.id ? "border-maroon-800 text-maroon-800" : "border-transparent text-stone-500 hover:text-maroon-800"}`}
           >
             {tab.label}
           </button>

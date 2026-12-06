@@ -2,18 +2,22 @@ import { Link } from "react-router-dom";
 
 export default function NotFoundPage({ dashboard = "/" }) {
   return (
-    <section className="grid min-h-[55vh] min-w-0 place-items-center rounded-2xl border border-slate-200 bg-white p-4 text-center shadow-sm sm:p-8">
+    <section className="relative grid min-h-[55vh] min-w-0 place-items-center overflow-hidden rounded-[10px] border border-line bg-white p-4 text-center shadow-[0_1px_2px_rgba(26,7,9,0.04)] sm:p-8">
+      <span
+        aria-hidden="true"
+        className="pixel-divider absolute inset-x-0 top-0"
+      />
       <div>
-        <p className="text-sm font-extrabold uppercase tracking-[0.2em] text-gold-600">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold-700">
           404
         </p>
-        <h1 className="mt-3 text-3xl font-bold text-maroon-900">
+        <h1 className="mt-3 font-display text-[clamp(2rem,5vw,2.75rem)] font-bold leading-[1.05] tracking-[-0.04em] text-ink">
           Page not found
         </h1>
-        <p className="mt-3 text-slate-600">
+        <p className="mt-3 text-[15px] text-stone-600">
           The requested SOCConsult page does not exist.
         </p>
-        <Link to={dashboard} className="btn-primary mt-6">
+        <Link to={dashboard} className="btn-brand mt-6 h-11 px-5">
           Back to Dashboard
         </Link>
       </div>

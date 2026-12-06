@@ -103,37 +103,37 @@ export default function DeanPrivilegeTransfer() {
   };
 
   return (
-    <section className="min-w-0 space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-6" aria-labelledby="dean-transfer-title">
+    <section className="min-w-0 space-y-4 rounded-[10px] border border-red-200 bg-white p-4 shadow-[0_1px_2px_rgba(26,7,9,0.04)] sm:p-6" aria-labelledby="dean-transfer-title">
       <div>
-        <h2 id="dean-transfer-title" className="text-lg font-bold text-maroon-900">Dean Privilege Transfer</h2>
-        <p className="mt-1 text-sm text-slate-700">Permanently move Dean management privileges to an existing Faculty account, subject to a future authorized transfer.</p>
+        <h2 id="dean-transfer-title" className="text-lg font-display font-semibold tracking-[-0.02em] text-ink">Dean Privilege Transfer</h2>
+        <p className="mt-1 text-sm text-stone-700">Permanently move Dean management privileges to an existing Faculty account, subject to a future authorized transfer.</p>
       </div>
       <form className="flex flex-wrap items-end gap-2" role="search" onSubmit={event => { event.preventDefault(); findFaculty(search.trim(), 1); }}>
-        <label className="min-w-0 flex-1 basis-56 text-sm font-semibold text-slate-700">
+        <label className="min-w-0 flex-1 basis-56 text-sm font-semibold text-ink">
           Find a Faculty successor
           <input className="field mt-1.5" type="search" maxLength={200} value={search} disabled={submitting || uncertain}
             placeholder="Name, official email, or institutional ID" onChange={event => setSearch(event.target.value)} />
         </label>
-        <button className="btn-secondary text-sm" disabled={submitting || uncertain}>Search Faculty</button>
+        <button className="btn-secondary min-h-11" disabled={submitting || uncertain}>Search Faculty</button>
       </form>
-      <p className="text-sm text-slate-600">Create a new Faculty account in <Link className="underline" to="/dean/users">Account Management</Link> if the person needs one.</p>
-      {lookupError && <p role="alert" className="text-sm text-red-700">{lookupError}</p>}
-      {query && !directory && !lookupError && <p role="status" className="text-sm">Loading Faculty accounts…</p>}
+      <p className="text-sm text-stone-600">Create a new Faculty account in <Link className="font-semibold text-maroon-800 underline hover:text-maroon-700" to="/dean/users">Account Management</Link> if the person needs one.</p>
+      {lookupError && <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{lookupError}</p>}
+      {query && !directory && !lookupError && <p role="status" className="text-sm text-stone-600">Loading Faculty accounts…</p>}
       {directory && <div className="space-y-2">
-        {directory.users.length === 0 && <p role="status" className="text-sm">No Faculty accounts match your search.</p>}
+        {directory.users.length === 0 && <p role="status" className="rounded-md border border-dashed border-stone-300 bg-cream/60 p-3 text-center text-sm text-stone-500">No Faculty accounts match your search.</p>}
         <ul className="space-y-2">
           {directory.users.map(account => (
             <li key={account._id}>
               <button type="button" aria-pressed={selection?.id === account._id} disabled={submitting || uncertain}
-                className="w-full rounded-lg border border-slate-300 p-3 text-left text-sm hover:bg-slate-50 focus-visible:outline-maroon-700 aria-pressed:border-maroon-700 aria-pressed:bg-maroon-50"
+                className="min-h-11 w-full rounded-md border border-line p-3 text-left text-sm transition-colors hover:border-maroon-200 hover:bg-cream focus-visible:outline-maroon-700 aria-pressed:border-maroon-200 aria-pressed:bg-maroon-50"
                 onClick={() => selectFaculty(account._id)}>
-                <span className="block break-words font-semibold">{account.name}</span>
-                <span className="block break-words text-slate-700">{[account.email, account.institutionalId, "Faculty", account.accountStatus].filter(Boolean).join(" · ")}</span>
+                <span className="block break-words font-semibold text-ink">{account.name}</span>
+                <span className="block break-words text-stone-700">{[account.email, account.institutionalId, "Faculty", account.accountStatus].filter(Boolean).join(" · ")}</span>
               </button>
             </li>
           ))}
         </ul>
-        {directory.pagination.totalPages > 1 && <div className="flex flex-wrap items-center gap-2 text-sm">
+        {directory.pagination.totalPages > 1 && <div className="flex flex-wrap items-center gap-2 text-sm text-stone-600">
           <button type="button" className="btn-secondary" disabled={submitting || uncertain || directory.pagination.page <= 1}
             onClick={() => findFaculty(query.search, directory.pagination.page - 1)}>Previous</button>
           <span>Page {directory.pagination.page} of {directory.pagination.totalPages}</span>
@@ -141,44 +141,44 @@ export default function DeanPrivilegeTransfer() {
             onClick={() => findFaculty(query.search, directory.pagination.page + 1)}>Next</button>
         </div>}
       </div>}
-      {selection && !preview && !errorMessage && <p role="status" className="text-sm">Checking successor eligibility…</p>}
-      {successor && <div className="rounded-lg border border-slate-200 p-3 text-sm">
-        <p className="break-words font-semibold">{successor.name}</p>
-        <p className="break-words text-slate-700">{[successor.email, successor.institutionalId, "Faculty", successor.accountStatus].filter(Boolean).join(" · ")}</p>
-        <p role="status" className="mt-1 text-slate-700">{preview.successorIssue ? feedback(preview.successorIssue) : "Eligible for transfer"}</p>
+      {selection && !preview && !errorMessage && <p role="status" className="text-sm text-stone-600">Checking successor eligibility…</p>}
+      {successor && <div className="rounded-md border border-line bg-cream/60 p-3 text-sm">
+        <p className="break-words font-display font-semibold tracking-[-0.02em] text-ink">{successor.name}</p>
+        <p className="break-words text-stone-700">{[successor.email, successor.institutionalId, "Faculty", successor.accountStatus].filter(Boolean).join(" · ")}</p>
+        <p role="status" className="mt-1 text-stone-700">{preview.successorIssue ? feedback(preview.successorIssue) : "Eligible for transfer"}</p>
       </div>}
       {successor && !preview.successorIssue && <form className="space-y-4" aria-label="Confirm Dean privilege transfer" aria-busy={submitting} onSubmit={submit}>
         <fieldset disabled={submitting || uncertain} className="space-y-2 text-sm">
-          <legend className="mb-2 font-semibold text-slate-700">What should happen to your account?</legend>
-          <label className="flex items-start gap-2"><input className="mt-1" type="radio" name="dean-disposition" value="Active" required
+          <legend className="mb-2 font-semibold text-ink">What should happen to your account?</legend>
+          <label className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-md border border-line bg-white p-3 hover:border-maroon-200"><input className="mt-1 h-4 w-4 accent-maroon-800" type="radio" name="dean-disposition" value="Active" required
             disabled={!preview.canRemainFaculty} checked={disposition === "Active"} onChange={event => setDisposition(event.target.value)} />Continue as Faculty</label>
-          {!preview.canRemainFaculty && <p className="text-slate-600">{feedback("OUTGOING_FACULTY_INELIGIBLE")}</p>}
-          <label className="flex items-start gap-2"><input className="mt-1" type="radio" name="dean-disposition" value="Inactive" required
+          {!preview.canRemainFaculty && <p className="text-stone-600">{feedback("OUTGOING_FACULTY_INELIGIBLE")}</p>}
+          <label className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-md border border-line bg-white p-3 hover:border-maroon-200"><input className="mt-1 h-4 w-4 accent-maroon-800" type="radio" name="dean-disposition" value="Inactive" required
             checked={disposition === "Inactive"} onChange={event => setDisposition(event.target.value)} />Deactivate my former account</label>
         </fieldset>
-        {disposition && <div className="space-y-1 rounded-lg bg-slate-50 p-3 text-sm text-slate-800">
+        {disposition && <div className="space-y-1 rounded-md border border-gold-200 bg-gold-50 p-3 text-sm text-ink">
           <p className="break-words"><strong>{formatPersonName(user)}</strong> becomes {disposition === "Active" ? "active Faculty and signs in through Faculty login" : "inactive Faculty and loses sign-in access"}.</p>
           <p className="break-words"><strong>{successor.name}</strong> gains Dean management access and signs in through Dean login with their own password.</p>
           <p>Both accounts are signed out. Consultations, academic records, documents, and audit history stay with their original owners.</p>
           {disposition === "Inactive" && <p>Resolve open consultations or attendance before deactivating.</p>}
         </div>}
         <fieldset disabled={submitting || uncertain} className="grid min-w-0 gap-3 sm:grid-cols-2">
-          <label className="min-w-0 text-sm font-semibold text-slate-700">Current password
+          <label className="min-w-0 text-sm font-semibold text-ink">Current password
             <input className="field mt-1.5" type="password" name="currentPassword" autoComplete="current-password" required
               maxLength={1024} value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} />
           </label>
-          <label className="min-w-0 text-sm font-semibold text-slate-700">Type TRANSFER to confirm
+          <label className="min-w-0 text-sm font-semibold text-ink">Type TRANSFER to confirm
             <input className="field mt-1.5" autoComplete="off" required maxLength={8}
               value={confirmation} onChange={event => setConfirmation(event.target.value)} />
           </label>
         </fieldset>
         <div className="flex justify-end">
-          <button type="submit" className="btn-primary w-full text-sm sm:w-auto" disabled={!ready || submitting || uncertain}>
+          <button type="submit" className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-red-700 px-5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-800 focus-visible:ring-4 focus-visible:ring-red-200 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto" disabled={!ready || submitting || uncertain}>
             {submitting ? "Transferring privileges…" : "Transfer Dean privileges"}
           </button>
         </div>
       </form>}
-      {errorMessage && <p role="alert" className="text-sm text-red-700">{errorMessage}</p>}
+      {errorMessage && <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{errorMessage}</p>}
     </section>
   );
 }

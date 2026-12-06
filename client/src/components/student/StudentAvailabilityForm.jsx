@@ -80,21 +80,21 @@ export default function StudentAvailabilityForm({ editing, onCancel, onSaved }) 
   };
 
   return (
-    <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-      <h2 className="font-bold text-maroon-900">{editing ? "Edit Availability" : "Add Availability"}</h2>
-      <p className="mt-1 text-xs leading-5 text-slate-500">Add an optional preferred period using Philippine time.</p>
-      {error && <p className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+    <section className="surface-card p-4 sm:p-6">
+      <h2 className="section-title">{editing ? "Edit Availability" : "Add Availability"}</h2>
+      <p className="mt-1 text-xs leading-5 text-stone-500">Add an optional preferred period using Philippine time.</p>
+      {error && <p className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       <form onSubmit={submit} className="mt-4 min-w-0 space-y-4">
-        <label className="block min-w-0 text-sm font-semibold text-slate-700">
+        <label className="block min-w-0 text-sm font-semibold text-ink">
           Start date/time
           <input className="field mt-1.5 block w-full min-w-0" type="datetime-local" required value={form.startAt} onChange={(event) => setForm({ ...form, startAt: event.target.value })} />
         </label>
-        <label className="block min-w-0 text-sm font-semibold text-slate-700">
+        <label className="block min-w-0 text-sm font-semibold text-ink">
           End date/time
           <input className="field mt-1.5 block w-full min-w-0" type="datetime-local" required value={form.endAt} onChange={(event) => setForm({ ...form, endAt: event.target.value })} />
         </label>
-        <label className="flex items-center gap-2 text-sm text-slate-700">
-          <input type="checkbox" checked={form.isActive} onChange={(event) => setForm({ ...form, isActive: event.target.checked })} />
+        <label className="flex min-h-11 items-center gap-2.5 text-sm text-stone-700">
+          <input className="h-4 w-4 accent-maroon-800" type="checkbox" checked={form.isActive} onChange={(event) => setForm({ ...form, isActive: event.target.checked })} />
           Active preferred period
         </label>
         <div className="flex flex-wrap gap-2">

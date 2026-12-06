@@ -238,21 +238,22 @@ export default function AuditLogs() {
   );
   return (
     <div className="audit-logs-page min-w-0 space-y-5 pb-20 md:pb-16">
-      <header>
-        <h1 className="text-2xl font-bold text-maroon-900">Audit Logs</h1>
-        <p className="mt-2 text-sm text-slate-500">
+      <header className="min-w-0">
+        <p className="eyebrow">Dean · Audit</p>
+        <h1 className="page-title mt-2">Audit Logs</h1>
+        <p className="mt-2 text-sm leading-6 text-stone-600 sm:text-[15px]">
           Review detailed activity records for registered students and faculty.
         </p>
       </header>
       <ManagementAuditFeed />
-      {exporting && <p role="status">Generating audit export?</p>}
-      {exportMessage && <p role="status">{exportMessage}</p>}
-      {exportError && <p id="audit-export-error" role="alert">{exportError}</p>}
-      <section className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+      {exporting && <p role="status" className="text-sm text-stone-600">Generating audit export?</p>}
+      {exportMessage && <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">{exportMessage}</p>}
+      {exportError && <p id="audit-export-error" role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{exportError}</p>}
+      <section className="surface-card p-3 sm:p-4">
         <div
           role="group"
           aria-label="Registered user role"
-          className="grid w-full grid-cols-2 rounded-xl bg-slate-100 p-1 sm:w-fit sm:min-w-80"
+          className="grid w-full grid-cols-2 rounded-md border border-line bg-cream/60 p-1 sm:w-fit sm:min-w-80"
         >
           {[
             ["student", "Students"],
@@ -263,11 +264,11 @@ export default function AuditLogs() {
               type="button"
               aria-pressed={role === value}
               onClick={() => switchRole(value)}
-              className={`rounded-lg px-4 py-2.5 text-sm font-bold transition focus-visible:ring-2 focus-visible:ring-maroon-300 ${role === value ? "bg-maroon-800 text-white shadow-sm" : "text-slate-600 hover:bg-white"}`}
+              className={`min-h-11 rounded-[4px] px-4 py-2 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-maroon-300 ${role === value ? "bg-maroon-800 text-white shadow-sm" : "text-stone-600 hover:bg-white hover:text-ink"}`}
             >
               {label}
               <span
-                className={`ml-2 rounded-full px-2 py-0.5 text-xs ${role === value ? "bg-white/15 text-gold-200" : "bg-white text-slate-500"}`}
+                className={`ml-2 rounded-full px-2 py-0.5 text-xs ${role === value ? "bg-white/15 text-gold-300" : "bg-white text-stone-600"}`}
               >
                 {usersState.counts?.[value] ?? "—"}
               </span>
@@ -275,15 +276,15 @@ export default function AuditLogs() {
           ))}
         </div>
         <div role="group" aria-label="Activity filters" aria-describedby={logsError ? "audit-filter-error" : exportError ? "audit-export-error" : undefined} className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(15rem,1fr)_12rem_12rem_13rem_auto] xl:items-end">
-          <label className="min-w-0 text-xs font-bold text-slate-600">
+          <label className="min-w-0 text-sm font-semibold text-ink">
             Search registered users
             <span className="relative mt-1.5 block">
               <Search aria-hidden="true"
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400"
                 size={16}
               />
               <input
-                className="field h-10 pl-9"
+                className="field h-11 pl-9"
                 type="search"
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
@@ -301,10 +302,10 @@ export default function AuditLogs() {
             value={endDate}
             onChange={(value) => updateFilter(setEndDate, value)}
           />
-          <label className="text-xs font-bold text-slate-600">
+          <label className="text-sm font-semibold text-ink">
             Activity category
             <select
-              className="field mt-1.5 h-10"
+              className="field mt-1.5 h-11"
               value={category}
               onChange={(event) =>
                 updateFilter(setCategory, event.target.value)
@@ -319,7 +320,7 @@ export default function AuditLogs() {
             type="button"
             onClick={exportLogs}
             disabled={!selectedId || exporting}
-            className="btn-primary h-10 min-h-0 gap-2 px-4 py-0 disabled:opacity-50 sm:col-span-2 xl:col-span-1"
+            className="btn-primary gap-2 px-4 disabled:opacity-50 sm:col-span-2 xl:col-span-1"
           >
             <Download aria-hidden="true" size={16} /> {exporting ? "Exporting…" : "Export Logs"}
           </button>
@@ -329,13 +330,13 @@ export default function AuditLogs() {
       <div
         className={`audit-master-detail min-w-0 gap-4 ${mobileDetails ? "show-mobile-details" : ""}`}
       >
-        <section className="audit-user-panel min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3.5">
+        <section className="audit-user-panel surface-card overflow-hidden">
+          <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3.5">
             <div>
-              <h2 className="font-bold text-maroon-900">
+              <h2 className="font-display font-semibold tracking-[-0.02em] text-ink">
                 Registered {role === "student" ? "Students" : "Faculty"}
               </h2>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-0.5 text-xs text-stone-500">
                 {usersState.pagination?.total ?? 0} result
                 {usersState.pagination?.total === 1 ? "" : "s"}
               </p>
@@ -344,7 +345,7 @@ export default function AuditLogs() {
               type="button"
               onClick={loadUsers}
               aria-label="Refresh registered users"
-              className="grid h-9 w-9 place-items-center rounded-lg text-maroon-800 hover:bg-maroon-50 focus-visible:ring-2 focus-visible:ring-maroon-300"
+              className="grid h-11 w-11 place-items-center rounded-md text-maroon-800 hover:bg-maroon-50 focus-visible:ring-2 focus-visible:ring-maroon-300"
             >
               <RefreshCw aria-hidden="true" size={16} />
             </button>
@@ -356,8 +357,8 @@ export default function AuditLogs() {
               <InlineError message={usersError} retry={loadUsers} />
             ) : usersState.users.length === 0 ? (
               <div className="px-4 py-12 text-center">
-                <UserRound aria-hidden="true" className="mx-auto text-slate-300" size={34} />
-                <p className="mt-3 font-semibold text-slate-700">
+                <UserRound aria-hidden="true" className="mx-auto text-stone-300" size={34} />
+                <p className="mt-3 font-semibold text-stone-700">
                   {search ? "No registered users match this search." : `No registered ${role === "student" ? "students" : "faculty"} yet.`}
                 </p>
               </div>
@@ -368,20 +369,20 @@ export default function AuditLogs() {
                   type="button"
                   aria-pressed={selectedId === user.id}
                   onClick={event => { userTrigger.current = event.currentTarget; selectUser(user.id); }}
-                  className={`mb-1 flex w-full min-w-0 items-start gap-3 rounded-xl border p-3 text-left transition focus-visible:ring-2 focus-visible:ring-maroon-300 ${selectedId === user.id ? "border-maroon-300 bg-maroon-50 shadow-sm" : "border-transparent hover:border-slate-200 hover:bg-slate-50"}`}
+                  className={`mb-1 flex w-full min-w-0 items-start gap-3 rounded-md border p-3 text-left transition-colors focus-visible:ring-2 focus-visible:ring-maroon-300 ${selectedId === user.id ? "border-maroon-200 bg-maroon-50" : "border-transparent hover:border-line hover:bg-cream"}`}
                 >
                   <Avatar user={user} small />
                   <div className="min-w-0 flex-1">
                     <div className="flex min-w-0 items-start justify-between gap-2">
-                      <p className="min-w-0 break-words text-sm font-bold text-slate-900">
+                      <p className="min-w-0 break-words text-sm font-semibold text-ink">
                         {formatPersonName(user)}
                       </p>
                       <StatusBadge allowWrap status={user.accountStatus} compact />
                     </div>
-                    <p className="mt-0.5 break-all text-xs text-slate-600">
+                    <p className="mt-0.5 break-all text-xs text-stone-600">
                       {user.email}
                     </p>
-                    <p className="mt-1 text-xs text-slate-500">
+                    <p className="mt-1 text-xs text-stone-500">
                       {user.studentId || user.employeeId || "ID unavailable"}
                       {user.role === "student" && user.yearLevel
                         ? ` · ${user.yearLevel}`
@@ -389,13 +390,13 @@ export default function AuditLogs() {
                           ? ` · ${user.position}`
                           : ""}
                     </p>
-                    <p className="mt-1.5 flex items-center gap-1 text-[11px] text-slate-400">
+                    <p className="mt-1.5 flex items-center gap-1 text-xs text-stone-500">
                       <Clock3 aria-hidden="true" size={12} /> Last activity:{" "}
                       {formatDate(user.lastActivity)}
                     </p>
                   </div>
                   <ChevronRight aria-hidden="true"
-                    className="mt-1 shrink-0 text-slate-400"
+                    className="mt-1 shrink-0 text-stone-400"
                     size={16}
                   />
                 </button>
@@ -405,16 +406,16 @@ export default function AuditLogs() {
           <Pager pagination={usersState.pagination} onPage={setUserPage} />
         </section>
 
-        <section ref={mobilePanel} tabIndex={-1} aria-label="Selected user activity" className="audit-details-panel min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <section ref={mobilePanel} tabIndex={-1} aria-label="Selected user activity" className="audit-details-panel surface-card overflow-hidden">
           <button
             type="button"
             onClick={() => { setMobileDetails(false); queueMicrotask(() => { if (userTrigger.current?.isConnected) userTrigger.current.focus(); }); }}
-            className="m-3 mb-0 inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-bold text-maroon-800 hover:bg-maroon-50 md:hidden"
+            className="m-3 mb-0 inline-flex min-h-11 items-center gap-2 rounded-md px-3 py-2 text-sm font-semibold text-maroon-800 hover:bg-maroon-50 md:hidden"
           >
             <ArrowLeft aria-hidden="true" size={16} /> Back to users
           </button>
           {!selectedId ? (
-            <div className="grid min-h-80 place-items-center p-8 text-center text-slate-500">
+            <div className="grid min-h-80 place-items-center p-8 text-center text-stone-500">
               Select a registered user to review activity.
             </div>
           ) : logsLoading && !details ? (
@@ -427,22 +428,22 @@ export default function AuditLogs() {
                 user={details.user || selectedFromList}
                 summary={details.summary}
               />
-              <div className="border-t border-slate-200 px-4 py-4 sm:px-6">
+              <div className="border-t border-line px-4 py-4 sm:px-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="font-bold text-maroon-900">
+                  <h2 className="font-display font-semibold tracking-[-0.02em] text-ink">
                     Activity Timeline
                   </h2>
                   {logsLoading && (
-                    <span className="text-xs text-slate-500">Refreshing…</span>
+                    <span className="text-xs text-stone-500">Refreshing…</span>
                   )}
                 </div>
                 {details.logs.length === 0 ? (
                   <div className="py-12 text-center">
-                    <Clock3 aria-hidden="true" className="mx-auto text-slate-300" size={34} />
-                    <p className="mt-3 font-semibold text-slate-700">
+                    <Clock3 aria-hidden="true" className="mx-auto text-stone-300" size={34} />
+                    <p className="mt-3 font-semibold text-stone-700">
                       {category !== "All Activities" || startDate || endDate ? "No activity matches these filters." : "No recorded activity is available for this user yet."}
                     </p>
-                    <p className="mt-1 text-sm text-slate-500">
+                    <p className="mt-1 text-sm text-stone-500">
                       New activity will appear here as it occurs.
                     </p>
                   </div>
@@ -481,7 +482,7 @@ function Avatar({ user, small = false }) {
     />
   ) : (
     <span
-      className={`${size} grid shrink-0 place-items-center rounded-full bg-maroon-800 font-bold text-white`}
+      className={`${size} grid shrink-0 place-items-center rounded-full bg-maroon-800 font-display font-bold text-gold-300`}
     >
       {initials(user?.name)}
     </span>
@@ -489,10 +490,10 @@ function Avatar({ user, small = false }) {
 }
 function FilterDate({ label, value, onChange }) {
   return (
-    <label className="text-xs font-bold text-slate-600">
+    <label className="text-sm font-semibold text-ink">
       {label}
       <input
-        className="field mt-1.5 h-10"
+        className="field mt-1.5 h-11"
         type="date"
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -508,24 +509,24 @@ function UserSummary({ user, summary }) {
         <Avatar user={user} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="break-words text-xl font-bold text-maroon-900">
+            <h2 className="break-words text-xl font-display font-semibold tracking-[-0.02em] text-ink">
               {formatPersonName(user)}
             </h2>
             <StatusBadge allowWrap status={user.accountStatus} compact />
           </div>
-          <p className="mt-1 break-all text-sm text-slate-600">{user.email}</p>
-          <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-gold-600">
+          <p className="mt-1 break-all text-sm text-stone-600">{user.email}</p>
+          <p className="mt-1 text-xs font-semibold uppercase tracking-[0.12em] text-gold-700">
             {user.role}
           </p>
         </div>
-        <div className="rounded-xl bg-maroon-50 px-4 py-3 text-left sm:text-right">
-          <strong className="block text-2xl text-maroon-900">
+        <div className="stat-card stat-card-gold text-left sm:text-right">
+          <strong className="stat-value block">
             {summary?.totalEvents ?? 0}
           </strong>
-          <span className="text-xs text-slate-500">Recorded events</span>
+          <span className="text-xs text-stone-500">Recorded events</span>
         </div>
       </div>
-      <dl className="mt-5 grid gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:grid-cols-2 lg:grid-cols-3">
+      <dl className="mt-5 grid gap-3 rounded-[10px] border border-line bg-cream/60 p-4 sm:grid-cols-2 lg:grid-cols-3">
         <SummaryItem
           label={user.role === "student" ? "Student ID" : "Faculty ID"}
           value={user.studentId || user.employeeId || "Not available"}
@@ -560,8 +561,8 @@ function UserSummary({ user, summary }) {
 function SummaryItem({ label, value }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs font-semibold text-slate-500">{label}</dt>
-      <dd className="mt-1 break-words text-sm font-semibold text-slate-800">
+      <dt className="text-xs font-medium uppercase tracking-[0.12em] text-stone-500">{label}</dt>
+      <dd className="mt-1 break-words text-sm font-semibold text-ink">
         {value}
       </dd>
     </div>
@@ -574,34 +575,34 @@ function TimelineEntry({ log, last }) {
   return (
     <article className="relative grid grid-cols-[2.25rem_minmax(0,1fr)] gap-3 pb-5">
       {!last && (
-        <span className="absolute bottom-0 left-[1.08rem] top-9 w-px bg-slate-200" />
+        <span className="absolute bottom-0 left-[1.08rem] top-9 w-px bg-line" />
       )}
       <span className="relative z-10 grid h-9 w-9 place-items-center rounded-full border border-maroon-100 bg-maroon-50 text-maroon-800">
         <Icon aria-hidden="true" size={16} />
       </span>
-      <div className="min-w-0 rounded-xl border border-slate-200 p-3.5 sm:p-4">
+      <div className="min-w-0 rounded-[10px] border border-line bg-white p-3.5 sm:p-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h3 className="font-bold text-slate-900">{log.title}</h3>
-            <span className="mt-1 inline-block rounded-full bg-gold-50 px-2 py-0.5 text-[11px] font-bold text-gold-700">
+            <h3 className="font-display font-semibold tracking-[-0.02em] text-ink">{log.title}</h3>
+            <span className="mt-1 inline-block rounded-full border border-gold-200 bg-gold-50 px-2 py-0.5 text-xs font-semibold text-gold-700">
               {log.category}
             </span>
           </div>
-          <time dateTime={log.createdAt} className="text-xs text-slate-500">
+          <time dateTime={log.createdAt} className="text-xs text-stone-500">
             {formatDate(log.createdAt)} · {formatTime(log.createdAt)}
           </time>
         </div>
-        <p className="mt-3 break-words text-sm leading-6 text-slate-600">
+        <p className="mt-3 break-words text-sm leading-6 text-stone-600">
           {log.description}
         </p>
         {before && after && (
-          <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
+          <p className="mt-2 rounded-md border border-line bg-cream/60 px-3 py-2 text-xs text-stone-600">
             Status changed from <strong>{before}</strong> to{" "}
             <strong>{after}</strong>.
           </p>
         )}
         {log.action === "appointment_rescheduled" && log.metadata && (
-          <dl className="mt-3 grid gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-slate-700 sm:grid-cols-2">
+          <dl className="mt-3 grid gap-2 rounded-md border border-gold-200 bg-gold-50 p-3 text-xs text-stone-700 sm:grid-cols-2">
             <AuditDetail label="Topic" value={log.metadata.topic} />
             <AuditDetail label="Faculty" value={log.metadata.facultyName} />
             <AuditDetail label="Student" value={log.metadata.studentName} />
@@ -616,10 +617,10 @@ function TimelineEntry({ log, last }) {
             <AuditDetail label="Reason" value={log.metadata.reason} wide />
           </dl>
         )}
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-stone-500">
           <span>
             Performed by{" "}
-            <strong className="text-slate-700">
+            <strong className="text-stone-700">
               {formatPersonName(log.actor?.name) || "SOCConsult System"}
             </strong>
           </span>
@@ -638,7 +639,7 @@ function AuditDetail({ label, value, wide = false }) {
   if (!value) return null;
   return (
     <div className={wide ? "sm:col-span-2" : ""}>
-      <dt className="font-bold text-slate-500">{label}</dt>
+      <dt className="font-semibold text-stone-500">{label}</dt>
       <dd className="mt-0.5 break-words">{value}</dd>
     </div>
   );
@@ -646,7 +647,7 @@ function AuditDetail({ label, value, wide = false }) {
 function Pager({ pagination, onPage, label = "page" }) {
   if (!pagination || pagination.pages <= 1) return null;
   return (
-    <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-xs text-slate-500">
+    <div className="flex items-center justify-between border-t border-line px-4 py-3 text-xs text-stone-500">
       <span>
         Page {pagination.page} of {pagination.pages}
       </span>
@@ -656,7 +657,7 @@ function Pager({ pagination, onPage, label = "page" }) {
           aria-label={`Previous ${label}`}
           disabled={pagination.page <= 1}
           onClick={() => onPage(pagination.page - 1)}
-          className="grid h-8 w-8 place-items-center rounded-lg border disabled:opacity-40"
+          className="grid h-9 w-9 place-items-center rounded-md border border-line bg-white text-ink hover:border-maroon-200 hover:text-maroon-800 disabled:opacity-40 max-md:h-11 max-md:w-11"
         >
           <ChevronLeft aria-hidden="true" size={15} />
         </button>
@@ -665,7 +666,7 @@ function Pager({ pagination, onPage, label = "page" }) {
           aria-label={`Next ${label}`}
           disabled={pagination.page >= pagination.pages}
           onClick={() => onPage(pagination.page + 1)}
-          className="grid h-8 w-8 place-items-center rounded-lg border disabled:opacity-40"
+          className="grid h-9 w-9 place-items-center rounded-md border border-line bg-white text-ink hover:border-maroon-200 hover:text-maroon-800 disabled:opacity-40 max-md:h-11 max-md:w-11"
         >
           <ChevronRight aria-hidden="true" size={15} />
         </button>
@@ -675,12 +676,12 @@ function Pager({ pagination, onPage, label = "page" }) {
 }
 function InlineError({ message, retry, id }) {
   return (
-    <div id={id} className="m-4 rounded-xl border border-red-200 bg-red-50 p-5 text-center text-sm text-red-700">
+    <div id={id} className="m-4 rounded-md border border-red-200 bg-red-50 p-5 text-center text-sm text-red-700">
       <p role="alert">{message}</p>
       <button
         type="button"
         onClick={retry}
-        className="mt-3 font-bold underline"
+        className="mt-1 inline-flex min-h-11 items-center font-semibold underline"
       >
         Retry
       </button>
@@ -693,7 +694,7 @@ function UserListSkeleton() {
       {Array.from({ length: 5 }, (_, index) => (
         <div
           key={index}
-          className="h-24 animate-pulse rounded-xl bg-slate-100"
+          className="h-24 animate-pulse rounded-md bg-line/50"
         />
       ))}
     </div>
@@ -702,9 +703,9 @@ function UserListSkeleton() {
 function DetailsSkeleton() {
   return (
     <div className="space-y-4 p-6" role="status" aria-label="Loading audit details">
-      <div className="h-24 animate-pulse rounded-xl bg-slate-100" />
-      <div className="h-36 animate-pulse rounded-xl bg-slate-100" />
-      <div className="h-36 animate-pulse rounded-xl bg-slate-100" />
+      <div className="h-24 animate-pulse rounded-md bg-line/50" />
+      <div className="h-36 animate-pulse rounded-md bg-line/50" />
+      <div className="h-36 animate-pulse rounded-md bg-line/50" />
     </div>
   );
 }

@@ -27,14 +27,14 @@ export default function ProfileImagePreview({
           event.stopPropagation();
           setOpen(true);
         }}
-        className={`shrink-0 cursor-pointer rounded-xl focus:outline-none focus:ring-2 focus:ring-maroon-400 ${buttonClassName}`}
+        className={`shrink-0 cursor-pointer rounded-md focus:outline-none focus:ring-2 focus:ring-maroon-400 ${buttonClassName}`}
       >
         <UserAvatar user={user} className={className} />
       </button>
       {open &&
         createPortal(
           <div
-            className="fixed inset-0 z-[10020] flex h-[100dvh] w-full min-w-0 items-center justify-center bg-black/80 p-3 sm:p-6"
+            className="fixed inset-0 z-[10020] flex h-[100dvh] w-full min-w-0 items-center justify-center bg-ink/85 p-3 sm:p-6"
             onMouseDown={(event) =>
               event.target === event.currentTarget && setOpen(false)
             }
@@ -44,21 +44,22 @@ export default function ProfileImagePreview({
               role="dialog"
               aria-modal="true"
               aria-label={`${formatPersonName(user) || "User"} profile picture preview`}
-              className="relative flex max-h-[92vh] max-w-[94vw] items-center justify-center rounded-2xl bg-slate-950/80 p-3 shadow-2xl sm:p-5"
+              className="relative flex max-h-[92vh] max-w-[94vw] items-center justify-center overflow-hidden rounded-[10px] border border-white/10 bg-ink p-3 pt-7 shadow-2xl sm:p-5 sm:pt-9"
               onMouseDown={(event) => event.stopPropagation()}
             >
+              <div aria-hidden="true" className="pixel-divider absolute inset-x-0 top-0" />
               <button
                 type="button"
                 aria-label="Close profile picture preview"
                 onClick={() => setOpen(false)}
-                className="absolute right-2 top-2 z-10 grid h-10 w-10 place-items-center rounded-full bg-white text-slate-800 shadow-lg hover:bg-slate-100 sm:right-3 sm:top-3"
+                className="absolute right-2 top-6 z-10 grid h-11 w-11 place-items-center rounded-full bg-white text-ink shadow-lg hover:bg-cream sm:right-3 sm:top-8"
               >
                 <X aria-hidden="true" size={22} />
               </button>
               <img
                 src={source}
                 alt={`${formatPersonName(user) || "User"} profile`}
-                className="max-h-[85vh] max-w-[90vw] rounded-xl object-contain"
+                className="max-h-[85vh] max-w-[90vw] rounded-md object-contain"
               />
             </section>
           </div>,

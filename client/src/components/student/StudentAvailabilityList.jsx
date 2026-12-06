@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Pencil, Power, Trash2 } from "lucide-react";
 import ConfirmDialog from "../ConfirmDialog";
+import { EmptyState, StatusBadge } from "../UI";
 
 const formatDateTime = (value) => {
   const date = new Date(value);
@@ -25,7 +26,7 @@ export default function StudentAvailabilityList({ availability, busyId, onEdit, 
   );
 
   return (
-    <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+    <section className="surface-card p-4 sm:p-6">
       <ConfirmDialog
         open={Boolean(removeTarget)}
         title="Delete Availability"
@@ -39,19 +40,18 @@ export default function StudentAvailabilityList({ availability, busyId, onEdit, 
       />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-bold text-maroon-900">Preferred Periods</h2>
-          <p className="mt-1 text-xs text-slate-500">Active and inactive periods remain private to you.</p>
+          <h2 className="section-title">Preferred Periods</h2>
+          <p className="mt-1 text-xs text-stone-500">Active and inactive periods remain private to you.</p>
         </div>
-        <div className="flex rounded-lg border border-slate-200 p-1" aria-label="Availability filter">
+        <div className="flex max-w-full flex-wrap rounded-md border border-line bg-cream/60 p-1" aria-label="Availability filter">
           {["all", "active", "inactive", "expired"].map((value) => (
-            <button key={value} type="button" onClick={() => setFilter(value)} className={`rounded-md px-2.5 py-1.5 text-xs font-semibold capitalize ${filter === value ? "bg-maroon-800 text-white" : "text-slate-600 hover:bg-slate-50"}`}>{value}</button>
+            <button key={value} type="button" onClick={() => setFilter(value)} className={`min-h-8 rounded-[4px] px-2.5 py-1.5 text-xs font-semibold capitalize transition-colors max-md:min-h-11 ${filter === value ? "bg-maroon-800 text-white" : "text-stone-600 hover:bg-white hover:text-ink"}`}>{value}</button>
           ))}
         </div>
       </div>
       {visible.length === 0 ? (
-        <div className="mt-5 rounded-xl border border-dashed border-slate-300 p-6 text-center">
-          <p className="text-sm font-semibold text-slate-700">{availability.length ? `No ${filter} availability periods.` : "No private availability entered."}</p>
-          <p className="mt-1 text-xs leading-5 text-slate-500">Adding availability is optional and is not required to book a Faculty slot.</p>
+        <div className="mt-5">
+          <EmptyState title={availability.length ? `No ${filter} availability periods.` : "No private availability entered."} text="Adding availability is optional and is not required to book a Faculty slot." />
         </div>
       ) : (
         <div className="mt-4 space-y-3">
@@ -59,18 +59,18 @@ export default function StudentAvailabilityList({ availability, busyId, onEdit, 
             const status = effectiveStatus(item, now);
             const expired = status === "expired";
             return (
-            <article key={item._id} className="min-w-0 rounded-xl border border-slate-200 p-3.5">
+            <article key={item._id} className="min-w-0 rounded-md border border-line p-3.5">
               <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="break-words text-sm font-semibold text-slate-800">{formatDateTime(item.startAt)}</p>
-                  <p className="mt-1 break-words text-xs text-slate-500">Until {formatDateTime(item.endAt)}</p>
+                  <p className="break-words text-sm font-semibold text-ink">{formatDateTime(item.startAt)}</p>
+                  <p className="mt-1 break-words text-xs text-stone-500">Until {formatDateTime(item.endAt)}</p>
                 </div>
-                <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${expired ? "bg-rose-50 text-rose-700" : status === "active" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{status[0].toUpperCase() + status.slice(1)}</span>
+                <StatusBadge variant="availability" status={status[0].toUpperCase() + status.slice(1)} />
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
-                {!expired && <><button className="btn-secondary text-xs" type="button" onClick={() => onEdit(item)} disabled={Boolean(busyId)}><Pencil size={14} /> Edit</button>
-                <button className="btn-secondary text-xs" type="button" onClick={() => onToggle(item)} disabled={Boolean(busyId)}><Power size={14} /> {item.isActive ? "Deactivate" : "Activate"}</button></>}
-                <button className="btn-danger-action-sm text-xs" type="button" onClick={() => setRemoveTarget(item)} disabled={Boolean(busyId)}><Trash2 size={14} /> Delete</button>
+                {!expired && <><button className="btn-action" type="button" onClick={() => onEdit(item)} disabled={Boolean(busyId)}><Pencil size={14} /> Edit</button>
+                <button className="btn-action" type="button" onClick={() => onToggle(item)} disabled={Boolean(busyId)}><Power size={14} /> {item.isActive ? "Deactivate" : "Activate"}</button></>}
+                <button className="btn-danger-action" type="button" onClick={() => setRemoveTarget(item)} disabled={Boolean(busyId)}><Trash2 size={14} /> Delete</button>
               </div>
             </article>
           );})}

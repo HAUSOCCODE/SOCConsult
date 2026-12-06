@@ -95,32 +95,32 @@ export default function AppointmentRequests({ embedded = false, directOnly = fal
   const pending = appointment?.status === "Pending";
   return <div className={directOnly ? "contents" : "min-w-0 space-y-5"}>
     {!directOnly && <>
-    {!embedded && <><h1 className="text-2xl font-bold text-maroon-900">Appointment Requests</h1>
-    <p className="text-sm text-slate-600">Review your Student requests. Times are shown in Asia/Manila.</p></>}
-    {!embedded && <label className="block text-sm font-semibold">Status
+    {!embedded && <header className="min-w-0"><p className="eyebrow">Faculty · Requests</p><h1 className="page-title mt-2">Appointment Requests</h1>
+    <p className="mt-2 text-sm leading-6 text-stone-600 sm:text-[15px]">Review your Student requests. Times are shown in Asia/Manila.</p></header>}
+    {!embedded && <label className="block max-w-xs text-sm font-semibold text-ink">Status
       <select className="field mt-1" value={status} onChange={event => { close(); setStatus(event.target.value); setPage(1); }}>
         {filters.map(value => <option key={value} value={value}>{getAppointmentStatusLabel(value)}</option>)}
       </select>
     </label>}
-    {status === "All" && <p className="text-sm text-slate-600">All includes attendance, finalized, and retained legacy records.</p>}
-    {status === "Pending" && <p className="text-sm text-slate-600">Earliest requested schedule first. Unscheduled requests appear last.</p>}
+    {status === "All" && <p className="text-sm text-stone-600">All includes attendance, finalized, and retained legacy records.</p>}
+    {status === "Pending" && <p className="text-sm text-stone-600">Earliest requested schedule first. Unscheduled requests appear last.</p>}
     {list.loading ? <Loading message="Loading consultation requests..." /> : list.error ? <ErrorState message={list.error} onRetry={() => setRevision(value => value + 1)} retryable={isRecoverableUiError(list.requestError)} /> : <>
-      {!list.data?.requests.length ? <EmptyState title={status === "Pending" ? "No pending consultation requests." : "No appointment requests match this filter."} text="New matching requests will appear here." /> : <div className="space-y-3">
-        {list.data.requests.map(request => <article key={request._id} className="min-w-0 rounded-xl border bg-white p-4 space-y-2">
-          <h2 className="font-bold break-words">{request.student.name}</h2>
+      {!list.data?.requests.length ? <EmptyState title={status === "Pending" ? "No pending consultation requests." : "No appointment requests match this filter."} text="New matching requests will appear here." /> : <div className="grid min-w-0 gap-3 lg:grid-cols-2">
+        {list.data.requests.map(request => <article key={request._id} className="surface-card space-y-2 p-4 text-sm text-stone-600 sm:p-5">
+          <h2 className="break-words font-display text-lg font-semibold leading-snug tracking-[-0.02em] text-ink">{request.student.name}</h2>
           <StatusBadge appointment status={request.status} allowWrap />
-          <p className="break-words"><strong>Subject / Course:</strong> {request.subject}</p>
-          <p className="whitespace-pre-wrap break-words"><strong>Consultation Concern:</strong> {request.reason}</p>
+          <p className="break-words"><strong className="text-ink">Subject / Course:</strong> {request.subject}</p>
+          <p className="whitespace-pre-wrap break-words"><strong className="text-ink">Consultation Concern:</strong> {request.reason}</p>
           <p>{request.requestedConsultationDate ? `Requested date: ${request.requestedConsultationDate}` : `Requested schedule: ${timestamp(request.startAt)}${request.endAt ? ` - ${timestamp(request.endAt)}` : ""}`}</p>
           {request.requestedConsultationTime && <p>Preferred time: {request.requestedConsultationTime} (Asia/Manila)</p>}
           <p>Mode: {request.consultationMode || "Not scheduled"}</p>
           <p>Submitted: {request.createdAt ? timestamp(request.createdAt) : "Not available"}</p>
           <p>{request.hasSupportingDocuments ? "Supporting document attached" : "No supporting documents"}</p>
-          <button className="btn-secondary" onClick={() => void open(request._id)}>View Details</button>
+          <div className="border-t border-line pt-3"><button className="btn-secondary" onClick={() => void open(request._id)}>View Details</button></div>
         </article>)}
       </div>}
-      <nav aria-label="Request pagination" className="flex flex-wrap gap-3 items-center">
-        <p>{list.data?.pagination.total || 0} requests | Page {page} of {Math.max(1, list.data?.pagination.totalPages || 0)}</p>
+      <nav aria-label="Request pagination" className="flex flex-wrap items-center justify-center gap-3">
+        <p className="text-sm text-stone-600">{list.data?.pagination.total || 0} requests | Page {page} of {Math.max(1, list.data?.pagination.totalPages || 0)}</p>
         <button className="btn-secondary" disabled={page <= 1} onClick={() => setPage(value => value - 1)}>Previous</button>
         <button className="btn-secondary" disabled={page >= (list.data?.pagination.totalPages || 0)} onClick={() => setPage(value => value + 1)}>Next</button>
       </nav>
@@ -128,12 +128,12 @@ export default function AppointmentRequests({ embedded = false, directOnly = fal
     </>}
     {selectedId && !appointment && <RequestLoadingDialog loading={detail.loading} onClose={close} onRetry={() => void open(selectedId)} />}
     {appointment && !legacyReview && <AppointmentRequestDetailsModal appointment={appointment} personalRequest onClose={close} actions={pending && <>
-      {decisionError && <p role="alert" className="w-full text-red-700">{decisionError}</p>}
-      {confirming && <p role="status" className="w-full">Confirm this request at its current schedule?</p>}
+      {decisionError && <p role="alert" className="w-full rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{decisionError}</p>}
+      {confirming && <p role="status" className="w-full text-sm font-medium text-ink">Confirm this request at its current schedule?</p>}
       {(confirming || rejecting) && <button className="btn-secondary" disabled={busy} onClick={() => { setConfirming(false); setRejecting(false); setDecisionError(""); }}>Back</button>}
-      {rejecting ? <label className="w-full text-sm">Rejection reason (required)<textarea required className="field" maxLength={500} value={note} disabled={busy} onChange={event => setNote(event.target.value)} /></label> : null}
+      {rejecting ? <label className="w-full text-sm font-semibold text-ink">Rejection reason (required)<textarea required className="field mt-1.5" maxLength={500} value={note} disabled={busy} onChange={event => setNote(event.target.value)} /></label> : null}
       {!rejecting && appointment.bookingMethod === "schedule_request" ? <button className="btn-primary" disabled={busy} onClick={() => setLegacyReview(appointment)}>Review Request</button> : !rejecting && appointment.startAt && appointment.endAt ? <button className="btn-primary" disabled={busy} onClick={() => confirming ? void decide("Confirmed") : setConfirming(true)}>{confirming ? "Confirm appointment" : "Confirm"}</button> : null}
-      <button className="btn-secondary" disabled={busy} onClick={() => rejecting ? void decide("Rejected") : setRejecting(true)}>{busy ? "Saving..." : rejecting ? "Confirm rejection" : "Reject"}</button>
+      <button className="btn-secondary border-red-200 text-red-700 hover:border-red-300 hover:bg-red-50 hover:text-red-700" disabled={busy} onClick={() => rejecting ? void decide("Rejected") : setRejecting(true)}>{busy ? "Saving..." : rejecting ? "Confirm rejection" : "Reject"}</button>
     </>} />}
     {legacyReview && <OneTimeScheduleRequests key={legacyReview._id} reviewRequest={legacyReview} onClose={() => setLegacyReview(null)} onConflict={async () => { setLegacyReview(null); await open(appointment._id); }} onDecided={() => { close(); setRevision(value => value + 1); onDirectDecision?.(); }} />}
   </div>;
@@ -142,11 +142,14 @@ export default function AppointmentRequests({ embedded = false, directOnly = fal
 function RequestLoadingDialog({ loading, onClose, onRetry }) {
   const ref = useRef(null);
   useDialogFocus(ref, { onClose });
-  return createPortal(<div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4">
-    <section ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="request-loading-title" className="max-h-[calc(100dvh-1.5rem)] w-full max-w-md space-y-4 overflow-y-auto rounded-xl bg-white p-5 shadow-xl sm:p-6">
-      <h2 id="request-loading-title">Appointment Request Details</h2>
-      {loading ? <p role="status">Loading request details...</p> : <div role="alert">This record is unavailable or you no longer have access to it. <button className="btn-secondary" onClick={onRetry}>Retry</button></div>}
+  return createPortal(<div className="fixed inset-0 z-[9999] flex items-center justify-center bg-ink/55 p-4">
+    <section ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="request-loading-title" className="max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-[10px] border border-line bg-white shadow-[0_30px_70px_-30px_rgba(26,7,9,0.45)]">
+      <div aria-hidden="true" className="pixel-divider" />
+      <div className="space-y-4 p-5 sm:p-6">
+      <h2 id="request-loading-title" className="font-display text-xl font-semibold tracking-[-0.03em] text-ink">Appointment Request Details</h2>
+      {loading ? <p role="status" className="text-sm text-stone-600">Loading request details...</p> : <div role="alert" className="space-y-3 text-sm text-red-700">This record is unavailable or you no longer have access to it. <button className="btn-secondary" onClick={onRetry}>Retry</button></div>}
       <button className="btn-secondary" onClick={onClose}>Close</button>
+      </div>
     </section>
   </div>, document.body);
 }

@@ -141,7 +141,7 @@ export default function SupportingDocumentViewer({
   if (personalConsultation) return <ProtectedRequestDocuments key={appointment._id} appointment={appointment} route="consultations" />;
   if (personalRequest) return <ProtectedRequestDocuments key={appointment._id} appointment={appointment} />;
   if (!documents.length)
-    return <p className="text-sm text-slate-600">{emptyMessage}</p>;
+    return <p className="text-sm text-stone-600">{emptyMessage}</p>;
   return (
     <>
       <div className="space-y-3">
@@ -150,23 +150,23 @@ export default function SupportingDocumentViewer({
           return (
             <article
               key={document.id || `${document.name}-${index}`}
-              className="flex min-w-0 flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center"
+              className="flex min-w-0 flex-col gap-4 rounded-md border border-line bg-white p-4 sm:flex-row sm:items-center"
             >
-              <FileText className="shrink-0 text-maroon-700" size={24} />
+              <FileText className="shrink-0 text-maroon-800" size={24} />
               <div className="min-w-0 flex-1">
                 <p
-                  className={`${wrapFileNames ? "whitespace-normal [overflow-wrap:anywhere]" : "truncate"} font-semibold text-slate-900`}
+                  className={`${wrapFileNames ? "whitespace-normal [overflow-wrap:anywhere]" : "truncate"} font-semibold text-ink`}
                   title={document.name}
                 >
                   {documents.length > 1 ? `${index + 1}. ` : ""}
                   {document.name}
                 </p>
-                <p className="mt-1 text-sm text-slate-500">
+                <p className="mt-1 text-sm text-stone-500">
                   {fileType(document.mimeType, document.name)} ·{" "}
                   {formatSize(document.size)}
                 </p>
                 {kind === "unsupported" && (
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-stone-500">
                     Preview not available for this file type.
                   </p>
                 )}
@@ -236,7 +236,7 @@ function DocumentPreviewModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[10000] flex h-[100dvh] w-full min-w-0 items-center justify-center bg-black/70 p-0 sm:p-4"
+      className="fixed inset-0 z-[10000] flex h-[100dvh] w-full min-w-0 items-center justify-center bg-ink/70 p-0 sm:p-4"
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <section
@@ -244,18 +244,19 @@ function DocumentPreviewModal({
         aria-modal="true"
         aria-labelledby="document-preview-title"
         onMouseDown={(event) => event.stopPropagation()}
-        className="flex h-full w-full flex-col overflow-hidden bg-white sm:max-h-[95vh] sm:max-w-6xl sm:rounded-2xl"
+        className="flex h-full w-full flex-col overflow-hidden bg-white sm:max-h-[95vh] sm:max-w-6xl sm:rounded-[10px] sm:border sm:border-line"
       >
-        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-200 px-4 py-3 sm:px-6">
+        <div aria-hidden="true" className="pixel-divider shrink-0" />
+        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-line px-4 py-3 sm:px-6">
           <div className="min-w-0">
             <h3
               id="document-preview-title"
-              className="truncate font-bold text-maroon-900"
+              className="truncate font-display text-lg font-semibold tracking-[-0.03em] text-ink"
               title={metadata.name}
             >
               {metadata.name}
             </h3>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-stone-500">
               {fileType(metadata.mimeType, metadata.name)} ·{" "}
               {formatSize(metadata.size)}
             </p>
@@ -265,23 +266,23 @@ function DocumentPreviewModal({
             onClick={onClose}
             autoFocus
             aria-label="Close document preview"
-            className="shrink-0 rounded-lg p-1 text-slate-500 hover:bg-slate-100"
+            className="-mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-md text-stone-500 transition-colors hover:bg-cream hover:text-ink"
           >
             <X />
           </button>
         </header>
-        <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-slate-900 p-3 sm:p-5">
+        <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-ink p-3 sm:p-5">
           {loading ? (
             <p className="font-semibold text-white">Loading preview...</p>
           ) : error ? (
-            <p className="rounded-xl bg-white p-5 text-red-700">
+            <p className="rounded-md bg-white p-5 text-red-700">
               Unable to preview this file.
             </p>
           ) : document ? (
             <PreviewContent kind={kind} document={document} />
           ) : null}
         </div>
-        <footer className="flex shrink-0 justify-end border-t border-slate-200 px-4 py-3 sm:px-6">
+        <footer className="flex shrink-0 justify-end border-t border-line bg-cream px-4 py-3 sm:px-6">
           <button
             type="button"
             onClick={onDownload}
@@ -346,7 +347,7 @@ function PreviewContent({ kind, document }) {
       );
       const text = new TextDecoder().decode(bytes);
       return (
-        <pre className="max-h-[80vh] w-full overflow-y-auto whitespace-pre-wrap break-words rounded-xl bg-white p-6 font-mono text-sm text-slate-900">
+        <pre className="max-h-[80vh] w-full overflow-y-auto whitespace-pre-wrap break-words rounded-xl bg-white p-6 font-mono text-sm text-ink">
           {text}
         </pre>
       );
@@ -390,7 +391,7 @@ function ProtectedRequestDocuments({ appointment, route = "requests" }) {
   };
   return <div className="space-y-3">
     {!documents.length && <p>No supporting documents were provided.</p>}
-    {documents.map((doc, i) => <div key={doc.id || i} className="flex flex-wrap items-center gap-3 rounded border p-3">
+    {documents.map((doc, i) => <div key={doc.id || i} className="flex flex-wrap items-center gap-3 rounded-md border border-line p-3">
       <span className="min-w-0 break-all">{doc.name} ({formatSize(doc.size)})</span>
       <button type="button" className="btn-secondary" onClick={() => load(doc)}>View document</button>
     </div>)}

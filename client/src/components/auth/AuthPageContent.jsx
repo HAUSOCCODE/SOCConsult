@@ -63,38 +63,47 @@ export default function AuthPageContent({ role: fixedRole }) {
     }
   };
   return (
-    <main className="grid min-h-screen grid-cols-1 bg-white lg:grid-cols-2">
-      <aside className="flex min-h-64 min-w-0 flex-col justify-between bg-[#6E1423] p-5 text-white sm:p-8 lg:min-h-screen lg:p-12">
-        <Brand light />
-        <div className="my-10 max-w-md lg:my-0">
-          <p className="text-sm font-bold uppercase tracking-[.2em] text-gold-400">
-            School of Computing
-          </p>
-          <h1 className="mt-5 break-words font-display text-3xl font-bold leading-tight sm:text-5xl">
-            Consultations made simpler.
-          </h1>
-          <p className="mt-5 leading-7 text-slate-100">
-            Secure scheduling and organized academic support for the HAU
-            community.
-          </p>
-        </div>
-        <p className="text-xs text-slate-200">
-          Holy Angel University · SOCConsult
-        </p>
-      </aside>
-      <section className="flex min-w-0 items-center justify-center bg-white px-4 py-8 sm:px-8 sm:py-10 lg:px-12">
-        <div className="w-full min-w-0 max-w-xl">
+    <main className="flex min-h-screen min-w-0 flex-col bg-cream text-ink">
+      <div aria-hidden="true" className="pixel-divider" />
+      <div className="container-page flex h-16 items-center lg:max-w-[75rem]">
+        <span className="flex items-center gap-2.5">
+          <span
+            aria-hidden="true"
+            className="grid h-7 w-7 shrink-0 place-items-center rounded-[4px] bg-maroon-800 font-display text-xs font-bold text-gold-300"
+          >
+            S
+          </span>
+          <Brand />
+        </span>
+      </div>
+      <div className="flex min-w-0 flex-1 items-center justify-center px-4 pb-12 pt-4 sm:px-6 sm:pb-16">
+        <div className="w-full min-w-0 max-w-[30rem]">
+          <div className="text-center">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold-700">
+              School of Computing
+            </p>
+            <h1 className="mt-3 break-words font-display text-[clamp(2rem,6vw,2.5rem)] font-bold leading-[1.05] tracking-[-0.04em] text-ink">
+              Consultations made simpler.
+            </h1>
+            <p className="mx-auto mt-3 max-w-sm text-[15px] leading-7 text-stone-600">
+              Secure scheduling and organized academic support for the HAU
+              community.
+            </p>
+          </div>
+          {/* Visual-only overrides for the shared .field and .btn-primary
+              classes inside this card; the form markup itself is unchanged. */}
+          <section className="mt-8 min-w-0 rounded-[10px] border border-line bg-white p-5 shadow-[0_24px_60px_-30px_rgba(26,7,9,0.35)] sm:p-8 [&_.btn-primary:hover]:translate-y-0 [&_.btn-primary:hover]:bg-maroon-700 [&_.btn-primary:hover]:shadow-sm [&_.btn-primary]:rounded-md [&_.btn-primary]:text-sm [&_.btn-primary]:font-semibold [&_.field:hover]:border-stone-300 [&_.field:focus]:border-maroon-700 [&_.field::placeholder]:text-stone-400 [&_.field]:rounded-md [&_.field]:border-line [&_.field]:font-normal [&_.field]:shadow-none [&_form>p]:text-stone-500">
           <Link
             to="/get-started"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-maroon-800"
+            className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-stone-500 transition-colors hover:text-maroon-800"
           >
-            <ArrowLeft size={17} />
+            <ArrowLeft size={16} aria-hidden="true" />
             Back to role selection
           </Link>
-          <h2 className="mt-8 break-words font-display text-2xl font-bold text-maroon-900 sm:text-3xl">
+          <h2 className="mt-3 break-words font-display text-2xl font-semibold tracking-[-0.03em] text-ink sm:text-[1.75rem]">
             {labels[role]} Login
           </h2>
-          <p className="mt-2 text-sm text-slate-500">
+          <p className="mt-1.5 text-sm text-stone-600">
             Welcome back. Enter your account details.
           </p>
           {error && (
@@ -151,7 +160,8 @@ export default function AuthPageContent({ role: fixedRole }) {
                     <button
                       type="button"
                       onClick={() => setShow(!show)}
-                      className="absolute right-4 top-3.5 text-slate-400"
+                      aria-label={show ? "Hide password" : "Show password"}
+                      className="absolute right-0.5 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-md text-stone-500 transition-colors hover:text-maroon-800 focus-visible:ring-2 focus-visible:ring-maroon-200"
                     >
                       {show ? <EyeOff size={19} /> : <Eye size={19} />}
                     </button>
@@ -168,8 +178,12 @@ export default function AuthPageContent({ role: fixedRole }) {
                 Accounts are provided by the School of Computing. Contact the Dean for access assistance.
               </p>
             </form>
+          </section>
+          <p className="mt-6 text-center text-xs text-stone-500">
+            Holy Angel University · SOCConsult
+          </p>
         </div>
-      </section>
+      </div>
     </main>
   );
 }

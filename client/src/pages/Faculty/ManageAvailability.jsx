@@ -392,16 +392,16 @@ export default function ManageAvailability({ routeBase = "/faculty", consultatio
         onCancel={() => !mutationBusy.current && setSemesterTarget(null)}
       />
       {loadError && <div className="md:col-span-full"><ErrorState message={loadError} onRetry={load} /></div>}
-      <section className="w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-white p-4 shadow-sm min-[1200px]:p-5">
-        <h2 className="text-base font-bold text-maroon-900">
+      <section className="surface-card w-full max-w-full p-4 sm:p-5 min-[1200px]:p-6">
+        <h2 className="section-title">
           Add Consultation Availability
         </h2>
-        <p className="mt-1 text-xs leading-5 text-slate-500">
+        <p className="mt-1 text-xs leading-5 text-stone-500">
           Publish one consultation slot for one Student. Times use Asia/Manila.
         </p>
-        {showCalendarLink && <Link className="mt-2 inline-block text-sm font-semibold text-maroon-800 underline" to={`${routeBase}/calendar`}>Open Consultation Calendar</Link>}
+        {showCalendarLink && <Link className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-maroon-800 underline hover:text-maroon-700" to={`${routeBase}/calendar`}>Open Consultation Calendar</Link>}
         {formError && (
-          <p id="availability-form-error" role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+          <p id="availability-form-error" role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
             {formError}
           </p>
         )}
@@ -541,11 +541,11 @@ export default function ManageAvailability({ routeBase = "/faculty", consultatio
               </>
             )}
           </div>
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.isActive} onChange={event => setForm({ ...form, isActive: event.target.checked })} />Active and available for booking</label>
+          <label className="flex min-h-11 items-center gap-2.5 text-sm text-stone-700"><input className="h-4 w-4 accent-maroon-800" type="checkbox" checked={form.isActive} onChange={event => setForm({ ...form, isActive: event.target.checked })} />Active and available for booking</label>
           <div className="flex min-w-0 flex-col items-stretch gap-2 min-[1200px]:flex-row min-[1200px]:items-center">
             <button
               disabled={controlsDisabled}
-              className="btn-primary h-10 min-h-0 w-full rounded-lg px-4 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-60 min-[1200px]:w-[168px]"
+              className="btn-primary w-full px-4 disabled:cursor-not-allowed disabled:opacity-60 min-[1200px]:w-auto min-[1200px]:min-w-[168px]"
             >
               {saving
                 ? "Saving..."
@@ -568,14 +568,14 @@ export default function ManageAvailability({ routeBase = "/faculty", consultatio
 
       <section className="min-w-0">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-bold text-slate-900">Published Schedules</h2>
+          <h2 className="section-title">Published Schedules</h2>
           <button type="button" className="btn-secondary" aria-expanded={showSemester}
             aria-controls="semester-availability" disabled={controlsDisabled} onClick={() => setShowSemester(value => !value)}>
             End Semester Availability
           </button>
         </div>
-        <div id="semester-availability" hidden={!showSemester} className="mb-3 space-y-3 rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-sm text-slate-600">Select a date range in Asia/Manila. Schedules count if their start date falls on or between the two dates.</p>
+        <div id="semester-availability" hidden={!showSemester} className="surface-card mb-3 space-y-3 p-4">
+          <p className="text-sm text-stone-600">Select a date range in Asia/Manila. Schedules count if their start date falls on or between the two dates.</p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Semester Start Date">
               <input className="field mt-1.5" type="date" value={startDate} disabled={endingSemester}
@@ -586,7 +586,7 @@ export default function ManageAvailability({ routeBase = "/faculty", consultatio
                 onChange={event => setPeriod({ ...period, endDate: event.target.value })} />
             </Field>
           </div>
-          <div aria-live="polite" className="space-y-1 text-sm text-slate-700">
+          <div aria-live="polite" className="space-y-1 text-sm text-stone-700">
             {!preview ? <p>{startDate && endDate ? "Enter valid dates with the end date on or after the start date." : "Select both dates to preview schedules."}</p> : <>
               <p>{preview.eligible.length ? `${preview.eligible.length} eligible for deactivation` : "No eligible schedules in this range."}</p>
               <p>{preview.started + preview.inactive + preview.protected} to skip ({preview.inactive} inactive, {preview.started} started or ended, {preview.protected} reserved)</p>
@@ -597,7 +597,7 @@ export default function ManageAvailability({ routeBase = "/faculty", consultatio
             onClick={() => !mutationBusy.current && setSemesterTarget({ ...preview, ...period })}>
             Review Deactivation
           </button>
-          <div role="status" className="space-y-1 text-sm text-slate-700">
+          <div role="status" className="space-y-1 text-sm text-stone-700">
             {semesterResult && <>
               <p className="font-semibold">Deactivation results for {semesterResult.startDate} through {semesterResult.endDate}</p>
               <p>{semesterResult.deactivated} deactivated</p>
@@ -679,23 +679,23 @@ function ScheduleCard({
     : formatLocation(item.location);
   const ModeIcon = online ? Monitor : UsersRound;
   return (
-    <article className="w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition-colors duration-150 hover:border-maroon-200">
+    <article className="w-full min-w-0 max-w-full overflow-hidden rounded-[10px] border border-line bg-white shadow-[0_1px_2px_rgba(26,7,9,0.04)] transition-colors duration-150 hover:border-maroon-200">
       <div className="p-3.5">
         <button
           type="button"
-          className="flex w-full min-w-0 items-start justify-between gap-2 text-left md:pointer-events-none"
+          className="flex min-h-11 w-full min-w-0 items-start justify-between gap-2 text-left md:pointer-events-none md:min-h-0"
           aria-expanded={expanded}
           onClick={onExpand}
         >
-          <h3 className="min-w-0 break-words text-[15px] font-bold leading-6 text-maroon-900 sm:text-base">
+          <h3 className="min-w-0 break-words font-display text-[15px] font-semibold leading-6 tracking-[-0.02em] text-ink sm:text-base">
             {formatManilaDisplay(new Date(item.startAt), dateOptions, "date")}
           </h3>
           <span className="flex shrink-0 items-center gap-1.5">
-            <StatusBadge status={statusLabel} compact />
+            <StatusBadge variant="availability" status={statusLabel} compact />
             <ChevronDown
               size={16}
               aria-hidden="true"
-              className={`mt-0.5 shrink-0 text-slate-500 transition-transform md:hidden ${expanded ? "rotate-180" : ""}`}
+              className={`mt-0.5 shrink-0 text-stone-500 transition-transform md:hidden ${expanded ? "rotate-180" : ""}`}
             />
           </span>
         </button>
@@ -718,12 +718,12 @@ function ScheduleCard({
       </div>
 
       {canChange(item, now) && (
-        <div className={`${expanded ? "flex" : "hidden"} min-w-0 flex-wrap items-center justify-center gap-2 border-t border-slate-200 bg-slate-50/70 p-2.5 md:flex`}>
+        <div className={`${expanded ? "flex" : "hidden"} min-w-0 flex-wrap items-center justify-center gap-2 border-t border-line bg-cream/60 p-2.5 md:flex`}>
             <button
               type="button"
               disabled={controlsDisabled}
               onClick={() => onEdit(item)}
-              className="btn-action-sm h-8 w-auto gap-1.5 px-2.5"
+              className="btn-action-sm w-auto gap-1.5 px-2.5 md:min-h-8"
             >
               <Pencil size={14} aria-hidden="true" />
               Edit
@@ -732,7 +732,7 @@ function ScheduleCard({
               type="button"
               disabled={controlsDisabled}
               onClick={() => onToggle(item)}
-              className={`inline-flex h-8 w-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-xs font-semibold transition-colors duration-150 focus-visible:ring-2 ${item.isActive ? "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 focus-visible:ring-amber-200" : "border-maroon-200 bg-white text-maroon-800 hover:bg-maroon-50 focus-visible:ring-maroon-100"}`}
+              className={`inline-flex min-h-8 w-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 text-xs font-semibold transition-colors duration-150 focus-visible:ring-2 max-md:min-h-11 [@media(pointer:coarse)]:min-h-11 ${item.isActive ? "border-gold-200 bg-gold-50 text-gold-700 hover:bg-gold-100 focus-visible:ring-gold-200" : "border-line bg-white text-ink hover:border-maroon-200 hover:text-maroon-800 focus-visible:ring-maroon-200"}`}
             >
               <Power size={14} aria-hidden="true" />
               {item.isActive ? "Deactivate" : "Activate"}
@@ -741,36 +741,36 @@ function ScheduleCard({
               type="button"
               disabled={controlsDisabled}
               onClick={onRemove}
-              className="btn-danger-action-sm h-8 w-auto gap-1.5 px-2.5"
+              className="btn-danger-action-sm w-auto gap-1.5 px-2.5 md:min-h-8"
             >
               <Trash2 size={14} aria-hidden="true" />
               Remove
             </button>
         </div>
       )}
-      {!expired && new Date(item.startAt) <= now && <p className="p-3 text-sm text-slate-600">This schedule has already started.</p>}
+      {!expired && new Date(item.startAt) <= now && <p className="p-3 text-sm text-stone-600">This schedule has already started.</p>}
       {item.protected && <div className="p-3"><ReservationGuidance consultationsPath={consultationsPath} /></div>}
     </article>
   );
 }
 
 function ReservationGuidance({ consultationsPath }) {
-  return <p className="text-sm text-amber-900">{reservationGuidance} <Link className="font-semibold underline" to={consultationsPath}>Open Consultations</Link></p>;
+  return <p className="rounded-md border border-gold-200 bg-gold-50 p-3 text-sm text-gold-700">{reservationGuidance} <Link className="font-semibold text-maroon-800 underline hover:text-maroon-700" to={consultationsPath}>Open Consultations</Link></p>;
 }
 
 function ScheduleDetail({ icon: Icon, label, className = "", children }) {
   return (
     <div
-      className={`flex min-w-0 items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 ${className}`}
+      className={`flex min-w-0 items-start gap-2 rounded-md border border-line bg-cream/60 px-2.5 py-2 ${className}`}
     >
-      <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md bg-white text-maroon-700 shadow-sm">
+      <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-[4px] bg-white text-maroon-800 ring-1 ring-line">
         <Icon size={15} aria-hidden="true" />
       </span>
       <div className="min-w-0">
-        <dt className="text-[10px] font-bold uppercase tracking-wide text-slate-500">
+        <dt className="text-xs font-medium uppercase tracking-[0.12em] text-stone-500">
           {label}
         </dt>
-        <dd className="mt-0.5 break-words text-xs font-semibold leading-5 text-slate-700 sm:text-sm">
+        <dd className="mt-0.5 break-words text-xs font-semibold leading-5 text-ink sm:text-sm">
           {children}
         </dd>
       </div>
@@ -780,7 +780,7 @@ function ScheduleDetail({ icon: Icon, label, className = "", children }) {
 
 function Field({ label, children }) {
   return (
-    <label className="block w-full min-w-0 max-w-full text-xs font-semibold text-slate-700">
+    <label className="block w-full min-w-0 max-w-full text-sm font-semibold text-ink">
       {label}
       {children}
     </label>

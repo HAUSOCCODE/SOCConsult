@@ -46,8 +46,8 @@ export default function Pagination({
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-2.5 border-t border-slate-200 bg-white px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
-      <p className="text-center text-xs text-slate-500 sm:text-left">
+    <div className="flex min-w-0 flex-col gap-2.5 border-t border-line bg-white px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+      <p className="text-center text-xs text-stone-500 sm:text-left">
         Showing {start}–{end} of {totalItems} {itemLabel}
       </p>
       <nav
@@ -58,7 +58,7 @@ export default function Pagination({
           type="button"
           onClick={() => changePage(page - 1)}
           disabled={page === 1}
-          className="btn-action-sm disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400"
+          className="btn-action-sm disabled:border-line disabled:bg-cream disabled:text-stone-400 disabled:opacity-100"
         >
           Previous
         </button>
@@ -67,7 +67,7 @@ export default function Pagination({
             <span
               key={item}
               aria-hidden="true"
-              className="px-1 text-xs text-slate-500"
+              className="px-1 text-xs text-stone-500"
             >
               …
             </span>
@@ -78,7 +78,7 @@ export default function Pagination({
               onClick={() => changePage(item)}
               aria-label={`Page ${item}`}
               aria-current={item === page ? "page" : undefined}
-              className={`grid h-8 min-w-8 place-items-center rounded-lg border px-2 text-xs font-semibold ${item === page ? "border-maroon-800 bg-maroon-800 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-maroon-300 hover:bg-maroon-50"}`}
+              className={`grid h-8 min-w-8 place-items-center rounded-md border px-2 text-xs font-semibold transition-colors max-md:h-11 max-md:min-w-11 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:min-w-11 ${item === page ? "border-maroon-800 bg-maroon-800 text-white" : "border-line bg-white text-ink hover:border-maroon-200 hover:text-maroon-800"}`}
             >
               {item}
             </button>
@@ -88,7 +88,7 @@ export default function Pagination({
           type="button"
           onClick={() => changePage(page + 1)}
           disabled={page === totalPages}
-          className="btn-action-sm disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400"
+          className="btn-action-sm disabled:border-line disabled:bg-cream disabled:text-stone-400 disabled:opacity-100"
         >
           Next
         </button>

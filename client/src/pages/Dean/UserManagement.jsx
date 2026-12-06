@@ -265,9 +265,10 @@ export default function UserManagement() {
   return (
     <div className="w-full min-w-0 space-y-5 pb-16">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-maroon-900">Account Management</h1>
-          <p className="mt-1 text-sm text-slate-600">Create and manage Student and Faculty accounts.</p>
+        <div className="min-w-0">
+          <p className="eyebrow">Dean · Accounts</p>
+          <h1 className="page-title mt-2">Account Management</h1>
+          <p className="mt-2 text-sm leading-6 text-stone-600 sm:text-[15px]">Create and manage Student and Faculty accounts.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn-secondary" ref={importButton} onClick={() => toggleImport(true)}>
@@ -280,12 +281,12 @@ export default function UserManagement() {
       </header>
       <section aria-labelledby="user-accounts-title" className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="user-accounts-title" className="text-xl font-bold text-maroon-900">User Accounts</h2>
+          <h2 id="user-accounts-title" className="section-title text-xl">User Accounts</h2>
         </div>
-      <div className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_11rem_11rem]">
+      <div className="surface-card grid gap-3 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-[minmax(0,1fr)_11rem_11rem]">
         <label
           htmlFor={searchId}
-          className="text-sm font-semibold text-slate-700"
+          className="text-sm font-semibold text-ink"
         >
           Search accounts
           <input
@@ -322,7 +323,7 @@ export default function UserManagement() {
           ]}
         />
         <details className="sm:col-span-2 lg:col-span-3">
-          <summary className="w-fit cursor-pointer text-sm font-medium text-maroon-800">More filters</summary>
+          <summary className="flex min-h-11 w-fit cursor-pointer items-center text-sm font-semibold text-maroon-800 hover:text-maroon-700">More filters</summary>
           <div className="mt-3 max-w-xs">
             <Filter label="Account source" value={filters.source} disabled={busy}
               onChange={(value) => changeFilter("source", value)}
@@ -346,23 +347,23 @@ export default function UserManagement() {
               {users.map((user) => (
                 <article
                   key={user._id}
-                  className="rounded-xl border border-slate-200 bg-white p-4"
+                  className="surface-card p-4"
                 >
                   <div className="flex min-w-0 items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <h3 className="break-words font-semibold text-slate-900">{user.name || "Unnamed user"}</h3>
-                      <p className="mt-1 break-words text-sm text-slate-600">{user.institutionalId || "ID not recorded"}</p>
+                      <h3 className="break-words font-display font-semibold tracking-[-0.02em] text-ink">{user.name || "Unnamed user"}</h3>
+                      <p className="mt-1 break-words text-sm text-stone-600">{user.institutionalId || "ID not recorded"}</p>
                     </div>
                     <StatusBadge allowWrap status={user.accountStatus || "Not recorded"} compact />
                   </div>
-                  <p className="mt-2 break-all text-sm text-slate-700">{user.email || "Email not recorded"}</p>
-                  <p className="mt-1 text-sm capitalize text-slate-600">{user.role}</p>
+                  <p className="mt-2 break-all text-sm text-stone-700">{user.email || "Email not recorded"}</p>
+                  <p className="mt-1 text-sm capitalize text-stone-600">{user.role}</p>
                   <div className="mt-4">{actions(user)}</div>
                 </article>
               ))}
             </div>
-            <ResponsiveTable label="User accounts" className="hidden overflow-x-auto rounded-xl border border-slate-200 lg:block"><table className="w-full bg-white text-left text-sm">
-                <thead className="bg-maroon-800 text-white">
+            <ResponsiveTable label="User accounts" className="hidden overflow-x-auto rounded-[10px] border border-line bg-white lg:block"><table className="w-full bg-white text-left text-sm">
+                <thead className="border-b border-line bg-cream text-xs font-semibold uppercase tracking-[0.1em] text-stone-600">
                   <tr>
                     {[
                       "Full name",
@@ -372,7 +373,7 @@ export default function UserManagement() {
                       "Account status",
                       "Details",
                     ].map((label) => (
-                      <th scope="col" key={label} className="px-3 py-3">
+                      <th scope="col" key={label} className="px-3 py-2.5">
                         {label}
                       </th>
                     ))}
@@ -380,8 +381,8 @@ export default function UserManagement() {
                 </thead>
                 <tbody>
                   {users.map((user) => (
-                    <tr key={user._id} className="border-t border-slate-200">
-                      <td className="px-3 py-3 font-medium text-slate-900">
+                    <tr key={user._id} className="border-t border-line text-stone-700 transition-colors hover:bg-cream/70">
+                      <td className="px-3 py-3 font-medium text-ink">
                         {user.name || "Unnamed user"}
                       </td>
                       <td className="px-3 py-3">{user.institutionalId || "Not recorded"}</td>
@@ -489,7 +490,7 @@ export default function UserManagement() {
 }
 function Filter({ label, value, onChange, options, disabled }) {
   return (
-    <label className="text-sm font-semibold text-slate-700">
+    <label className="text-sm font-semibold text-ink">
       {label}
       <select
         className="field mt-2"
@@ -519,8 +520,8 @@ function AccountDetails({ user }) {
         ["Date created", dateLabel(user.createdAt)],
       ].map(([label, value]) => (
         <div key={label} className="min-w-0">
-          <dt className="text-xs font-semibold text-slate-500">{label}</dt>
-          <dd className="mt-1 break-words">{value}</dd>
+          <dt className="text-xs font-medium uppercase tracking-[0.12em] text-stone-500">{label}</dt>
+          <dd className="mt-1 break-words text-ink">{value}</dd>
         </div>
       ))}
     </dl>
@@ -532,7 +533,7 @@ function UserDetails({ user, loading, busy, onReset, onStatus, onClose }) {
   useDialogFocus(dialogRef, { onClose });
   return createPortal(
     <div
-      className="fixed inset-0 z-[10000] grid place-items-center bg-slate-950/55 p-4"
+      className="fixed inset-0 z-[10000] grid place-items-center bg-ink/55 p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -543,16 +544,18 @@ function UserDetails({ user, loading, busy, onReset, onStatus, onClose }) {
         aria-modal="true"
         aria-labelledby={titleId}
         aria-busy={loading}
-        className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+        className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-[10px] border border-line bg-white shadow-[0_30px_70px_-30px_rgba(26,7,9,0.45)]"
       >
-        <div className="mb-5 flex items-center justify-between">
-          <h2 id={titleId} className="text-xl font-bold text-maroon-900">
+        <div aria-hidden="true" className="pixel-divider" />
+        <div className="p-5 sm:p-6">
+        <div className="mb-5 flex items-center justify-between gap-4">
+          <h2 id={titleId} className="font-display text-xl font-semibold tracking-[-0.03em] text-ink">
             Account details
           </h2>
           <button
             type="button"
             aria-label="Close account details"
-            className="btn-action-sm"
+            className="-mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-md text-stone-500 transition-colors hover:bg-cream hover:text-ink"
             onClick={onClose}
           >
             <X aria-hidden="true" size={18} />
@@ -560,15 +563,16 @@ function UserDetails({ user, loading, busy, onReset, onStatus, onClose }) {
         </div>
         {loading ? <Loading /> : <>
           <AccountDetails user={user} />
-          <div className="mt-6 flex flex-wrap gap-2 border-t border-slate-200 pt-5">
+          <div className="-mx-5 -mb-5 mt-6 flex flex-wrap gap-2 border-t border-line bg-cream px-5 py-4 sm:-mx-6 sm:-mb-6 sm:gap-3 sm:px-6">
             {["student", "faculty"].includes(user.role) && ["Active", "Inactive"].includes(user.accountStatus) &&
               <button type="button" className="btn-secondary" disabled={busy} onClick={onReset}>Reset Password</button>}
             {["Active", "Inactive"].includes(user.accountStatus) &&
-              <button type="button" className="btn-secondary" disabled={busy} onClick={onStatus}>
+              <button type="button" className={user.accountStatus === "Active" ? "btn-secondary border-red-200 text-red-700 hover:border-red-300 hover:bg-red-50 hover:text-red-700" : "btn-secondary"} disabled={busy} onClick={onStatus}>
                 {user.accountStatus === "Active" ? "Deactivate Account" : "Activate Account"}
               </button>}
           </div>
         </>}
+        </div>
       </section>
     </div>,
     document.body,

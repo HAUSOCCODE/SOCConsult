@@ -250,32 +250,32 @@ export default function CsvImport({ onImported, onClose } = {}) {
   return (
     <section id="csv-import" aria-labelledby="csv-import-title" className="mx-auto w-full min-w-0 max-w-5xl space-y-6 pb-12">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 id="csv-import-title" className="text-2xl font-bold text-maroon-900">Import Accounts</h1>
-        {onClose && <button type="button" className="text-sm font-semibold text-maroon-800 hover:underline"
+        <div className="min-w-0"><p className="eyebrow">Dean · Accounts</p><h1 id="csv-import-title" className="page-title mt-2">Import Accounts</h1></div>
+        {onClose && <button type="button" className="inline-flex min-h-11 items-center text-sm font-semibold text-maroon-800 underline hover:text-maroon-700"
           disabled={confirming || preview?.status === "processing"} onClick={() => { if (!inFlight.current) onClose(); }}>
           Cancel import
         </button>}
       </header>
-      <ol aria-label="Account import steps" className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-slate-200 pb-4 text-sm sm:gap-x-6">
+      <ol aria-label="Account import steps" className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line pb-4 text-sm sm:gap-x-6">
         {["Upload", "Review", "Confirm"].map((label, index) => (
           <li key={label} aria-current={index === step ? "step" : undefined}
-            className={`flex items-center gap-2 ${index === step ? "font-bold text-maroon-900" : "text-slate-600"}`}>
-            <span aria-hidden="true" className={`grid h-7 w-7 place-items-center rounded-full ${index === step ? "bg-maroon-900 text-white" : "bg-slate-200"}`}>{index + 1}</span>
+            className={`flex items-center gap-2 ${index === step ? "font-display font-semibold tracking-[-0.02em] text-ink" : "text-stone-600"}`}>
+            <span aria-hidden="true" className={`grid h-7 w-7 place-items-center rounded-full ${index === step ? "bg-maroon-800 font-display text-gold-300" : "bg-line text-stone-600"}`}>{index + 1}</span>
             {label}
           </li>
         ))}
       </ol>
-      <div className={`space-y-5 rounded-xl bg-white p-4 sm:p-7 ${step !== 1 ? "max-w-2xl" : ""}`}>
+      <div className={`surface-card space-y-5 p-4 sm:p-7 ${step !== 1 ? "max-w-2xl" : ""}`}>
         <div>
-          <h2 ref={heading} tabIndex={-1} className="scroll-mt-40 text-xl font-bold text-maroon-900">{stageTitles[step]}</h2>
-          <p className="mt-1 text-sm text-slate-600">{[
+          <h2 ref={heading} tabIndex={-1} className="section-title scroll-mt-40 text-xl">{stageTitles[step]}</h2>
+          <p className="mt-1 text-sm text-stone-600">{[
             "Upload a CSV file containing up to 200 accounts.",
             "Check the names, email addresses, and account types before continuing.",
             "Check the totals before creating accounts.",
           ][step]}</p>
         </div>
-        {working && <p className="text-sm" role="status">{activity}</p>}
-        {error && <p id="csv-upload-error" role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+        {working && <p className="flex items-center gap-2.5 text-sm text-stone-600" role="status"><span aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-line border-t-maroon-800" />{activity}</p>}
+        {error && <p id="csv-upload-error" role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         {error && previewId && !confirming && <button type="button" className="btn-secondary" disabled={working}
           onClick={() => { if (!inFlight.current && !validationFlight.current) setPreviewRetry((value) => value + 1); }}>Refresh import status</button>}
         {!preview && previewId && error && !busy && !checkRequired && (
@@ -286,8 +286,8 @@ export default function CsvImport({ onImported, onClose } = {}) {
 
         {step === 1 && <>
           {(file || preview?.displayFilename) && <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <p className="min-w-0 break-all font-semibold">{file?.name || preview.displayFilename}</p>
-            <button type="button" className="font-semibold text-maroon-800 hover:underline" disabled={working || checkRequired}
+            <p className="min-w-0 break-all font-semibold text-ink">{file?.name || preview.displayFilename}</p>
+            <button type="button" className="inline-flex min-h-11 items-center font-semibold text-maroon-800 underline hover:text-maroon-700" disabled={working || checkRequired}
               onClick={() => selectFile(null)}>Replace file</button>
           </div>}
           {preview && !attachingPreview && <CSVValidationPreview preview={preview} />}
@@ -295,11 +295,11 @@ export default function CsvImport({ onImported, onClose } = {}) {
             onMapping={value => { clearPreview(); setMapping(value); setError(""); }} onField={field => setCorrection({ field })}
             onValidate={validate} busy={working} />}
           {file && inspection && !correction && !working && !checkRequired &&
-            <button type="button" className="text-sm font-semibold text-maroon-800 hover:underline" onClick={correct}>Correct account mapping</button>}
-          {preview?.summary?.invalidRows > 0 && <a className="block w-fit text-sm text-maroon-800 hover:underline"
+            <button type="button" className="inline-flex min-h-11 items-center text-sm font-semibold text-maroon-800 underline hover:text-maroon-700" onClick={correct}>Correct account mapping</button>}
+          {preview?.summary?.invalidRows > 0 && <a className="flex min-h-11 w-fit items-center text-sm font-semibold text-maroon-800 underline hover:text-maroon-700"
             href="/templates/socconsult-account-import-template.csv" download>Download CSV template</a>}
-          {!file && preview && !preview.canConfirm && <p className="text-sm">Replace the file to review a new preview.</p>}
-          {preview && !attachingPreview && <div className="flex justify-end border-t border-slate-200 pt-4">
+          {!file && preview && !preview.canConfirm && <p className="text-sm text-stone-600">Replace the file to review a new preview.</p>}
+          {preview && !attachingPreview && <div className="flex justify-end border-t border-line pt-4">
             <button type="button" className="btn-primary w-full sm:w-auto" disabled={!eligible}
               onClick={() => setDialogOpen(true)}>Continue to confirmation</button>
           </div>}
@@ -308,19 +308,19 @@ export default function CsvImport({ onImported, onClose } = {}) {
         {step === 2 && preview && (["completed", "failed"].includes(preview.status) ?
           <CSVImportResult result={preview} onNewImport={() => selectFile(null)} /> :
           <>
-            <div className="rounded-lg bg-maroon-50 px-4 py-4 text-maroon-900">
-              <p className="text-lg font-bold">{accountCount} {accountCount === 1 ? "account" : "accounts"} to import</p>
+            <div className="rounded-md border border-maroon-100 bg-maroon-50 px-4 py-4 text-maroon-900">
+              <p className="font-display text-lg font-semibold tracking-[-0.02em]">{accountCount} {accountCount === 1 ? "account" : "accounts"} to import</p>
               <p className="mt-1 text-sm">{studentCount} {studentCount === 1 ? "Student" : "Students"} · {facultyCount} Faculty</p>
             </div>
-            {preview.summary?.invalidRows > 0 && <p role="alert" className="text-sm text-red-700">Resolve the validation errors in Review before importing.</p>}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
-              <button type="button" className="text-sm font-semibold text-maroon-800 hover:underline"
+            {preview.summary?.invalidRows > 0 && <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">Resolve the validation errors in Review before importing.</p>}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+              <button type="button" className="inline-flex min-h-11 items-center text-sm font-semibold text-maroon-800 underline hover:text-maroon-700"
                 disabled={confirming || preview.status === "processing"} onClick={() => setDialogOpen(false)}>Back to review</button>
               <button type="button" className="btn-primary w-full sm:w-auto" disabled={!eligible} onClick={confirm}>
                 {confirming || preview.status === "processing" ? "Importing accounts…" : `Import ${accountCount} ${accountCount === 1 ? "Account" : "Accounts"}`}
               </button>
             </div>
-            {preview.status === "processing" && <p role="status" className="text-sm text-slate-600">Import in progress. Checking for the result…</p>}
+            {preview.status === "processing" && <p role="status" className="text-sm text-stone-600">Import in progress. Checking for the result…</p>}
           </>)}
       </div>
     </section>

@@ -38,7 +38,7 @@ export default function FacultyAppointmentDetailsModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[9999] flex h-[100dvh] w-full min-w-0 items-center justify-center bg-black/50 p-3 sm:p-4"
+      className="fixed inset-0 z-[9999] flex h-[100dvh] w-full min-w-0 items-center justify-center bg-ink/55 p-3 sm:p-4"
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <section ref={dialogRef} tabIndex={-1}
@@ -46,17 +46,18 @@ export default function FacultyAppointmentDetailsModal({
         aria-modal="true"
         aria-labelledby="faculty-appointment-title"
         onMouseDown={(event) => event.stopPropagation()}
-        className="max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
+        className="max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl overflow-y-auto rounded-[10px] border border-line bg-white shadow-[0_30px_70px_-30px_rgba(26,7,9,0.45)]"
       >
-        <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-slate-200 bg-white px-5 py-4 sm:px-6">
+        <div aria-hidden="true" className="pixel-divider" />
+        <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-line bg-white px-5 py-4 sm:px-6">
           <div className="min-w-0">
             <h2
               id="faculty-appointment-title"
-              className="text-xl font-bold text-maroon-900"
+              className="break-words font-display text-xl font-semibold tracking-[-0.03em] text-ink"
             >
               Consultation Details
             </h2>
-            <p className="mt-1 break-words font-semibold text-slate-800">
+            <p className="mt-1 break-words font-semibold text-ink">
               {appointment.subject || "Consultation"}
             </p>
             <div className="mt-2">
@@ -68,7 +69,7 @@ export default function FacultyAppointmentDetailsModal({
             onClick={onClose}
             autoFocus
             aria-label="Close appointment details"
-            className="shrink-0 rounded-lg p-1 text-slate-500 hover:bg-slate-100"
+            className="-mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-md text-stone-500 transition-colors hover:bg-cream hover:text-ink disabled:opacity-50"
           >
             <X aria-hidden="true" />
           </button>
@@ -80,7 +81,7 @@ export default function FacultyAppointmentDetailsModal({
               <div className="sm:col-span-2">
                 <ProfileImagePreview
                   user={appointment.student}
-                  className="h-16 w-16 rounded-2xl bg-maroon-800 text-xl font-bold text-white"
+                  className="h-16 w-16 rounded-md bg-maroon-800 font-display text-xl font-bold text-gold-300"
                 />
               </div>
               <Detail
@@ -129,7 +130,7 @@ export default function FacultyAppointmentDetailsModal({
               <Section title="Faculty Information">
                 <ProfileImagePreview
                   user={appointment.faculty}
-                  className="h-16 w-16 rounded-2xl bg-maroon-800 text-xl font-bold text-white"
+                  className="h-16 w-16 rounded-md bg-maroon-800 font-display text-xl font-bold text-gold-300"
                 />
                 <Detail
                   label="Faculty Full Name"
@@ -205,21 +206,21 @@ export default function FacultyAppointmentDetailsModal({
                 .map((entry) => (
                   <div
                     key={entry._id || entry.createdAt}
-                    className="sm:col-span-2 rounded-lg border border-amber-200 bg-amber-50 p-3"
+                    className="sm:col-span-2 rounded-md border border-gold-200 bg-gold-50 p-3"
                   >
-                    <p className="font-bold text-amber-900">
+                    <p className="font-semibold text-gold-700">
                       Rescheduled by {entry.initiatedByRole || "Faculty"}
                     </p>
-                    <p className="mt-2 text-sm text-slate-700">
+                    <p className="mt-2 text-sm text-stone-700">
                       <strong>Previous:</strong>{" "}
                       {safeDate(entry.previous?.startAt)} –{" "}
                       {clock(entry.previous?.endAt)}
                     </p>
-                    <p className="mt-1 text-sm text-slate-700">
+                    <p className="mt-1 text-sm text-stone-700">
                       <strong>New:</strong> {safeDate(entry.next?.startAt)} –{" "}
                       {clock(entry.next?.endAt)}
                     </p>
-                    <p className="mt-1 break-words text-sm text-slate-700">
+                    <p className="mt-1 break-words text-sm text-stone-700">
                       <strong>Reason:</strong> {entry.reason}
                     </p>
                   </div>
@@ -234,7 +235,7 @@ export default function FacultyAppointmentDetailsModal({
           </Section>
         </div>
 
-        <footer className="sticky bottom-0 flex flex-col-reverse gap-3 border-t border-slate-200 bg-white px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
+        <footer className="sticky bottom-0 flex flex-col-reverse gap-3 border-t border-line bg-cream px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
           <button type="button" onClick={onClose} className="btn-secondary">
             Close
           </button>
@@ -247,8 +248,8 @@ export default function FacultyAppointmentDetailsModal({
 
 function Section({ title, children }) {
   return (
-    <section className="min-w-0 rounded-xl border border-slate-200 p-4">
-      <h3 className="mb-4 break-words font-bold text-maroon-900">{title}</h3>
+    <section className="min-w-0 rounded-[10px] border border-line p-4 sm:p-5">
+      <h3 className="mb-4 break-words font-display text-base font-semibold tracking-[-0.02em] text-ink">{title}</h3>
       <div className="grid min-w-0 gap-4 sm:grid-cols-2">{children}</div>
     </section>
   );
@@ -257,10 +258,10 @@ function Section({ title, children }) {
 function Detail({ label, value, wide = false }) {
   return (
     <div className={`min-w-0 ${wide ? "sm:col-span-2" : ""}`}>
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+      <p className="text-xs font-medium uppercase tracking-[0.12em] text-stone-500">
         {label}
       </p>
-      <p className="mt-1 break-words text-sm text-slate-800">
+      <p className="mt-1 break-words text-sm text-ink">
         {value || "Not provided"}
       </p>
     </div>

@@ -124,7 +124,7 @@ export default function StudentAppointmentDetailsModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[9999] flex h-[100dvh] w-full min-w-0 items-center justify-center bg-black/50 p-3 sm:p-4"
+      className="fixed inset-0 z-[9999] flex h-[100dvh] w-full min-w-0 items-center justify-center bg-ink/55 p-3 sm:p-4"
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <section
@@ -134,17 +134,18 @@ export default function StudentAppointmentDetailsModal({
         aria-modal="true"
         aria-labelledby="student-appointment-title"
         onMouseDown={(event) => event.stopPropagation()}
-        className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
+        className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-[10px] border border-line bg-white shadow-[0_30px_70px_-30px_rgba(26,7,9,0.45)]"
       >
-        <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-slate-200 bg-white px-5 py-4 sm:px-6">
-          <div>
+        <div aria-hidden="true" className="pixel-divider" />
+        <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-line bg-white px-4 py-4 sm:px-6">
+          <div className="min-w-0">
             <h2
               id="student-appointment-title"
-              className="text-xl font-bold text-maroon-900"
+              className="break-words font-display text-xl font-semibold tracking-[-0.03em] text-ink"
             >
               {outcomeMode ? "Report Consultation Outcome" : historyMode ? "Historical Consultation Details" : "Consultation Details"}
             </h2>
-            <p className="mt-1 font-semibold text-slate-700">
+            <p className="mt-1 break-words font-medium text-stone-600">
               {appointment.subject || "Consultation"}
             </p>
             <div className="mt-2">
@@ -156,13 +157,13 @@ export default function StudentAppointmentDetailsModal({
             onClick={onClose}
             autoFocus
             aria-label="Close appointment details"
-            className="rounded-lg p-1 text-slate-500 hover:bg-slate-100"
+            className="-mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-md text-stone-500 transition-colors hover:bg-cream hover:text-ink"
           >
             <X />
           </button>
         </header>
 
-        <div className="space-y-6 px-5 py-5 sm:px-6">
+        <div className="space-y-5 px-4 py-5 sm:space-y-6 sm:px-6">
           <div className="grid min-w-0 gap-6 md:grid-cols-2">
             <Section title="Consultation Information">
               <Detail label="Subject or Course" value={appointment.subject} />
@@ -224,19 +225,19 @@ export default function StudentAppointmentDetailsModal({
           </Section>
 
           {shouldLoadAttendance && attendanceLoading && !attendance && (
-            <p className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700" role="status">Loading attendance information...</p>
+            <p className="rounded-md border border-line bg-cream/60 p-4 text-sm text-stone-700" role="status">Loading attendance information...</p>
           )}
           {shouldLoadAttendance && attendanceError && (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
+            <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
               <p className="break-words">{attendanceError}</p>
-              {!attendance?.ownResponse && <button type="button" onClick={() => loadAttendance()} className="mt-3 font-bold underline">Try again</button>}
+              {!attendance?.ownResponse && <button type="button" onClick={() => loadAttendance()} className="mt-1 inline-flex min-h-11 items-center font-semibold underline">Try again</button>}
             </div>
           )}
           {!readOnly && ["Confirmed", "Awaiting Attendance Update"].includes(appointment.status) && consultationEnded && attendance && !attendance.ownResponse && attendance.eligible && (
             <StudentAttendanceResponseForm onSubmit={submitAttendance} allowProof={attendance.workflow === "initiator_report"} />
           )}
           {["Confirmed", "Awaiting Attendance Update"].includes(appointment.status) && consultationEnded && attendance && !attendance.ownResponse && !attendance.eligible && !attendanceLoading && (
-            <p className="rounded-xl border border-orange-200 bg-orange-50 p-4 text-sm leading-6 text-orange-900">
+            <p className="rounded-md border border-orange-200 bg-orange-50 p-4 text-sm leading-6 text-orange-900">
               {attendance.workflow === "initiator_report" && attendance.initiatorRole === "faculty"
                 ? "Awaiting Faculty Outcome Report. The original Faculty requester is responsible for recording this meeting outcome."
                 : "Attendance submission is not currently available. Responses open after the consultation ends and remain subject to the backend response window."}
@@ -330,37 +331,37 @@ export default function StudentAppointmentDetailsModal({
                 .map((entry) => (
                   <div
                     key={entry._id || entry.createdAt}
-                    className="sm:col-span-2 rounded-lg border border-amber-200 bg-amber-50 p-3"
+                    className="sm:col-span-2 rounded-md border border-gold-200 bg-gold-50 p-3"
                   >
-                    <p className="font-bold text-amber-900">
+                    <p className="font-semibold text-gold-700">
                       Schedule changed by {entry.initiatedByRole || "Faculty"}
                     </p>
-                    <p className="mt-2 text-sm text-slate-700">
+                    <p className="mt-2 text-sm text-stone-700">
                       <strong>Previous:</strong>{" "}
                       {safeDate(entry.previous?.startAt)} –{" "}
                       {clock(entry.previous?.endAt)}
                     </p>
-                    <p className="mt-1 text-sm text-slate-700">
+                    <p className="mt-1 text-sm text-stone-700">
                       <strong>New:</strong> {safeDate(entry.next?.startAt)} –{" "}
                       {clock(entry.next?.endAt)}
                     </p>
-                    <p className="mt-1 break-words text-sm text-slate-700">
+                    <p className="mt-1 break-words text-sm text-stone-700">
                       <strong>Changed from:</strong> {entry.previous?.mode}
                       {entry.previous?.mode === "Face-to-Face"
                         ? ` · ${entry.previous?.location || "Location not provided"}`
                         : ` · ${entry.previous?.meetingPlatform || "Online meeting"}`}
                     </p>
-                    <p className="mt-1 break-words text-sm text-slate-700">
+                    <p className="mt-1 break-words text-sm text-stone-700">
                       <strong>Changed to:</strong> {entry.next?.mode}
                       {entry.next?.mode === "Face-to-Face"
                         ? ` · ${entry.next?.location || "Location not provided"}`
                         : ` · ${entry.next?.meetingPlatform || "Online meeting"}`}
                     </p>
-                    <p className="mt-1 break-words text-sm text-slate-700">
+                    <p className="mt-1 break-words text-sm text-stone-700">
                       <strong>Reason:</strong> {entry.reason}
                     </p>
                     {entry.response && (
-                      <p className="mt-1 break-words text-sm font-semibold text-slate-700">
+                      <p className="mt-1 break-words text-sm font-semibold text-stone-700">
                         Student response: {entry.response}
                       </p>
                     )}
@@ -373,11 +374,11 @@ export default function StudentAppointmentDetailsModal({
             <Section title="Status History">
               <ol className="sm:col-span-2 space-y-3">
                 {appointment.statusHistory.map((entry, index) => (
-                  <li key={`${entry.changedAt}-${index}`} className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-3">
-                    <p className="break-words text-sm font-bold text-slate-900">
+                  <li key={`${entry.changedAt}-${index}`} className="min-w-0 rounded-md border border-line bg-cream/60 p-3">
+                    <p className="break-words text-sm font-semibold text-ink">
                       {getAppointmentStatusLabel(entry.previousStatus) || "Previous state"} → {getAppointmentStatusLabel(entry.newStatus)}
                     </p>
-                    <p className="mt-1 break-words text-xs text-slate-600">
+                    <p className="mt-1 break-words text-xs text-stone-600">
                       {safeDate(entry.changedAt)} · {entry.changedByRole || "System"}
                     </p>
                   </li>
@@ -392,9 +393,9 @@ export default function StudentAppointmentDetailsModal({
             </div>
           </Section>
         </div>
-        <footer className="sticky bottom-0 flex flex-col gap-2 border-t border-slate-200 bg-white px-4 py-4 sm:flex-row sm:justify-end sm:px-6">
+        <footer className="sticky bottom-0 flex flex-col gap-2 border-t border-line bg-cream px-4 py-4 sm:flex-row sm:justify-end sm:gap-3 sm:px-6">
           {!readOnly && canStudentCancelAppointment(appointment) && onCancelConsultation && (
-            <button type="button" onClick={onCancelConsultation} className="min-h-10 w-full rounded-lg bg-red-700 px-4 text-sm font-bold text-white hover:bg-red-800 sm:w-auto">
+            <button type="button" onClick={onCancelConsultation} className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-red-700 px-5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-800 sm:w-auto">
               Cancel Consultation
             </button>
           )}
@@ -424,8 +425,8 @@ export default function StudentAppointmentDetailsModal({
 
 function Section({ title, children }) {
   return (
-    <section className="min-w-0 rounded-xl border border-slate-200 p-4">
-      <h3 className="mb-4 break-words font-bold text-maroon-900">{title}</h3>
+    <section className="min-w-0 rounded-[10px] border border-line p-4 sm:p-5">
+      <h3 className="mb-4 break-words font-display text-base font-semibold tracking-[-0.02em] text-ink">{title}</h3>
       <div className="grid min-w-0 gap-4 sm:grid-cols-2">{children}</div>
     </section>
   );
@@ -433,10 +434,10 @@ function Section({ title, children }) {
 function Detail({ label, value, wide = false }) {
   return (
     <div className={`min-w-0 ${wide ? "sm:col-span-2" : ""}`}>
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+      <p className="text-xs font-medium uppercase tracking-[0.12em] text-stone-500">
         {label}
       </p>
-      <p className="mt-1 break-words text-sm text-slate-800">
+      <p className="mt-1 break-words text-sm text-ink">
         {value || "Not provided"}
       </p>
     </div>

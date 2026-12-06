@@ -95,7 +95,7 @@ export default function ProfilePage() {
       <div>
         <p className="eyebrow">Account</p>
         <h1 className="page-title mt-1">My Profile</h1>
-        <p className="mt-2 text-sm text-slate-500">
+        <p className="mt-2 text-sm text-stone-500">
           Manage your SOCConsult account information.
         </p>
       </div>
@@ -103,8 +103,8 @@ export default function ProfilePage() {
         <div className="mb-6 flex flex-col items-center gap-4 sm:flex-row sm:items-center">
           <ProfilePictureEditor />
           <div className={`min-w-0 ${user.role === "student" ? "hidden md:block" : ""}`}>
-            <h2 className="font-bold">{formatPersonName(user)}</h2>
-            <p className="[overflow-wrap:anywhere] text-sm text-slate-500">
+            <h2 className="font-display font-bold tracking-[-0.02em]">{formatPersonName(user)}</h2>
+            <p className="[overflow-wrap:anywhere] text-sm text-stone-500">
               {user.email || user.username}
             </p>
           </div>
@@ -144,7 +144,7 @@ export default function ProfilePage() {
               <label key={key} className="min-w-0 text-sm font-semibold">
                 <span className="flex items-center gap-2">
                   {user.role === "student" && StudentIcon && (
-                    <StudentIcon size={16} className="text-slate-500 md:hidden" aria-hidden="true" />
+                    <StudentIcon size={16} className="text-stone-500 md:hidden" aria-hidden="true" />
                   )}
                   <span>{label}</span>
                 </span>
@@ -270,22 +270,22 @@ export default function ProfilePage() {
           )}
           <label className="min-w-0 text-sm font-semibold">
             <span className="flex items-center gap-2">
-              {user.role === "student" && <Mail size={16} className="text-slate-500 md:hidden" aria-hidden="true" />}
+              {user.role === "student" && <Mail size={16} className="text-stone-500 md:hidden" aria-hidden="true" />}
               <span>Official HAU Email</span>
             </span>
             <input
-              className="field mt-2 min-h-11 py-2.5 bg-slate-100"
+              className="field mt-2 min-h-11 py-2.5 bg-stone-100"
               value={user.email || ""}
               disabled
             />
           </label>
           <label className="min-w-0 text-sm font-semibold">
             <span className="flex items-center gap-2">
-              {user.role === "student" && <Badge size={16} className="text-slate-500 md:hidden" aria-hidden="true" />}
+              {user.role === "student" && <Badge size={16} className="text-stone-500 md:hidden" aria-hidden="true" />}
               <span>{user.role === "student" ? "Student ID" : "Employee ID"}</span>
             </span>
             <input
-              className="field mt-2 min-h-11 py-2.5 bg-slate-100"
+              className="field mt-2 min-h-11 py-2.5 bg-stone-100"
               value={user.studentId || user.employeeId || ""}
               disabled
             />
@@ -378,23 +378,23 @@ export function SecuritySettings({ onPasswordChanged, compact = false } = {}) {
   };
 
   return (
-    <section aria-labelledby={compact ? "change-password-title" : "security-settings-title"} className={compact ? "min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-6" : "space-y-4"}>
+    <section aria-labelledby={compact ? "change-password-title" : "security-settings-title"} className={compact ? "surface-card p-4 sm:p-6" : "space-y-4"}>
       {!compact && (
       <div>
         <h2
           id="security-settings-title"
-          className="text-xl font-bold text-maroon-900"
+          className="text-xl font-display font-semibold tracking-[-0.02em] text-ink"
         >
           Security Settings
         </h2>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-stone-500">
           Manage your account password and security.
         </p>
       </div>
       )}
       <form aria-busy={submitting} onSubmit={submit} className={compact ? "min-w-0" : "panel"}>
-        {compact ? <h2 id="change-password-title" className="text-lg font-bold text-maroon-900">Change Password</h2> : <h3 className="text-lg font-bold text-maroon-900">Change Password</h3>}
-        <p id={compact ? "password-requirements" : undefined} className="mt-1 text-sm text-slate-500">
+        {compact ? <h2 id="change-password-title" className="text-lg font-display font-semibold tracking-[-0.02em] text-ink">Change Password</h2> : <h3 className="text-lg font-display font-semibold tracking-[-0.02em] text-ink">Change Password</h3>}
+        <p id={compact ? "password-requirements" : undefined} className="mt-1 text-sm text-stone-500">
           Use at least 8 characters, one uppercase letter, and one number.
           Spaces are not allowed. Maximum 72 UTF-8 bytes.
         </p>
@@ -402,7 +402,7 @@ export function SecuritySettings({ onPasswordChanged, compact = false } = {}) {
         {validationError && (
           <p id="password-validation-error"
             role="alert"
-            className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+            className="mt-5 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700"
           >
             {validationError}
           </p>
@@ -413,7 +413,7 @@ export function SecuritySettings({ onPasswordChanged, compact = false } = {}) {
             ["newPassword", "New Password"],
             ["confirmPassword", "Confirm New Password"],
           ].map(([key, label]) => (
-            <label key={key} className="text-sm font-semibold">
+            <label key={key} className="text-sm font-semibold text-ink">
               {label}
               <span className="relative mt-2 block">
                 <input
@@ -439,7 +439,7 @@ export function SecuritySettings({ onPasswordChanged, compact = false } = {}) {
                     }))
                   }
                   aria-label={`${visible[key] ? "Hide" : "Show"} ${label.toLowerCase()}`}
-                  className="absolute inset-y-0 right-0 grid w-11 place-items-center text-slate-500"
+                  className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-md text-stone-500 transition-colors hover:text-maroon-800"
                 >
                   {visible[key] ? <EyeOff aria-hidden="true" size={18} /> : <Eye aria-hidden="true" size={18} />}
                 </button>

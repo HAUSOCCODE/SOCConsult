@@ -33,7 +33,7 @@ export default function AppointmentRequestDetailsModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[9999] flex h-[100dvh] w-full min-w-0 items-center justify-center bg-black/50 p-3 sm:p-4"
+      className="fixed inset-0 z-[9999] flex h-[100dvh] w-full min-w-0 items-center justify-center bg-ink/55 p-3 sm:p-4"
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <section ref={dialogRef} tabIndex={-1}
@@ -41,20 +41,21 @@ export default function AppointmentRequestDetailsModal({
         aria-modal="true"
         aria-labelledby="request-details-title"
         onMouseDown={(event) => event.stopPropagation()}
-        className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-white shadow-2xl"
+        className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-[10px] border border-line bg-white shadow-[0_30px_70px_-30px_rgba(26,7,9,0.45)]"
       >
-        <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-slate-200 bg-white px-5 py-4 sm:px-6">
+        <div aria-hidden="true" className="pixel-divider" />
+        <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-line bg-white px-5 py-4 sm:px-6">
           <div>
             <h2
               id="request-details-title"
-              className="text-xl font-bold text-maroon-900"
+              className="break-words font-display text-xl font-semibold tracking-[-0.03em] text-ink"
             >
               Appointment Request Details
             </h2>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-stone-500">
               Submitted {dateTime(appointment.createdAt)}
             </p>
-            <p className="mt-1 text-xs font-bold uppercase tracking-wide text-maroon-700">Requested by {appointment.initiatedByRole === "faculty" ? "Faculty" : "Student"}</p>
+            <p className="mt-1 text-xs font-semibold uppercase tracking-[0.12em] text-gold-700">Requested by {appointment.initiatedByRole === "faculty" ? "Faculty" : "Student"}</p>
             <div className="mt-2"><StatusBadge appointment status={appointment.status} allowWrap /></div>
           </div>
 
@@ -65,21 +66,21 @@ export default function AppointmentRequestDetailsModal({
               <Detail label="End Time (Asia/Manila)" value={time(appointment.endAt)} />
               <Detail label="Duration" value={`${Math.round((new Date(appointment.endAt) - new Date(appointment.startAt)) / 60000)} minutes`} />
               <Detail label="Mode" value={appointment.consultationMode} />
-            </> : <p className="text-sm text-slate-600 sm:col-span-2">Not scheduled yet</p>}
+            </> : <p className="text-sm text-stone-600 sm:col-span-2">Not scheduled yet</p>}
           </DetailSection>
           <button
             type="button"
             aria-label="Close appointment request details"
             onClick={onClose}
             autoFocus
-            className="rounded-lg p-1 text-slate-500 hover:bg-slate-100"
+            className="-mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-md text-stone-500 transition-colors hover:bg-cream hover:text-ink disabled:opacity-50"
           >
             <X aria-hidden="true" />
           </button>
         </header>
 
         <div className="space-y-6 px-5 py-5 sm:px-6">
-          {appointment.status === "Expired" && <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-700">{REQUEST_TIMEOUT_EXPLANATION}</p>}
+          {appointment.status === "Expired" && <p className="rounded-md border border-line bg-cream/60 p-4 text-sm text-stone-700">{REQUEST_TIMEOUT_EXPLANATION}</p>}
           <div className="grid min-w-0 gap-6 md:grid-cols-2">
             <DetailSection title="Student Information">
               <Detail
@@ -132,7 +133,7 @@ export default function AppointmentRequestDetailsModal({
                 <Detail label="Location" value={appointment.location} />
               )}
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <p className="text-xs font-medium uppercase tracking-[0.12em] text-stone-500">
                   Status
                 </p>
                 <div className="mt-1">
@@ -158,7 +159,7 @@ export default function AppointmentRequestDetailsModal({
             </div>
           </DetailSection>
         </div>
-        <footer className="sticky bottom-0 flex flex-wrap gap-3 justify-end border-t border-slate-200 bg-white px-4 py-4 sm:px-6">
+        <footer className="sticky bottom-0 flex flex-wrap gap-3 justify-end border-t border-line bg-cream px-4 py-4 sm:px-6">
           {actions}
           <button
             type="button"
@@ -176,8 +177,8 @@ export default function AppointmentRequestDetailsModal({
 
 function DetailSection({ title, children }) {
   return (
-    <section className="min-w-0 overflow-hidden rounded-xl border border-slate-200 p-4">
-      <h3 className="mb-4 break-words font-bold text-maroon-900">{title}</h3>
+    <section className="min-w-0 overflow-hidden rounded-[10px] border border-line p-4 sm:p-5">
+      <h3 className="mb-4 break-words font-display text-base font-semibold tracking-[-0.02em] text-ink">{title}</h3>
       <div className="grid min-w-0 gap-4 sm:grid-cols-2">{children}</div>
     </section>
   );
@@ -192,11 +193,11 @@ function Detail({
 }) {
   return (
     <div className={`min-w-0 ${wide ? "sm:col-span-2" : ""}`}>
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+      <p className="text-xs font-medium uppercase tracking-[0.12em] text-stone-500">
         {label}
       </p>
       <p
-        className={`mt-1 whitespace-pre-wrap text-sm leading-relaxed text-slate-800 ${breakAll || breakAnywhere ? "[overflow-wrap:anywhere]" : "break-words"}`}
+        className={`mt-1 whitespace-pre-wrap text-sm leading-relaxed text-ink ${breakAll || breakAnywhere ? "[overflow-wrap:anywhere]" : "break-words"}`}
       >
         {value || "Not available"}
       </p>
