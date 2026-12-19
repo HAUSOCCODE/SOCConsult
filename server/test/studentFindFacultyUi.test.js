@@ -38,7 +38,7 @@ test("cached Faculty schedules render after a different provider's request fails
     document: { body: {} },
     window: { addEventListener() {}, removeEventListener() {} },
     Info: "span", Search: "span", X: "span", CalendarDays: "span",
-    ProfileImagePreview: "div", FacultyCard: "article", ErrorState: "aside",
+    ProfileImagePreview: "div", FacultyCard: "article", ErrorState: "aside", ConfirmDialog: "dialog", StaleNotice: "p",
     formatPersonName: name => name,
     isRecoverableStudentError: () => true,
     safeStudentError: (_, message) => message,

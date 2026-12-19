@@ -12,11 +12,20 @@ import { api } from "../../api/apiClient";
 import useDialogFocus from "../../hooks/useDialogFocus";
 import { fetchPhilippineHolidays, yearsForCalendarRange } from "../../services/philippineHolidayService";
 import { isRecoverableStudentError, safeStudentError } from "../../utils/studentUiErrors";
+import { StaleNotice } from "../UI";
 import { getAppointmentStatusLabel } from "../../utils/appointmentStatus";
 import "./consultation-calendar.css";
 
 const TIMEZONE = "Asia/Manila";
 const PLUGINS = [themePlugin, dayGridPlugin, timeGridPlugin, listPlugin];
+// Hooks for consultation-calendar.css; FullCalendar 7 adds these to its own classes.
+const CALENDAR_CLASSES = {
+  toolbarClass: "soc-calendar-toolbar", toolbarSectionClass: "soc-calendar-toolbar-section",
+  toolbarTitleClass: "soc-calendar-toolbar-title", buttonGroupClass: "soc-calendar-button-group",
+  buttonClass: "soc-calendar-button", dayHeaderInnerClass: "soc-calendar-day-header",
+  eventClass: "soc-calendar-event", eventInnerClass: "soc-calendar-event-inner", listItemEventBeforeClass: "soc-calendar-event-dot",
+  moreLinkInnerClass: "soc-calendar-more",
+};
 const FINAL_STATUSES = new Set(["Completed", "Rejected", "Cancelled", "Expired", "No Show"]);
 const calendarStatusLabel = (event) => event.kind !== "availability" && event.status === "Expired"
   ? getAppointmentStatusLabel(event.status)
@@ -45,7 +54,7 @@ export function mapSocConsultEvent(event) {
   return {
     id: `soc-${event.id || event.appointmentId || event.availabilityId}`,
     title: isAvailability ? event.displayStatus || "Consultation availability" : `${calendarStatusLabel(event)}: ${event.topic || event.title || "Consultation"} · ${participant}`,
-    start: event.start, end: event.end, classNames: [className], editable: false,
+    start: event.start, end: event.end, className, editable: false,
     extendedProps: { kind: event.kind || "appointment", socconsultEvent: event },
   };
 }
@@ -58,17 +67,22 @@ export function calendarEventOrder(first, second) {
 }
 
 function renderEventContent(info) {
-  const { event, timeText, view } = info;
+  const { event, isShort, timeText, view } = info;
   const details = event.extendedProps;
-  if (details.kind === "holiday") return <span className="soc-calendar-holiday-label"><CalendarDays size={12} aria-hidden="true" /><span>{event.title}</span></span>;
+  const sevenDays = ["dayGridMonth", "timeGridWeek"].includes(view.type) ? " is-seven-day" : "";
+  if (details.kind === "holiday") return <span className={`soc-calendar-holiday-label${sevenDays}`}><CalendarDays size={12} aria-hidden="true" /><span>{event.title}</span></span>;
 
   const source = details.socconsultEvent || {};
   const availability = details.kind === "availability";
   const participant = source.participantName || source.facultyName || source.student?.name || "Consultation participant";
   const subject = source.topic || source.title || (availability ? "Consultation availability" : "Consultation");
   const status = calendarStatusLabel(source) || (availability ? "Available" : "Scheduled");
-  const compact = view.type === "dayGridMonth";
-  return <span className={`soc-calendar-event-card ${compact ? "is-month-card" : "is-time-card"}`}>
+  const card = view.type === "dayGridMonth" ? "is-month-card" : view.type.startsWith("list") ? "is-list-card" : "is-time-card";
+  // A short slot has room for one line only; its details are in the pop-up.
+  if (isShort && card === "is-time-card") return <span className="soc-calendar-event-card is-time-card is-short-card">
+    <span className="soc-calendar-event-title">{timeText} · {availability ? status : subject}</span>
+  </span>;
+  return <span className={`soc-calendar-event-card ${card}${sevenDays}`}>
     <span className="soc-calendar-event-meta"><span>{timeText}</span><span>{status}</span></span>
     <span className="soc-calendar-event-title">{subject}</span>
     {!availability && <span className="soc-calendar-event-participant">{participant}</span>}
@@ -89,11 +103,13 @@ export default function ConsultationCalendar({ apiPath = "/faculty/calendar", in
   const [error, setError] = useState("");
   const [errorRetryable, setErrorRetryable] = useState(true);
   const [retryKey, setRetryKey] = useState(0);
+  const [stale, setStale] = useState(false);
   const [includeInactive, setIncludeInactive] = useState(true);
   const [includeFinalized, setIncludeFinalized] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [selectedHoliday, setSelectedHoliday] = useState(null);
   const requestSequence = useRef(0);
+  const loadedQuery = useRef("");
   const holidaySequence = useRef(0);
 
   const handleDatesSet = useCallback((info) => {
@@ -105,15 +121,20 @@ export default function ConsultationCalendar({ apiPath = "/faculty/calendar", in
     if (!range) return undefined;
     const controller = new AbortController();
     const sequence = ++requestSequence.current;
-    setLoading(true); setError("");
     const end = addDays(range.endExclusive, -1);
     const query = `${apiPath}?start=${range.start}&end=${end}${includeAvailability ? "&includeAvailability=true" : ""}${personalCalendar ? `&includeInactive=${includeInactive}&includeFinalized=${includeFinalized}` : ""}`;
+    // Refreshing what is already shown happens quietly and keeps the current events.
+    const refreshing = loadedQuery.current === query;
+    if (!refreshing) { setLoading(true); setError(""); }
     api(query, { signal: controller.signal, cache: "no-store" }).then((data) => {
       if (controller.signal.aborted || sequence !== requestSequence.current) return;
+      loadedQuery.current = query; setStale(false);
       setEvents(Array.isArray(data.events) ? data.events : []);
       setUpcoming(Array.isArray(data.upcoming) ? data.upcoming : []);
     }).catch((requestError) => {
       if (requestError.name === "AbortError" || controller.signal.aborted || sequence !== requestSequence.current) return;
+      if (refreshing) { setStale(true); return; }
+      loadedQuery.current = ""; setStale(false);
       setEvents([]); setUpcoming([]);
       setErrorRetryable(requestError.status === 422 || isRecoverableStudentError(requestError));
       setError(requestError.status === 422 ? "Too many calendar records. Choose a narrower Week or Day view." : safeStudentError(requestError, "We couldn't load the calendar. Please try again."));
@@ -145,7 +166,7 @@ export default function ConsultationCalendar({ apiPath = "/faculty/calendar", in
 
   const calendarEvents = useMemo(() => [
     ...events.map(mapSocConsultEvent).filter(Boolean),
-    ...(showHolidays ? holidays : []).map((holiday) => ({ ...holiday, classNames: ["fc-event-holiday"] })),
+    ...(showHolidays ? holidays : []).map((holiday) => ({ ...holiday, className: "fc-event-holiday" })),
   ], [events, holidays, showHolidays]);
 
   const openSocConsultEvent = useCallback((event, opener) => {
@@ -168,8 +189,9 @@ export default function ConsultationCalendar({ apiPath = "/faculty/calendar", in
     <div className={`${showUpcoming && !error ? "faculty-calendar-layout" : ""} grid min-w-0 gap-4 xl:gap-5`}>
       <section className="surface-card overflow-hidden p-2 sm:p-4" aria-busy={loading}>
         {loading && <div className="mb-3 flex items-center gap-2.5 rounded-md border border-line bg-cream/60 px-3 py-2 text-sm font-medium text-stone-600" role="status"><span aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-line border-t-maroon-800" />Loading consultation calendar…</div>}
+        {stale && <div className="mb-3"><StaleNotice /></div>}
         {holidayWarning && <div className="mb-3 rounded-md border border-gold-200 bg-gold-50 px-3 py-2 text-sm text-gold-700" role="status">{holidayWarning}</div>}
-        <div className="socconsult-fullcalendar"><FullCalendar plugins={PLUGINS} themeSystem="monarch" initialView="dayGridMonth" timeZone={TIMEZONE} events={calendarEvents} datesSet={handleDatesSet} eventClick={openEvent} eventContent={renderEventContent} eventOrder={calendarEventOrder} eventOrderStrict editable={false} eventStartEditable={false} eventDurationEditable={false} selectable={false} nowIndicator stickyHeaderDates dayMaxEvents={4} height="auto" expandRows headerToolbar={{ left: "prev,next today", center: "title", right: "dayGridMonth,timeGridWeek,timeGridDay,listMonth" }} buttonText={{ today: "Today", month: "Month", week: "Week", day: "Day", list: "List" }} views={{ timeGridWeek: { dayHeaderFormat: { weekday: "short", month: "numeric", day: "numeric" } }, listMonth: { noEventsContent: error ? "Consultations for this view could not be loaded." : emptyMessage || "No consultations are scheduled in this period." } }} slotMinTime="06:00:00" slotMaxTime="22:00:00" eventTimeFormat={{ hour: "numeric", minute: "2-digit", meridiem: "short" }} /></div>
+        <div className="socconsult-fullcalendar"><FullCalendar plugins={PLUGINS} {...CALENDAR_CLASSES} initialView="dayGridMonth" timeZone={TIMEZONE} events={calendarEvents} datesSet={handleDatesSet} eventClick={openEvent} eventContent={renderEventContent} eventOrder={calendarEventOrder} eventOrderStrict editable={false} eventStartEditable={false} eventDurationEditable={false} selectable={false} nowIndicator dayMaxEvents={4} height="auto" expandRows headerToolbar={{ left: "prev,next today", center: "title", right: "dayGridMonth,timeGridWeek,timeGridDay,listMonth" }} views={{ timeGridWeek: { dayHeaderFormat: { weekday: "short", month: "numeric", day: "numeric" } }, listMonth: { noEventsContent: error ? "Consultations for this view could not be loaded." : emptyMessage || "No consultations are scheduled in this period." } }} slotMinTime="06:00:00" slotMaxTime="22:00:00" eventTimeFormat={{ hour: "numeric", minute: "2-digit", meridiem: "short" }} /></div>
         {!loading && !error && events.length === 0 && <p className="mt-3 rounded-md border border-dashed border-stone-300 bg-cream/60 px-4 py-3 text-center text-sm text-stone-500">{emptyMessage || "No consultations are scheduled in this period."}</p>}
         <CalendarLegend includeAvailability={includeAvailability} showFinalized={includeFinalized} showHolidays={showHolidays} />
       </section>

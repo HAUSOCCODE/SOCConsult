@@ -516,11 +516,11 @@ body,
 }
 
 /* DEA-20: wrap user content without expanding the page or changing table semantics. */
-.content-wrap, main, [role="dialog"], [role="alertdialog"], dialog { overflow-wrap: anywhere; }
+.content-wrap, main, [role="dialog"], [role="alertdialog"], dialog { overflow-wrap: break-word; }
 [role="dialog"], [role="alertdialog"], dialog { min-width: 0; }
 [role="dialog"]:not(aside), [role="alertdialog"] { max-height: calc(100dvh - 1.5rem); overflow-y: auto; }
 .responsive-table-scroll table { min-width: 40rem; }
-.responsive-table-scroll th, .responsive-table-scroll td { overflow-wrap: anywhere; }
+.responsive-table-scroll th, .responsive-table-scroll td { overflow-wrap: break-word; }
 .responsive-table-scroll pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 button:focus-visible, a:focus-visible { outline: 2px solid #8A2436; outline-offset: 3px; }
 /* The workspace sidebar is light now, so its focus ring stays maroon. */

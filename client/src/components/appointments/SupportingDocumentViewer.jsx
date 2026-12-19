@@ -4,6 +4,7 @@ import { Download, Eye, FileText, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { api } from "../../api/apiClient";
+import useDialogFocus from "../../hooks/useDialogFocus";
 import { useToast } from "../../context/ToastContext";
 import { safeStudentError } from "../../utils/studentUiErrors";
 
@@ -218,21 +219,8 @@ function DocumentPreviewModal({
   onDownload,
 }) {
   const kind = previewKind(metadata.mimeType, metadata.name);
-  useEffect(() => {
-    const previousOverflow = window.document.body.style.overflow;
-    const escape = (event) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      event.stopPropagation();
-      onClose();
-    };
-    window.document.body.style.overflow = "hidden";
-    window.document.addEventListener("keydown", escape, true);
-    return () => {
-      window.document.body.style.overflow = previousOverflow;
-      window.document.removeEventListener("keydown", escape, true);
-    };
-  }, [onClose]);
+  const dialogRef = useRef(null);
+  useDialogFocus(dialogRef, { onClose });
 
   return createPortal(
     <div
@@ -240,6 +228,8 @@ function DocumentPreviewModal({
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <section
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="document-preview-title"
@@ -264,7 +254,6 @@ function DocumentPreviewModal({
           <button
             type="button"
             onClick={onClose}
-            autoFocus
             aria-label="Close document preview"
             className="-mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-md text-stone-500 transition-colors hover:bg-cream hover:text-ink"
           >
@@ -398,7 +387,7 @@ function ProtectedRequestDocuments({ appointment, route = "requests" }) {
     {state.loading && <p role="status">Loading document...</p>}
     {state.error && <p role="alert">{state.error}</p>}
     {state.url && state.mimeType?.startsWith("image/") && <img src={state.url} alt={state.name} className="max-h-96 max-w-full object-contain" />}
-    {state.url && state.mimeType === "application/pdf" && <iframe sandbox="" referrerPolicy="no-referrer" title={state.name} src={state.url} className="h-96 w-full" />}
+    {state.url && state.mimeType === "application/pdf" && <iframe referrerPolicy="no-referrer" title={state.name} src={state.url} className="h-96 w-full" />}
     {state.text != null && <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words">{state.text}</pre>}
     {state.url && <a className="btn-secondary inline-block" href={state.url} download={state.name}>Download {state.name}</a>}
   </div>;

@@ -48,7 +48,7 @@ const titles = {
   "/dean/consultation-overview": "Consultation Monitoring | SOCConsult",
   "/dean/reports": "Reports & Analytics | SOCConsult",
   "/dean/notifications": "Notifications | SOCConsult",
-  "/dean/logs": "Dean Dashboard | SOCConsult",
+  "/dean/logs": "Audit Logs | SOCConsult",
   "/dean/settings": "Account Settings | SOCConsult",
 };
 

@@ -1,8 +1,8 @@
 import { FileText, Trash2, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/apiClient";
 import { formatPersonName } from "../../utils/formatPersonName";
-import { consultationSlotUnavailable, safeStudentError } from "../../utils/studentUiErrors";
+import { safeStudentError } from "../../utils/studentUiErrors";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const MAX_TOTAL_SIZE = 25 * 1024 * 1024;
@@ -14,6 +14,13 @@ const formatSize = (bytes) =>
   bytes < 1024 * 1024
     ? `${Math.max(1, Math.round(bytes / 1024))} KB`
     : `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+// A conflict has several causes, and only some of them mean that the slot was taken.
+const conflictMessages = {
+  DUPLICATE_REQUEST: "You already have an active request for this schedule. Open Consultations / Requests to see it.",
+  DUPLICATE_SCHEDULE_REQUEST: "You already have an active request with this Faculty member. Open Consultations / Requests to see it.",
+  STUDENT_SCHEDULE_CONFLICT: "You already have a consultation at this time. Please choose another time.",
+  OUTSIDE_STUDENT_AVAILABILITY: "This time is outside your saved availability. Please choose another time, or update your availability first.",
+};
 const time = (value) =>
   new Date(value).toLocaleTimeString("en-PH", {
     timeZone: "Asia/Manila",
@@ -24,16 +31,23 @@ const time = (value) =>
 export default function ConsultationRequestForm({
   provider,
   slot,
+  initialDraft,
+  onDraftChange,
   onCancel,
   onSuccess,
-  onSlotUnavailable,
+  onChooseAnotherTime,
 }) {
   const submittingRef = useRef(false);
-  const [subject, setSubject] = useState("");
-  const [concern, setConcern] = useState("");
-  const [documents, setDocuments] = useState([]);
+  const [subject, setSubject] = useState(initialDraft?.subject || "");
+  const [concern, setConcern] = useState(initialDraft?.concern || "");
+  const [documents, setDocuments] = useState(initialDraft?.documents || []);
   const [error, setError] = useState("");
+  const [conflict, setConflict] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    onDraftChange?.({ subject, concern, documents, submitting });
+  }, [subject, concern, documents, submitting]);
 
   const attach = (fileList) => {
     const incoming = Array.from(fileList || []);
@@ -72,6 +86,7 @@ export default function ConsultationRequestForm({
     submittingRef.current = true;
     setSubmitting(true);
     setError("");
+    setConflict(false);
     try {
       const request = new FormData();
       request.append("availabilityId", slot.availabilityId);
@@ -83,9 +98,9 @@ export default function ConsultationRequestForm({
       const data = await api("/appointments", { method: "POST", body: request });
       await onSuccess(data);
     } catch (requestError) {
-      if (consultationSlotUnavailable(requestError)) {
-        setError("This consultation slot is no longer available. Please choose another time.");
-        onSlotUnavailable?.();
+      if (requestError.status === 409) {
+        setConflict(true);
+        setError(conflictMessages[requestError.code] || "This consultation slot is no longer available. Please choose another time.");
       } else {
         setError(safeStudentError(requestError, "Unable to submit the consultation request. Please review the form and try again."));
       }
@@ -166,7 +181,17 @@ export default function ConsultationRequestForm({
               </div>
             )}
         </>
-        {error && <p className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+        {error && (
+          <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+            <p>{error}</p>
+            {conflict && onChooseAnotherTime && (
+              <>
+                <p className="mt-1">Your subject, concern, and files are kept.</p>
+                <button type="button" className="btn-secondary mt-3" onClick={onChooseAnotherTime}>Choose another time</button>
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       <footer className="flex flex-col-reverse gap-3 border-t border-line bg-cream/60 px-4 py-4 sm:flex-row sm:justify-end sm:px-6">

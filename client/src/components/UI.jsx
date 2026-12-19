@@ -102,6 +102,12 @@ export const ErrorState = ({
     )}
   </div>
 );
+// Shown with content that stays on screen after an automatic refresh fails.
+export const StaleNotice = () => (
+  <p role="status" className="rounded-md border border-gold-200 bg-gold-50 px-3 py-2 text-sm text-gold-700">
+    We couldn&apos;t refresh this just now. You&apos;re seeing the last loaded information.
+  </p>
+);
 export function Modal({ title, children, onClose, actions, busy = false, maxWidth = "lg" }) {
   const panel = useRef(null);
   const titleId = useId();

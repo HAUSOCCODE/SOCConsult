@@ -4,6 +4,8 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [sessionUnchecked, setSessionUnchecked] = useState(false);
+  const [sessionAttempt, setSessionAttempt] = useState(0);
   const [recommendPasswordChange, setRecommendPasswordChange] = useState(false);
   const clearPasswordRecommendation = () => {
     sessionStorage.removeItem("socconsult_password_recommendation");
@@ -13,37 +15,33 @@ export function AuthProvider({ children }) {
     // Remove the legacy persistent ConsultIO token without touching unrelated storage.
     localStorage.removeItem("consultio_token");
     const token = sessionStorage.getItem("consultio_token");
-    const storedUser = sessionStorage.getItem("consultio_user");
     if (!token) {
       clearPasswordRecommendation();
       setUser(null);
       setLoading(false);
       return;
     }
+    setLoading(true);
+    setSessionUnchecked(false);
+    // Someone may have signed in while this was on its way; then it no longer applies.
+    const current = () => sessionStorage.getItem("consultio_token") === token;
     api("/auth/me")
       .then(({ user }) => {
+        if (!current()) return;
         setUser(user);
         setRecommendPasswordChange(user.role === "faculty" && sessionStorage.getItem("socconsult_password_recommendation") === user.id);
       })
       .catch((error) => {
-        if (error.status === 401 && storedUser) {
-          try {
-            if (JSON.parse(storedUser).role === "student")
-              sessionStorage.setItem(
-                "socconsult_student_session_message",
-                "Your session has expired. Please log in again.",
-              );
-          } catch {
-            // Invalid cached user data is cleared with the expired session.
-          }
-        }
-        sessionStorage.removeItem("consultio_token");
-        sessionStorage.removeItem("consultio_user");
-        clearPasswordRecommendation();
-        setUser(null);
+        // The API client has already ended the session after a 401. A refused account cannot
+        // continue either; anything else is temporary, so stay signed in and allow a retry.
+        if (!current()) return;
+        if (error.status === 403) {
+          sessionStorage.setItem("socconsult_session_ended", "inactive");
+          clearSession();
+        } else setSessionUnchecked(true);
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [sessionAttempt]);
   useEffect(() => {
     const expire = () => { clearPasswordRecommendation(); setUser(null); };
     window.addEventListener("auth:session-expired", expire);
@@ -84,6 +82,7 @@ export function AuthProvider({ children }) {
       sessionStorage.setItem("socconsult_password_recommendation", data.user.id);
       setRecommendPasswordChange(true);
     }
+    setSessionUnchecked(false);
     setUser(data.user);
     return data.user;
   };
@@ -114,7 +113,7 @@ export function AuthProvider({ children }) {
     setUser(nextUser);
   };
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, clearSession, updateUser, recommendPasswordChange, clearPasswordRecommendation }}>
+    <AuthContext.Provider value={{ user, loading, sessionUnchecked, retrySession: () => setSessionAttempt((value) => value + 1), login, logout, clearSession, updateUser, recommendPasswordChange, clearPasswordRecommendation }}>
       {children}
     </AuthContext.Provider>
   );

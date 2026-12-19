@@ -30,7 +30,8 @@ export function requestRecord(row, detail = false) {
 }
 export async function listFacultyRequests({ faculty, input }) {
   const { status, page } = parseRequestQuery(input);
-  const match = { faculty: new mongoose.Types.ObjectId(faculty), ...(status !== "All" && { status }) };
+  // Requests this Faculty member sent wait for the Student, so they are not incoming.
+  const match = { faculty: new mongoose.Types.ObjectId(faculty), initiatedByRole: { $ne: "faculty" }, ...(status !== "All" && { status }) };
   const projection = Object.fromEntries(fields.split(" ").map(key => [key, 1]));
   for (const key of ["supportingDocuments", "supportingDocument.name", "supportingDocument.mimeType", "supportingDocument.size"]) delete projection[key];
   projection.hasSupportingDocuments = { $or: [

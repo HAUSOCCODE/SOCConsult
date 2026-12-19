@@ -52,6 +52,20 @@ test("Student failures share one private contract; legacy successes retain exact
   } finally { [User.findOne, AuditLog.create, bcrypt.compare, User.findById] = originals; }
 });
 
+test("only a bad token ends a session; a database problem asks to try again", async () => {
+  const original = User.findById, id = String(new mongoose.Types.ObjectId());
+  const server = await new Promise(resolve => { const s = app.listen(0, "127.0.0.1", () => resolve(s)); });
+  const me = token => fetch(`http://127.0.0.1:${server.address().port}/api/auth/me`, { headers: { Authorization: `Bearer ${token}`, Connection: "close" } });
+  try {
+    User.findById = () => { throw new Error("PRIVATE connection lost"); };
+    for (const token of ["not-a-token", jwt.sign({ sub: id }, "another-secret"), jwt.sign({ sub: id }, env.jwtSecret, { expiresIn: -1 })])
+      assert.equal((await me(token)).status, 401);
+    const unavailable = await me(jwt.sign({ sub: id }, env.jwtSecret));
+    assert.equal(unavailable.status, 503);
+    assert.deepEqual(await unavailable.json(), { message: "SOCConsult is temporarily unavailable. Please try again." });
+  } finally { User.findById = original; await new Promise(resolve => server.close(resolve)); }
+});
+
 test("Student HTTP failures, parser and database errors are sanitized, no-store, and rate limited", async () => {
   const original = User.findOne, originalError = console.error;
   const logs = []; console.error = (...args) => logs.push(args);

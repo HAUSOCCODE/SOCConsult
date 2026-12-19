@@ -55,7 +55,8 @@ test("selected-slot booking validates authoritative data, rolls back and prevent
     assert.equal(result.status, "Pending"); assert.equal(result.yearLevel, "3rd Year");
     assert.equal(result.startAt, record.startAt.toISOString()); assert.equal(result.subject, "Project");
     assert.equal(result.reservationToken, undefined); assert.equal(result.statusHistory.length, 1);
-    assert.equal((await h.request('/appointments', "otherStudent", "POST", body)).status, 409);
+    const taken = await h.request('/appointments', "otherStudent", "POST", body);
+    assert.equal(taken.status, 409); assert.equal((await taken.json()).code, "SLOT_UNAVAILABLE");
     assert.equal(h.state.audits.length, 1); assert.equal(h.state.notifications.length, 2);
     assert.ok(h.state.notifications.some(notification => notification.recipient === h.users.student.id && notification.type === "request_submitted"));
   } finally { await h.close(); }
@@ -117,7 +118,9 @@ test("booking rechecks Student availability after a concurrent preference change
     assert.equal((await preferring).status, 201);
     const response = await booking;
     assert.equal(response.status, 409);
-    assert.match((await response.json()).message, /outside your current availability/);
+    const refusal = await response.json();
+    assert.match(refusal.message, /outside your current availability/);
+    assert.equal(refusal.code, "OUTSIDE_STUDENT_AVAILABILITY");
     assert.equal(h.state.appointments.length, 0);
     assert.equal(h.state.holds.length, 0);
     assert.equal(h.state.slots[0].reservationToken, undefined);

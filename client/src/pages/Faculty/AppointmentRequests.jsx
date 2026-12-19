@@ -2,7 +2,7 @@ import { createPortal } from "react-dom";
 import useDialogFocus from "../../hooks/useDialogFocus";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/apiClient";
-import { EmptyState, ErrorState, Loading, StatusBadge } from "../../components/UI";
+import { EmptyState, ErrorState, Loading, StaleNotice, StatusBadge } from "../../components/UI";
 import AppointmentRequestDetailsModal from "../../components/appointments/AppointmentRequestDetailsModal";
 import OneTimeScheduleRequests from "../../components/appointments/OneTimeScheduleRequests";
 import { formatManilaDisplay } from "../../utils/formatDateTime";
@@ -40,14 +40,17 @@ export default function AppointmentRequests({ embedded = false, directOnly = fal
     const load = async () => {
       controller?.abort(); controller = new AbortController();
       const current = controller; listRequest.current = current;
-      setList({ loading: true });
+      // Refreshes of the same filter and page keep the current records on screen.
+      const view = `${status}:${page}`;
+      setList(current => current.data && current.view === view ? current : { loading: true });
       try {
         const data = await api(`/appointments/requests?status=${encodeURIComponent(status)}&page=${page}`, { signal: current.signal, cache: "no-store" });
         if (!current.signal.aborted) {
           if (page > Math.max(1, data.pagination.totalPages)) setPage(Math.max(1, data.pagination.totalPages));
-          else setList({ data });
+          else setList({ view, data });
         }
-      } catch (error) { if (!current.signal.aborted) setList({ requestError: error, error: safeUiError(error, "Unable to load appointment requests. Please try again.") }); }
+      } catch (error) { if (!current.signal.aborted) setList(previous => previous.data ? { ...previous, stale: true }
+        : { requestError: error, error: safeUiError(error, "Unable to load appointment requests. Please try again.") }); }
     };
     void load();
     const focus = () => { if (!busyRef.current) void load(); };
@@ -92,7 +95,7 @@ export default function AppointmentRequests({ embedded = false, directOnly = fal
     } finally { busyRef.current = false; setBusy(false); }
   };
   const appointment = detail.appointment;
-  const pending = appointment?.status === "Pending";
+  const pending = appointment?.status === "Pending" && appointment.initiatedByRole !== "faculty";
   return <div className={directOnly ? "contents" : "min-w-0 space-y-5"}>
     {!directOnly && <>
     {!embedded && <header className="min-w-0"><p className="eyebrow">Faculty · Requests</p><h1 className="page-title mt-2">Appointment Requests</h1>
@@ -105,6 +108,7 @@ export default function AppointmentRequests({ embedded = false, directOnly = fal
     {status === "All" && <p className="text-sm text-stone-600">All includes attendance, finalized, and retained legacy records.</p>}
     {status === "Pending" && <p className="text-sm text-stone-600">Earliest requested schedule first. Unscheduled requests appear last.</p>}
     {list.loading ? <Loading message="Loading consultation requests..." /> : list.error ? <ErrorState message={list.error} onRetry={() => setRevision(value => value + 1)} retryable={isRecoverableUiError(list.requestError)} /> : <>
+      {list.stale && <StaleNotice />}
       {!list.data?.requests.length ? <EmptyState title={status === "Pending" ? "No pending consultation requests." : "No appointment requests match this filter."} text="New matching requests will appear here." /> : <div className="grid min-w-0 gap-3 lg:grid-cols-2">
         {list.data.requests.map(request => <article key={request._id} className="surface-card space-y-2 p-4 text-sm text-stone-600 sm:p-5">
           <h2 className="break-words font-display text-lg font-semibold leading-snug tracking-[-0.02em] text-ink">{request.student.name}</h2>

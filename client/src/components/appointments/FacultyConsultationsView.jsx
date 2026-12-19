@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { api } from "../../api/apiClient";
-import { EmptyState, ErrorState, Loading, StatusBadge } from "../UI";
+import { EmptyState, ErrorState, Loading, StaleNotice, StatusBadge } from "../UI";
 import FacultyAppointmentDetailsModal from "./FacultyAppointmentDetailsModal";
 import FacultyRescheduleModal from "./FacultyRescheduleModal";
 import ConfirmDialog from "../ConfirmDialog";
@@ -36,14 +36,17 @@ export default function FacultyConsultationsView({ detailOnly = false, selection
     if (detailOnly || section === "Incoming Requests") return undefined;
     const load = async () => {
       listRequest.current?.abort(); const c = new AbortController(); listRequest.current = c;
-      setList({ loading: true });
+      // Refreshes of the same section and page keep the current records on screen.
+      const view = `${section}:${page}`;
+      setList(current => current.data && current.view === view ? current : { loading: true });
       try {
         const data = await api(`/appointments/consultations?section=${encodeURIComponent(section)}&page=${page}`, { signal: c.signal, cache: "no-store" });
         if (!c.signal.aborted) {
           const last = Math.max(1, data.pagination.totalPages);
-          if (page > last) setPage(last); else setList({ data });
+          if (page > last) setPage(last); else setList({ view, data });
         }
-      } catch (error) { if (!c.signal.aborted) setList({ requestError: error, error: safeUiError(error, "Unable to load your consultations. Please try again.") }); }
+      } catch (error) { if (!c.signal.aborted) setList(current => current.data ? { ...current, stale: true }
+        : { requestError: error, error: safeUiError(error, "Unable to load your consultations. Please try again.") }); }
     };
     void load(); const refresh = () => { if (!busyRef.current) void load(); };
     window.addEventListener("focus", refresh);
@@ -115,6 +118,7 @@ export default function FacultyConsultationsView({ detailOnly = false, selection
     {section === "Compatibility" && <p className="text-sm text-stone-600">Latest 20 historical or malformed records requiring review. Read-only; retired statuses are historical labels.</p>}
     {section === "Awaiting Attendance Update" && <p className="text-sm text-stone-600">Submit your attendance response from the consultation details. Responses are accepted once and cannot be edited.</p>}
     {section === "Incoming Requests" ? <AppointmentRequests embedded /> : list.loading ? <Loading message="Loading your consultations..." /> : list.error ? <ErrorState message={list.error} onRetry={() => setRevision(v => v + 1)} retryable={isRecoverableUiError(list.requestError)} /> : <>
+      {list.stale && <StaleNotice />}
       {!list.data.appointments.length ? <EmptyState title={section === "Upcoming" ? "No upcoming consultations." : "No consultations in this section."} /> : <div className="grid min-w-0 gap-3 lg:grid-cols-2">{list.data.appointments.map(row => {
         const ended = Number.isFinite(new Date(row.endAt).getTime()) && new Date(row.endAt).getTime() <= Date.now();
         const initiatorWorkflow = row.attendanceWorkflow === "initiator_report";

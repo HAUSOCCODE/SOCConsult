@@ -3,18 +3,15 @@ import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import Brand from "../Brand";
 import { useAuth } from "../../context/AuthContext";
+import { uiErrorMessages } from "../../utils/safeUiErrors";
 const labels = {
   student: "Student",
   faculty: "Faculty Member",
   dean: "Dean",
 };
-const inactiveMessage =
-  "Your account is currently inactive. Please contact the Dean for assistance.";
-const expiredSessionMessage =
-  "Your session has expired. Please log in again.";
 const errorTitle = (message) => {
-  if (message === inactiveMessage) return "Account Inactive";
-  if (message === expiredSessionMessage) return "Session Expired";
+  if (message === uiErrorMessages.inactive) return "Account Inactive";
+  if (message === uiErrorMessages.session) return "Session Expired";
   return "Unable to Continue";
 };
 export default function AuthPageContent({ role: fixedRole }) {
@@ -29,13 +26,9 @@ export default function AuthPageContent({ role: fixedRole }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    let sessionMessage = "";
-    if (role === "student") {
-      sessionMessage =
-        sessionStorage.getItem("socconsult_student_session_message") || "";
-      sessionStorage.removeItem("socconsult_student_session_message");
-    }
-    setError(sessionMessage);
+    // Why the last session ended, if it was not a logout ("session" or "inactive").
+    setError(uiErrorMessages[sessionStorage.getItem("socconsult_session_ended")] || "");
+    sessionStorage.removeItem("socconsult_session_ended");
   }, [role]);
   if (!labels[role])
     return <Navigate to="/get-started" replace />;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../api/apiClient";
-import { Loading, ErrorState, EmptyState, StatusBadge } from "../../components/UI";
+import { Loading, ErrorState, EmptyState, StaleNotice, StatusBadge } from "../../components/UI";
 import { useAuth } from "../../context/AuthContext";
 import { formatPersonName } from "../../utils/formatPersonName";
 import { formatManilaDateTime } from "../../utils/formatDateTime";
@@ -10,7 +10,6 @@ export default function FacultyDashboard({ routeBase = "/faculty", consultations
   const { user } = useAuth();
   const [result, setResult] = useState(null);
   const [error, setError] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [retry, setRetry] = useState(0);
   const identity = `${user?.id || user?._id || ""}:${routeBase}`;
   useEffect(() => {
@@ -21,20 +20,19 @@ export default function FacultyDashboard({ routeBase = "/faculty", consultations
       const request = ++sequence;
       controller?.abort();
       controller = new AbortController();
-      setLoading(true);
-      setError(false);
       api("/dashboard/faculty", { signal: controller.signal, cache: "no-store" })
-        .then(data => { if (active && request === sequence) setResult({ identity, data }); })
-        .catch(() => { if (active && request === sequence) setError(true); })
-        .finally(() => { if (active && request === sequence) setLoading(false); });
+        .then(data => { if (active && request === sequence) { setResult({ identity, data }); setError(false); } })
+        .catch(() => { if (active && request === sequence) setError(true); });
     };
     load();
     const interval = setInterval(load, 30000);
     window.addEventListener("notifications:updated", load);
     return () => { active = false; controller?.abort(); clearInterval(interval); window.removeEventListener("notifications:updated", load); };
   }, [identity, retry]);
-  if (error) return <ErrorState message="Unable to load the dashboard. Please try again." onRetry={() => setRetry(value => value + 1)} />;
-  if (loading || result?.identity !== identity) return <Loading message="Loading your dashboard..." />;
+  // Automatic refreshes keep the last dashboard on screen instead of replacing the page.
+  const loaded = result?.identity === identity;
+  if (error && !loaded) return <ErrorState message="Unable to load the dashboard. Please try again." onRetry={() => { setError(false); setRetry(value => value + 1); }} />;
+  if (!loaded) return <Loading message="Loading your dashboard..." />;
   const data = result.data;
   const notificationsPath = routeBase === "/dean/faculty" ? "/dean/notifications?workspace=faculty" : "/faculty/notifications";
   const rows = (items, empty) => items.length ? <ul className="space-y-3">{items.map(item => {
@@ -45,6 +43,7 @@ export default function FacultyDashboard({ routeBase = "/faculty", consultations
     </li>;
   })}</ul> : <EmptyState title={empty} text="Your consultations and requests will appear here." />;
   return <div className="w-full min-w-0 space-y-5 sm:space-y-6">
+    {error && <StaleNotice />}
     {/* Ink summary strip, like the landing's dark section; the counts sit inside it. */}
     <section className="ink-panel px-5 py-7 sm:px-8 sm:py-9">
       <p className="eyebrow !text-gold-300">Welcome back</p><h1 className="mt-3 break-words font-display text-[clamp(1.75rem,4.5vw,2.5rem)] font-semibold leading-[1.05] tracking-[-0.04em] text-white">Hello, {formatPersonName(user)}</h1>

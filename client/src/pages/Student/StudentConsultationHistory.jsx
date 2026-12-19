@@ -1,6 +1,6 @@
 import { CalendarDays, Eye, FilterX, MapPin, Monitor } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../../api/apiClient";
 import StudentAppointmentDetailsModal from "../../components/appointments/StudentAppointmentDetailsModal";
 import Pagination from "../../components/Pagination";
@@ -17,6 +17,7 @@ const EMPTY_FILTERS = { from: "", to: "", faculty: "", status: "", mode: "" };
 export default function StudentConsultationHistory() {
   const [searchParams, setSearchParams] = useSearchParams();
   const linkedAppointment = searchParams.get("appointment");
+  const hasLink = /^[a-f\d]{24}$/i.test(linkedAppointment || "");
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
@@ -35,7 +36,7 @@ export default function StudentConsultationHistory() {
     const sequence = ++requestSequence.current;
     const controller = new AbortController();
     const query = new URLSearchParams({ page: String(page) });
-    if (/^[a-f\d]{24}$/i.test(linkedAppointment || "")) query.set("appointment", linkedAppointment);
+    if (hasLink) query.set("appointment", linkedAppointment);
     Object.entries(filters).forEach(([key, value]) => value && query.set(key, value));
     setError("");
     setLoading(true);
@@ -66,6 +67,8 @@ export default function StudentConsultationHistory() {
   const updateFilter = (name, value) => {
     setFilters(current => ({ ...current, [name]: value }));
     setPage(1);
+    // Filters search the whole history, so leave the linked consultation.
+    if (linkedAppointment) setSearchParams({}, { replace: true });
   };
   const clearFilters = () => {
     setFilters(EMPTY_FILTERS);
@@ -102,7 +105,9 @@ export default function StudentConsultationHistory() {
 
       {dateError ? <p role="status" className="rounded-md border border-gold-200 bg-gold-50 p-4 text-sm text-gold-700">Correct the date range to view consultation history.</p> : loading ? <Loading /> : error ? <ErrorState message={error} onRetry={() => setRetry(value => value + 1)} retryable={errorRetryable} /> : (
         <section aria-live="polite">
-          {consultations.length === 0 ? <EmptyState title={filtered ? "No historical consultations match the selected filters." : "No consultation history yet."} /> : <HistoryResults consultations={consultations} onView={setSelected} />}
+          {consultations.length === 0 && hasLink ? <EmptyState title="This consultation isn't in your history yet." text="It may still be open or waiting for an update. You can find it in Consultations / Requests."
+            action={<div className="flex flex-col items-center gap-3 sm:flex-row"><Link to={`/student/consultations?appointment=${linkedAppointment}`} className="btn-primary">Open in Consultations</Link><button type="button" className="btn-secondary" onClick={() => setSearchParams({}, { replace: true })}>Show all history</button></div>} />
+            : consultations.length === 0 ? <EmptyState title={filtered ? "No historical consultations match the selected filters." : "No consultation history yet."} /> : <HistoryResults consultations={consultations} onView={setSelected} />}
           {data?.pagination?.total > 0 && <div className="mt-4 overflow-hidden rounded-[10px] border border-line"><Pagination currentPage={data.pagination.page} totalItems={data.pagination.total} itemsPerPage={data.pagination.pageSize} itemLabel="consultation records" onPageChange={setPage} /></div>}
         </section>
       )}

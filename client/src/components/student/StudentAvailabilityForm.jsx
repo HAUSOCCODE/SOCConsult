@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/apiClient";
-import { safeStudentError } from "../../utils/studentUiErrors";
+import { studentAvailabilityError } from "../../utils/studentUiErrors";
 
 const emptyForm = { startAt: "", endAt: "", isActive: true };
 
@@ -72,7 +72,7 @@ export default function StudentAvailabilityForm({ editing, onCancel, onSaved }) 
       setForm(emptyForm);
       await onSaved(data.message);
     } catch (requestError) {
-      setError(safeStudentError(requestError, "Unable to save availability. Check the dates and try again."));
+      setError(studentAvailabilityError(requestError, "Unable to save availability. Check the dates and try again."));
     } finally {
       pending.current = false;
       setSaving(false);
@@ -83,7 +83,7 @@ export default function StudentAvailabilityForm({ editing, onCancel, onSaved }) 
     <section className="surface-card p-4 sm:p-6">
       <h2 className="section-title">{editing ? "Edit Availability" : "Add Availability"}</h2>
       <p className="mt-1 text-xs leading-5 text-stone-500">Add an optional preferred period using Philippine time.</p>
-      {error && <p className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+      {error && <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       <form onSubmit={submit} className="mt-4 min-w-0 space-y-4">
         <label className="block min-w-0 text-sm font-semibold text-ink">
           Start date/time

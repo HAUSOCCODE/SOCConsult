@@ -1,4 +1,4 @@
-import { formatManilaDisplay, manilaInputParts, parseManilaInput } from "../../utils/formatDateTime";
+import { formatManilaDate, formatManilaDisplay, manilaInputParts, parseManilaInput } from "../../utils/formatDateTime";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/apiClient";
 import { safeStudentError } from "../../utils/studentUiErrors";
@@ -48,6 +48,14 @@ const validMeetingLink = (value) => {
 
 const localParts = manilaInputParts;
 const toTimestamp = (date, time) => parseManilaInput(date, time).toISOString();
+// Moving the start keeps the slot as many days long as it was.
+const shiftEndDate = (form, date) => {
+  const from = Date.parse(`${form.date}T00:00:00Z`), to = Date.parse(`${date}T00:00:00Z`);
+  const end = Date.parse(`${form.endDate || form.date}T00:00:00Z`);
+  return [from, to, end].every(Number.isFinite) && end >= from
+    ? new Date(end + to - from).toISOString().slice(0, 10)
+    : date;
+};
 const hasEnded = (item, now) => new Date(item.endAt) <= now;
 const canChange = (item, now) =>
   !hasEnded(item, now) && new Date(item.startAt) > now && !item.protected;
@@ -414,13 +422,13 @@ export default function ManageAvailability({ routeBase = "/faculty", consultatio
                 required
                 value={form.date}
                 onChange={(event) =>
-                  setForm({ ...form, date: event.target.value })
+                  setForm({ ...form, date: event.target.value, endDate: shiftEndDate(form, event.target.value) })
                 }
               />
             </Field>
             <Field label="End Date">
               <input className="field mt-1.5 h-11 min-h-0 box-border px-3 py-2 text-sm" type="date" required
-                value={form.endDate || form.date} onChange={event => setForm({ ...form, endDate: event.target.value })} />
+                min={form.date || undefined} value={form.endDate || form.date} onChange={event => setForm({ ...form, endDate: event.target.value })} />
             </Field>
             <Field label="Start Time">
               <input
@@ -447,6 +455,11 @@ export default function ManageAvailability({ routeBase = "/faculty", consultatio
               />
             </Field>
           </div>
+          {form.date && form.endDate > form.date && (
+            <p role="status" className="rounded-md border border-gold-200 bg-gold-50 p-3 text-sm text-gold-700">
+              This slot runs across more than one day, from {formatManilaDate(form.date)} to {formatManilaDate(form.endDate)}. It is still one slot for one Student. Set End Date to the same day for a single-day slot.
+            </p>
+          )}
           <div className="grid min-w-0 grid-cols-1 gap-3 min-[1200px]:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
             <Field label="Consultation Mode">
               <select
@@ -678,6 +691,8 @@ function ScheduleCard({
     ? item.meetingPlatform || "Meeting platform not provided"
     : formatLocation(item.location);
   const ModeIcon = online ? Monitor : UsersRound;
+  const multiDay = localParts(item.startAt).date !== localParts(item.endAt).date;
+  const shortDate = { month: "short", day: "numeric" };
   return (
     <article className="w-full min-w-0 max-w-full overflow-hidden rounded-[10px] border border-line bg-white shadow-[0_1px_2px_rgba(26,7,9,0.04)] transition-colors duration-150 hover:border-maroon-200">
       <div className="p-3.5">
@@ -689,6 +704,7 @@ function ScheduleCard({
         >
           <h3 className="min-w-0 break-words font-display text-[15px] font-semibold leading-6 tracking-[-0.02em] text-ink sm:text-base">
             {formatManilaDisplay(new Date(item.startAt), dateOptions, "date")}
+            {multiDay && <> to {formatManilaDisplay(new Date(item.endAt), dateOptions, "date")}</>}
           </h3>
           <span className="flex shrink-0 items-center gap-1.5">
             <StatusBadge variant="availability" status={statusLabel} compact />
@@ -702,7 +718,9 @@ function ScheduleCard({
 
         <dl className={`${expanded ? "grid" : "hidden"} mt-3 min-w-0 grid-cols-1 gap-2 md:grid md:grid-cols-[1.05fr_.8fr_1.15fr]`}>
           <ScheduleDetail icon={Clock3} label="Time">
+            {multiDay && <>{formatManilaDisplay(new Date(item.startAt), shortDate, "date")}, </>}
             {formatManilaDisplay(new Date(item.startAt), timeOptions, "time")} –{" "}
+            {multiDay && <>{formatManilaDisplay(new Date(item.endAt), shortDate, "date")}, </>}
             {formatManilaDisplay(new Date(item.endAt), timeOptions, "time")}
           </ScheduleDetail>
           <ScheduleDetail icon={ModeIcon} label="Mode">

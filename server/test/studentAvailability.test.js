@@ -118,7 +118,8 @@ test("Student availability is private, optional, validated, and owner-controlled
     assert.equal(String(first.data.availability.student), ids.studentA);
     assert.equal(records[0].student, ids.studentA);
 
-    assert.equal((await call(ids.studentA, "POST", "", { startAt: future(2.5), endAt: future(3.5) })).status, 409);
+    const overlap = await call(ids.studentA, "POST", "", { startAt: future(2.5), endAt: future(3.5) });
+    assert.equal(overlap.status, 409); assert.equal(overlap.data.code, "AVAILABILITY_OVERLAP");
     assert.equal((await call(ids.studentA, "POST", "", { startAt: future(3), endAt: future(4) })).status, 201);
     const inactive = await call(ids.studentA, "POST", "", { startAt: future(2.5), endAt: future(3.5), isActive: false });
     assert.equal(inactive.status, 201);

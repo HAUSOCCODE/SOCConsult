@@ -124,13 +124,13 @@ async function conflicts(appointment, schedule, session, requestPreference = fal
     $or: [{ faculty: appointment.faculty }, { student: appointment.student }] };
   if (await Appointment.exists(overlap).session(session)) {
     if (requestPreference) fail("This request conflicts with an existing consultation.", 409, "SCHEDULE_CONFLICT");
-    fail("The schedule conflicts with an active consultation.");
+    fail("The schedule conflicts with an active consultation.", 409, "SCHEDULE_CONFLICT");
   }
   if (requestPreference) return;
   if (await OneTimeScheduleHold.exists({ appointment: { $ne: appointment._id },
     minute: { $gte: Math.floor(date(schedule.startAt) / 60000), $lt: Math.ceil(date(schedule.endAt) / 60000) },
     $or: [{ faculty: appointment.faculty }, { student: appointment.student }] }).session(session))
-    fail("The schedule conflicts with a one-time consultation.");
+    fail("The schedule conflicts with a one-time consultation.", 409, "SCHEDULE_CONFLICT");
 }
 
 async function release(appointment, session, releaseHolds = true) {
@@ -393,7 +393,7 @@ export async function createAppointmentRequest({ data, actor, now = new Date() }
         const periods = await StudentAvailability.find({ student: record.student, isActive: true, endAt: { $gt: now } })
           .select("startAt endAt").session(session).lean();
         if (periods.length && !periods.some(period => period.startAt <= record.startAt && period.endAt >= record.endAt))
-          fail("This time is outside your current availability.");
+          fail("This time is outside your current availability.", 409, "OUTSIDE_STUDENT_AVAILABILITY");
         Object.assign(record, { consultationMode: slot.mode,
           location: slot.mode === "Face-to-Face" ? slot.location : "",
           meetingPlatform: slot.mode === "Online" ? slot.meetingPlatform : "",

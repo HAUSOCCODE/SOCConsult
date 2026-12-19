@@ -7,7 +7,8 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { api } from "../../api/apiClient";
-import { EmptyState, ErrorState } from "../../components/UI";
+import { EmptyState, ErrorState, StaleNotice } from "../../components/UI";
+import ConfirmDialog from "../../components/ConfirmDialog";
 import { useToast } from "../../context/ToastContext";
 import ProfileImagePreview from "../../components/profile/ProfileImagePreview";
 import FacultyCard from "../../components/student/FacultyCard";
@@ -31,6 +32,7 @@ export default function FindFaculty() {
   const availabilityRequest = useRef(0);
   const availabilityDialog = useRef(null);
   const requestDialog = useRef(null);
+  const requestDraft = useRef(null);
   const scheduleCache = useRef(new Map());
   const [faculty, setFaculty] = useState(null);
   const [selected, setSelected] = useState(null);
@@ -43,17 +45,19 @@ export default function FindFaculty() {
     useState(null);
   const [availabilityOpen, setAvailabilityOpen] = useState(false);
   const [chosenSchedule, setChosenSchedule] = useState(null);
+  const [discardOpen, setDiscardOpen] = useState(false);
   const [alternativeOpen, setAlternativeOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
 
-  const loadFaculty = () => {
-    setError("");
+  const loadFaculty = ({ background = false } = {}) => {
+    if (!background) setError("");
     scheduleCache.current.clear();
     return api("/availability/faculty")
-      .then((data) =>
-        setFaculty(Array.isArray(data?.faculty) ? data.faculty : []),
-      )
+      .then((data) => {
+        setFaculty(Array.isArray(data?.faculty) ? data.faculty : []);
+        setError("");
+      })
       .catch((requestError) => {
         setFacultyRetryable(isRecoverableStudentError(requestError));
         setError(safeStudentError(requestError, "Unable to load consultation information. Please try again."));
@@ -61,7 +65,7 @@ export default function FindFaculty() {
   };
   useEffect(() => {
     void loadFaculty();
-    const refresh = () => void loadFaculty();
+    const refresh = () => void loadFaculty({ background: true });
     window.addEventListener("focus", refresh);
     return () => window.removeEventListener("focus", refresh);
   }, []);
@@ -70,13 +74,21 @@ export default function FindFaculty() {
     open: availabilityOpen,
     onClose: () => setAvailabilityOpen(false),
   });
+  const closeRequest = () => {
+    const { subject, concern, documents, submitting } = requestDraft.current || {};
+    if (submitting) return;
+    if (subject?.trim() || concern?.trim() || documents?.length) setDiscardOpen(true);
+    else setChosenSchedule(null);
+  };
   useDialogFocus(requestDialog, {
     open: Boolean(chosenSchedule),
-    onClose: () => setChosenSchedule(null),
+    onClose: closeRequest,
   });
 
   const viewAvailability = async (member) => {
     const requestId = ++availabilityRequest.current;
+    // A kept draft belongs to the Faculty member it was written for.
+    if (member._id !== selected?._id) requestDraft.current = null;
     setSelected(member);
     setAvailabilityOpen(true);
     setScheduleError("");
@@ -126,9 +138,10 @@ export default function FindFaculty() {
     );
   }, [faculty, search]);
 
-  if (error) return <ErrorState message={error} onRetry={loadFaculty} retryable={facultyRetryable} />;
+  if (error && !faculty) return <ErrorState message={error} onRetry={() => void loadFaculty()} retryable={facultyRetryable} />;
   return (
     <div className="w-full min-w-0 max-w-full space-y-4 pb-16 sm:space-y-5 md:pb-0">
+      {error && <StaleNotice />}
       <header className="flex min-w-0 items-start justify-between gap-4 sm:gap-6">
         <div className="min-w-0">
           <p className="eyebrow">
@@ -409,14 +422,16 @@ export default function FindFaculty() {
             ref={requestDialog}
             className="fixed inset-0 z-[9999] flex h-[100dvh] w-full min-w-0 items-center justify-center overflow-hidden bg-ink/55 p-3 sm:p-4"
             onMouseDown={(event) =>
-              event.target === event.currentTarget && setChosenSchedule(null)
+              event.target === event.currentTarget && closeRequest()
             }
           >
             <ConsultationRequestForm
               provider={selected}
               slot={chosenSchedule}
-              onCancel={() => setChosenSchedule(null)}
-              onSlotUnavailable={() => {
+              initialDraft={requestDraft.current}
+              onDraftChange={(draft) => { requestDraft.current = draft; }}
+              onCancel={closeRequest}
+              onChooseAnotherTime={() => {
                 setChosenSchedule(null);
                 scheduleCache.current.delete(String(selected._id));
                 setAvailabilityOpen(true);
@@ -424,6 +439,7 @@ export default function FindFaculty() {
               }}
               onSuccess={(data) => {
                 setChosenSchedule(null);
+                requestDraft.current = null;
                 scheduleCache.current.delete(String(selected._id));
                 toast.success(
                   data.message || "Consultation request submitted successfully.",
@@ -437,6 +453,19 @@ export default function FindFaculty() {
           </div>,
           document.body,
         )}
+      <ConfirmDialog
+        open={discardOpen}
+        title="Discard this request?"
+        message="What you typed and any files you attached will be lost."
+        confirmLabel="Discard"
+        cancelLabel="Keep editing"
+        onCancel={() => setDiscardOpen(false)}
+        onConfirm={() => {
+          requestDraft.current = null;
+          setDiscardOpen(false);
+          setChosenSchedule(null);
+        }}
+      />
       {selected && alternativeOpen &&
         <AlternativeScheduleRequestForm
           provider={selected}

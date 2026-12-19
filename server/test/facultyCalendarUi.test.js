@@ -68,7 +68,7 @@ test("FullCalendar maps valid events once and preserves authorized event callbac
     event: { title: calendar.props.events[0].title, extendedProps: calendar.props.events[0].extendedProps },
     timeText: "11:30 PM", view: { type: "dayGridMonth" },
   });
-  assert.equal(card.props.className, "soc-calendar-event-card is-month-card");
+  assert.equal(card.props.className, "soc-calendar-event-card is-month-card is-seven-day");
   assert.match(h.html(card), /11:30 PM/); assert.match(h.html(card), /Current schedule - reschedule pending/);
   assert.match(h.html(card), /Course/); assert.match(h.html(card), /Student/);
   const holidayCard = calendar.props.eventContent({ event: { title: "Independence Day", extendedProps: { kind: "holiday" } }, timeText: "", view: { type: "dayGridMonth" } });

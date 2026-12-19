@@ -1,9 +1,10 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { api } from "../../api/apiClient";
 import { formatManilaDateTime } from "../../utils/formatDateTime";
 import ConfirmDialog from "../ConfirmDialog";
 
-export default function OutcomeReportSummary({ appointmentId, attendance, viewerRole, onChanged }) {
+export default function OutcomeReportSummary({ appointmentId, attendance, viewerRole, disputeTo, onChanged }) {
   const [error, setError] = useState(""), [loading, setLoading] = useState(false);
   const [disputing, setDisputing] = useState(false), [reason, setReason] = useState("");
   const report = attendance?.recordedOutcome;
@@ -38,6 +39,7 @@ export default function OutcomeReportSummary({ appointmentId, attendance, viewer
     </dl>
     {report.proof?.available && <button type="button" className="btn-secondary mt-3" onClick={viewProof} disabled={loading}>{loading ? "Opening proof..." : "View Proof"}</button>}
     {attendance.status === "Completed" && viewerRole && viewerRole !== report.reportedByRole && <button type="button" className="btn-secondary mt-3 ml-2" onClick={() => setDisputing(true)} disabled={loading}>Dispute Outcome</button>}
+    {attendance.status === "Completed" && !viewerRole && disputeTo && report.reportedByRole !== "student" && <p className="mt-3 text-sm text-stone-600">Don&apos;t agree with this outcome? <Link to={disputeTo} className="inline-flex min-h-11 items-center font-semibold text-maroon-800 underline hover:text-maroon-700">Open it in Consultations to dispute it</Link></p>}
     {error && <p role="alert" className="mt-2 text-sm font-semibold text-red-700">{error}</p>}
     <ConfirmDialog open={disputing} title="Dispute reported outcome" message="Send this outcome to the Dean for review?" inputLabel="Dispute reason (required, up to 500 characters)" inputRequired inputMaxLength={500} inputValue={reason} onInputChange={setReason} confirmLabel="Submit Dispute" loading={loading} loadingLabel="Submitting..." onCancel={() => !loading && setDisputing(false)} onConfirm={dispute} />
   </section>;

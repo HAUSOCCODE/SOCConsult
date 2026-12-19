@@ -9,7 +9,12 @@ export async function authenticate(req, res, next) {
     const token = value.startsWith("Bearer ") ? value.slice(7) : null;
     if (!token)
       return res.status(401).json({ message: "Authentication required." });
-    const payload = jwt.verify(token, env.jwtSecret);
+    let payload;
+    try {
+      payload = jwt.verify(token, env.jwtSecret);
+    } catch {
+      return res.status(401).json({ message: "Invalid or expired session." });
+    }
     const user = await User.findById(payload.sub);
     if (!user)
       return res.status(401).json({ message: "Account no longer exists." });
@@ -23,7 +28,8 @@ export async function authenticate(req, res, next) {
     req.user = user;
     next();
   } catch {
-    res.status(401).json({ message: "Invalid or expired session." });
+    // The token itself was fine, so this is a database problem and not an expired session.
+    res.status(503).json({ message: "SOCConsult is temporarily unavailable. Please try again." });
   }
 }
 

@@ -30,6 +30,7 @@ export default function CsvImport({ onImported, onClose } = {}) {
   const uploadRequest = useRef(0);
   const mounted = useRef(true);
   const reportedImport = useRef(null);
+  const confirmedImport = useRef(null);
   const heading = useRef(null);
   const activeRequest = useRef(null);
   useEffect(() => {
@@ -37,7 +38,8 @@ export default function CsvImport({ onImported, onClose } = {}) {
     return () => { mounted.current = false; ++uploadRequest.current; activeRequest.current?.abort(); };
   }, []);
   useEffect(() => {
-    if (preview?.status !== "completed" || reportedImport.current === preview.importId) return;
+    // An import opened from a link is only being viewed, so its result stays on screen.
+    if (preview?.status !== "completed" || confirmedImport.current !== preview.importId || reportedImport.current === preview.importId) return;
     reportedImport.current = preview.importId;
     onImported?.(preview);
   }, [preview, onImported]);
@@ -207,6 +209,7 @@ export default function CsvImport({ onImported, onClose } = {}) {
     if (!dialogOpen || checkRequired || inFlight.current || busy || !preview?.canConfirm || preview.status !== "validated" ||
       preview.previewId !== previewId || preview.summary.invalidRows !== 0 || new Date(preview.expiresAt).getTime() <= Date.now()) return;
     inFlight.current = true;
+    confirmedImport.current = preview.previewId;
     setConfirming(true);
     setError("");
     try {
@@ -244,7 +247,8 @@ export default function CsvImport({ onImported, onClose } = {}) {
   const step = finalStage ? 2 : preview || inspection ? 1 : 0;
   const eligible = !working && !checkRequired && preview?.canConfirm && preview.previewId === previewId &&
     preview.status === "validated" && preview.summary.invalidRows === 0 && new Date(preview.expiresAt).getTime() > Date.now();
-  const stageTitles = ["Upload your CSV", "Review accounts", "Confirm import"];
+  const finished = ["completed", "failed"].includes(preview?.status);
+  const stageTitles = ["Upload your CSV", "Review accounts", finished ? "Import finished" : "Confirm import"];
   useEffect(() => { heading.current?.focus(); }, [step]);
 
   return (
@@ -253,7 +257,7 @@ export default function CsvImport({ onImported, onClose } = {}) {
         <div className="min-w-0"><p className="eyebrow">Dean · Accounts</p><h1 id="csv-import-title" className="page-title mt-2">Import Accounts</h1></div>
         {onClose && <button type="button" className="inline-flex min-h-11 items-center text-sm font-semibold text-maroon-800 underline hover:text-maroon-700"
           disabled={confirming || preview?.status === "processing"} onClick={() => { if (!inFlight.current) onClose(); }}>
-          Cancel import
+          {finished ? "Back to accounts" : "Cancel import"}
         </button>}
       </header>
       <ol aria-label="Account import steps" className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line pb-4 text-sm sm:gap-x-6">
@@ -271,7 +275,7 @@ export default function CsvImport({ onImported, onClose } = {}) {
           <p className="mt-1 text-sm text-stone-600">{[
             "Upload a CSV file containing up to 200 accounts.",
             "Check the names, email addresses, and account types before continuing.",
-            "Check the totals before creating accounts.",
+            finished ? "Here is what happened with this import." : "Check the totals before creating accounts.",
           ][step]}</p>
         </div>
         {working && <p className="flex items-center gap-2.5 text-sm text-stone-600" role="status"><span aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-line border-t-maroon-800" />{activity}</p>}
@@ -305,7 +309,7 @@ export default function CsvImport({ onImported, onClose } = {}) {
           </div>}
         </>}
 
-        {step === 2 && preview && (["completed", "failed"].includes(preview.status) ?
+        {step === 2 && preview && (finished ?
           <CSVImportResult result={preview} onNewImport={() => selectFile(null)} /> :
           <>
             <div className="rounded-md border border-maroon-100 bg-maroon-50 px-4 py-4 text-maroon-900">

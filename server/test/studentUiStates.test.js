@@ -66,6 +66,19 @@ test("Student pages expose required loading, empty, retry, and stale-slot states
   assert.doesNotMatch(all, /SMTP|nodemailer|invalid_grant|Email failed/);
 });
 
+test("Student conflict messages name the actual cause", async () => {
+  const { studentAvailabilityError } = await import("../../client/src/utils/studentUiErrors.js");
+  assert.match(studentAvailabilityError({ status: 409, code: "AVAILABILITY_OVERLAP" }, "fallback"), /overlaps another active period/);
+  assert.match(studentAvailabilityError({ status: 409, code: "AVAILABILITY_ENDED" }, "fallback"), /already ended/);
+  assert.equal(studentAvailabilityError({ status: 500, message: "PRIVATE" }, "fallback"), "fallback");
+  const form = await readFile(new URL("../../client/src/components/student/ConsultationRequestForm.jsx", import.meta.url), "utf8");
+  const routes = await readFile(new URL("../src/routes/appointmentRoutes.js", import.meta.url), "utf8")
+    + await readFile(new URL("../src/services/appointmentTransitionService.js", import.meta.url), "utf8");
+  for (const code of ["DUPLICATE_REQUEST", "DUPLICATE_SCHEDULE_REQUEST", "STUDENT_SCHEDULE_CONFLICT", "OUTSIDE_STUDENT_AVAILABILITY"]) {
+    assert.ok(form.includes(`${code}:`), code); assert.ok(routes.includes(`"${code}"`), code);
+  }
+});
+
 test("Student mutation errors are normalized and raw technical errors are not rendered", async () => {
   const paths = [
     "components/student/ConsultationRequestForm.jsx",

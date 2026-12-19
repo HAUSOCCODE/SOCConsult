@@ -31,6 +31,7 @@ function matches(row, filter) {
     if (expected && typeof expected === "object" && !(expected instanceof Date) && !expected._bsontype) return Object.entries(expected).every(([op, x]) => {
       if (op === "$in") return x.includes(actual);
       if (op === "$nin") return !x.includes(actual);
+      if (op === "$ne") return actual !== x;
       if (op === "$type") return actual instanceof Date;
       if (op === "$gt") return actual > x;
       if (op === "$gte") return actual >= x;
@@ -72,6 +73,7 @@ test("Faculty and Dean exact boundaries, enrollment/response eligibility, safe b
     try {
       h.add("Pending",null,null);h.add("Pending",new Date(+now-1000),now);
       for(let i=0;i<5;i++)h.add("Pending",null,null);
+      h.add("Pending",new Date(+now+1000),new Date(+now+2000),{initiatedByRole:"faculty"}); // waits for the Student
       h.add("Reschedule Proposed",new Date(+now+1000),new Date(+now+2000));
       h.add("Confirmed",now,new Date(+now+1000)); // in progress, not upcoming
       const next=h.add("Confirmed",new Date(+now+1),new Date(+now+2000));

@@ -201,7 +201,7 @@ test("source contracts keep secrets out of audit writers and preserve dedicated 
   const migration = await readFile(new URL("../src/services/deanAccountMigrationService.js", import.meta.url), "utf8");
   assert.doesNotMatch(migration, /auditLogs\.(update|delete|replace)/);
   const navigation = await readFile(new URL("../../client/src/layouts/DeanLayout.jsx", import.meta.url), "utf8");
-  assert.doesNotMatch(navigation, /audit-logs|Audit Logs/);
+  assert.match(navigation, /label: "Audit Logs", path: "\/dean\/audit-logs"/);
   const accounts = await readFile(new URL("../../client/src/pages/Dean/UserManagement.jsx", import.meta.url), "utf8");
   assert.match(accounts, /<h2[^>]*>User Accounts<\/h2>/);
   assert.doesNotMatch(accounts, /Audit logs|\/dean\/audit-logs/);

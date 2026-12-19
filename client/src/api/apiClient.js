@@ -1,16 +1,8 @@
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 const expireSession = (token) => {
   if (!token || sessionStorage.getItem("consultio_token") !== token) return;
-  const storedUser = sessionStorage.getItem("consultio_user");
-  try {
-    if (JSON.parse(storedUser || "null")?.role === "student")
-      sessionStorage.setItem(
-        "socconsult_student_session_message",
-        "Your session has expired. Please sign in again.",
-      );
-  } catch {
-    // Invalid cached identity is removed with the expired session.
-  }
+  // The login page explains this once, whichever role was signed in.
+  sessionStorage.setItem("socconsult_session_ended", "session");
   sessionStorage.removeItem("consultio_token");
   sessionStorage.removeItem("consultio_user");
   window.dispatchEvent(new Event("auth:session-expired"));

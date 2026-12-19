@@ -271,6 +271,7 @@ router.post(
     if (!slot || slot.endAt <= slot.startAt)
       return res.status(409).json({
         message: "This schedule is no longer available.",
+        code: "SLOT_UNAVAILABLE",
       });
     const suppliedStart = req.body.startAt, suppliedEnd = req.body.endAt;
     if ((suppliedStart && !suppliedEnd) || (!suppliedStart && suppliedEnd))
@@ -282,7 +283,7 @@ router.post(
     const windowMinutes = Math.floor((requestedEnd - requestedStart) / 60000);
     if (requestedStart < slot.startAt || requestedEnd > slot.endAt || requestedStart <= new Date() ||
       requestedEnd <= requestedStart || windowMinutes < MINIMUM_CONSULTATION_MINUTES)
-      return res.status(409).json({ message: "This matching schedule is no longer available." });
+      return res.status(409).json({ message: "This matching schedule is no longer available.", code: "SLOT_UNAVAILABLE" });
     const facultyIsAvailable = await User.exists({
       _id: slot.faculty,
       ...eligibleProviderFilter(),
@@ -300,6 +301,7 @@ router.post(
       return res.status(409).json({
         message:
           "You already have an active consultation request for this faculty schedule.",
+        code: "DUPLICATE_REQUEST",
       });
     const [studentConflict, facultyConflict] = await Promise.all([
       Appointment.exists({
@@ -319,6 +321,7 @@ router.post(
       return res.status(409).json({
         message:
           "This schedule conflicts with an active consultation and is no longer available.",
+        code: studentConflict ? "STUDENT_SCHEDULE_CONFLICT" : "SLOT_UNAVAILABLE",
       });
     const subject =
       typeof req.body.subject === "string" ? req.body.subject.trim() : "";

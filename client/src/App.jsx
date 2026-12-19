@@ -111,7 +111,7 @@ export default function App() {
             <Route path="audit-logs" element={<AuditLogs />} />
             <Route
               path="logs"
-              element={<Navigate to="/dean/dashboard" replace />}
+              element={<Navigate to="/dean/audit-logs" replace />}
             />
             <Route
               path="settings"

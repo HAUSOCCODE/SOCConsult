@@ -8,6 +8,17 @@ import { validateAvailableTimeSlots } from "../../utils/availableTimeSlots";
 
 const initial = { studentId: "", subject: "", reason: "", startAt: "", endAt: "", availableTimeSlots: [{ startTime: "", endTime: "" }], mode: "Face-to-Face", location: "", meetingPlatform: "", meetingLink: "" };
 const timestamp = value => value ? `${value}:00+08:00` : "";
+const conflictMessages = {
+  DUPLICATE_SCHEDULE_REQUEST: "You already have an open request with this Student. Open Consultations / Requests to see it.",
+  SCHEDULE_CONFLICT: "This time clashes with another consultation on your schedule or the Student's. Choose a different time.",
+};
+const scheduleError = ({ startAt, endAt }) => {
+  const start = new Date(timestamp(startAt)), end = new Date(timestamp(endAt));
+  if (!Number.isFinite(+start) || !Number.isFinite(+end)) return "Choose a valid proposed start and end.";
+  if (start <= new Date()) return "The proposed start must be in the future.";
+  if (end <= start) return "The proposed end must be after the start.";
+  return "";
+};
 export default function FacultyConsultationRequestModal({ open, onClose, onSuccess, opener, initialStudent }) {
   const toast = useToast();
   const [form, setForm] = useState(initial), [query, setQuery] = useState(""), [students, setStudents] = useState([]);
@@ -17,7 +28,9 @@ export default function FacultyConsultationRequestModal({ open, onClose, onSucce
   const formId = useId();
   useEffect(() => {
     if (open && initialStudent?.id) {
-      setForm(current => ({ ...current, studentId: initialStudent.id }));
+      // A draft stays with the Student it was written for.
+      setForm(current => current.studentId === initialStudent.id ? current : { ...initial, studentId: initialStudent.id });
+      setError(""); setSlotErrors([]);
       setStudents([initialStudent]); setQuery(initialStudent.name || "");
     }
   }, [open, initialStudent]);
@@ -31,6 +44,8 @@ export default function FacultyConsultationRequestModal({ open, onClose, onSucce
   };
   const submit = async event => {
     event.preventDefault(); if (inFlight.current) return;
+    const invalidSchedule = scheduleError(form);
+    if (invalidSchedule) { setSlotErrors([]); setError(invalidSchedule); return; }
     const validation = validateAvailableTimeSlots(form.availableTimeSlots, { date: form.startAt.slice(0, 10) });
     if (!validation.valid) { setSlotErrors(validation.errors); setError(validation.message || "Review the highlighted available time slots."); return; }
     inFlight.current = true; setBusy(true); setError(""); setSlotErrors([]);
@@ -39,7 +54,8 @@ export default function FacultyConsultationRequestModal({ open, onClose, onSucce
         startAt: timestamp(form.startAt), endAt: timestamp(form.endAt) }) });
       toast.success("Consultation request sent to the Student.");
       setForm(initial); setStudents([]); setQuery(""); await onSuccess?.(); onClose();
-    } catch (requestError) { setError(safeUiError(requestError, "Unable to send the consultation request. Review the schedule and try again.")); }
+    } catch (requestError) { setError(conflictMessages[requestError.code] || safeUiError(requestError, "Unable to send the consultation request. Review the schedule and try again.",
+      { conflict: "The schedule changed while this was being sent. Review the times and try again." })); }
     finally { inFlight.current = false; setBusy(false); }
   };
   if (!open) return null;

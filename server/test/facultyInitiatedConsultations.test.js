@@ -52,6 +52,12 @@ test("Student HTTP acceptance of a Faculty request confirms once without unrelat
     });
     assert.equal(accepted.status, 200);
     assert.equal(h.state.appointments[0].status, "Confirmed");
+    const clash = await h.request("/appointments/faculty-request", "otherFaculty", "POST", {
+      studentId: h.users.student.id, subject: "Second review", reason: "Discuss progress",
+      startAt: "2099-05-10T10:15:00+08:00", endAt: "2099-05-10T10:45:00+08:00",
+      availableTimeSlots: [{ startTime: "10:00", endTime: "11:00" }], mode: "Face-to-Face", location: "SOC Room 202",
+    });
+    assert.equal(clash.status, 409); assert.equal((await clash.json()).code, "SCHEDULE_CONFLICT");
     assert.equal((await h.request(`/appointments/${created._id}/respond`, "student", "PUT", {
       decision: "accept", expectedVersion: created.__v,
     })).status, 409);

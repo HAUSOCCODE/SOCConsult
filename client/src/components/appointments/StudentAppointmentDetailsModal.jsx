@@ -244,7 +244,8 @@ export default function StudentAppointmentDetailsModal({
             </p>
           )}
           {attendance?.ownResponse && <AttendanceResponseSummary attendance={attendance} />}
-          <OutcomeReportSummary appointmentId={appointmentId} attendance={attendance} viewerRole={readOnly ? undefined : "student"} onChanged={onAttendanceUpdated} />
+          <OutcomeReportSummary appointmentId={appointmentId} attendance={attendance} viewerRole={readOnly ? undefined : "student"}
+            disputeTo={readOnly ? `/student/consultations?appointment=${appointmentId}` : undefined} onChanged={onAttendanceUpdated} />
           {!attendance?.ownResponse && ["Attendance Review", "Completed", "Expired"].includes(appointment.status) && attendance && (
             <AttendanceResponseSummary attendance={attendance} />
           )}

@@ -45,7 +45,7 @@ export default function AppointmentRequestDetailsModal({
       >
         <div aria-hidden="true" className="pixel-divider" />
         <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-line bg-white px-5 py-4 sm:px-6">
-          <div>
+          <div className="min-w-0">
             <h2
               id="request-details-title"
               className="break-words font-display text-xl font-semibold tracking-[-0.03em] text-ink"
@@ -58,16 +58,6 @@ export default function AppointmentRequestDetailsModal({
             <p className="mt-1 text-xs font-semibold uppercase tracking-[0.12em] text-gold-700">Requested by {appointment.initiatedByRole === "faculty" ? "Faculty" : "Student"}</p>
             <div className="mt-2"><StatusBadge appointment status={appointment.status} allowWrap /></div>
           </div>
-
-          <RequestedAvailability appointment={appointment} />
-          <DetailSection title={confirmed ? "Confirmed Schedule" : appointment.startAt ? "Proposed Appointment Schedule" : "Confirmed Schedule"}>
-            {appointment.startAt && appointment.endAt ? <>
-              <Detail label="Date and Start" value={dateTime(appointment.startAt)} />
-              <Detail label="End Time (Asia/Manila)" value={time(appointment.endAt)} />
-              <Detail label="Duration" value={`${Math.round((new Date(appointment.endAt) - new Date(appointment.startAt)) / 60000)} minutes`} />
-              <Detail label="Mode" value={appointment.consultationMode} />
-            </> : <p className="text-sm text-stone-600 sm:col-span-2">Not scheduled yet</p>}
-          </DetailSection>
           <button
             type="button"
             aria-label="Close appointment request details"
@@ -81,6 +71,15 @@ export default function AppointmentRequestDetailsModal({
 
         <div className="space-y-6 px-5 py-5 sm:px-6">
           {appointment.status === "Expired" && <p className="rounded-md border border-line bg-cream/60 p-4 text-sm text-stone-700">{REQUEST_TIMEOUT_EXPLANATION}</p>}
+          <RequestedAvailability appointment={appointment} />
+          <DetailSection title={confirmed ? "Confirmed Schedule" : appointment.startAt ? "Proposed Appointment Schedule" : "Confirmed Schedule"}>
+            {appointment.startAt && appointment.endAt ? <>
+              <Detail label="Date and Start" value={dateTime(appointment.startAt)} />
+              <Detail label="End Time (Asia/Manila)" value={time(appointment.endAt)} />
+              <Detail label="Duration" value={`${Math.round((new Date(appointment.endAt) - new Date(appointment.startAt)) / 60000)} minutes`} />
+              <Detail label="Mode" value={appointment.consultationMode} />
+            </> : <p className="text-sm text-stone-600 sm:col-span-2">Not scheduled yet</p>}
+          </DetailSection>
           <div className="grid min-w-0 gap-6 md:grid-cols-2">
             <DetailSection title="Student Information">
               <Detail
