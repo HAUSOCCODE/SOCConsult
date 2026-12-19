@@ -77,6 +77,35 @@ test("Student can decline or propose a schedule and the assigned Faculty alone r
   } finally { h.restore(); }
 });
 
+for (const role of ["faculty", "dean"]) for (const decision of ["accept", "reject"])
+  test(`${role} can ${decision} a Student proposal using only what the details response returns`, async () => {
+    const h = await appointmentHttp();
+    try {
+      const sent = await h.request("/appointments/faculty-request", role, "POST", {
+        studentId: h.users.student.id, subject: "Progress review", reason: "Discuss progress",
+        startAt: "2099-05-10T10:00:00+08:00", endAt: "2099-05-10T10:30:00+08:00", mode: "Face-to-Face", location: "SOC Room 201",
+      });
+      assert.equal(sent.status, 201);
+      const created = (await sent.json()).appointment;
+      assert.equal((await h.request(`/appointments/${created._id}/respond`, "student", "PUT", {
+        decision: "propose", reason: "Class conflict", startAt: "2099-05-11T10:00:00+08:00", endAt: "2099-05-11T10:30:00+08:00",
+        mode: "Online", meetingPlatform: "Teams", expectedVersion: created.__v,
+      })).status, 200);
+
+      // The page can only send back what this response contains, so the decision is built from it alone.
+      const details = await h.request(`/appointments/consultations/${created._id}`, role);
+      assert.equal(details.status, 200);
+      const { appointment } = await details.json();
+      assert.equal(appointment.actions[`${decision}_proposal`], true);
+      assert.ok(Number.isFinite(Date.parse(appointment.proposedAt)), "the details response must include proposedAt");
+      const response = await h.request(`/appointments/${created._id}/proposal-response`, role, "PUT", {
+        decision, proposedAt: appointment.proposedAt, expectedVersion: appointment.__v,
+      });
+      assert.equal(response.status, 200);
+      assert.equal(h.state.appointments[0].status, decision === "accept" ? "Confirmed" : "Pending");
+    } finally { await h.close(); }
+  });
+
 test("legacy requests remain Student-initiated and notification direction stays compatible", () => {
   const legacy = new Appointment({ student: newId(), faculty: newId(), ...schedule, bookingMethod: "schedule_request" });
   assert.equal(legacy.initiatedByRole, "student");

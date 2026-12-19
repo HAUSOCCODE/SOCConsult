@@ -89,6 +89,29 @@ test("cancellation validates reasons, guards synchronous duplicates and refreshe
   }
 });
 
+for (const decision of ["accept", "reject"]) test(`${decision} Student proposal sends the proposal reference and never fails silently`, async () => {
+  const label = decision === "accept" ? "Accept" : "Reject";
+  const h = await harness(); h.render();
+  const appointment = { _id: "a", status: "Reschedule Proposed", __v: 4, proposedAt: "2099-01-01T00:00:00.000Z", actions: { accept_proposal: true, reject_proposal: true } };
+  h.state[4] = { appointment }; h.state[5] = "a";
+  const choose = () => {
+    button(h.render(), `${label} Student Proposal`).props.onClick();
+    return elements(h.render()).find(el => el.props?.title === `${label} Student proposal`);
+  };
+  const work = choose().props.onConfirm();
+  assert.equal(h.pending.length, 1); assert.equal(h.pending[0].path, "/appointments/a/proposal-response");
+  assert.deepEqual(JSON.parse(h.pending[0].options.body), { decision, proposedAt: appointment.proposedAt, expectedVersion: 4 });
+  h.pending[0].resolve({}); await settle();
+  h.pending[1].resolve({ appointment: { ...appointment, proposedAt: undefined } }); await work;
+
+  await choose().props.onConfirm();
+  assert.equal(h.pending.length, 2, "nothing is sent without the proposal reference");
+  const tree = h.render();
+  assert.equal(elements(tree).find(el => /Student proposal$/.test(el.props?.title || "")).props.open, false);
+  const alert = elements(tree).find(el => el.props?.role === "alert");
+  assert.match(String(alert?.props.children), /Your response was not sent/);
+});
+
 for (const role of ["faculty", "dean"]) test(role + " calendar reuses fresh details and actions, refreshing calendar and details after success", async () => {
   const h = await harness(role); let changed = 0, closed = 0;
   const selection = { id: "calendar-appointment", opener: { focus() {} } };

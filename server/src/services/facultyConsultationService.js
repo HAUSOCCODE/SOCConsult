@@ -89,7 +89,7 @@ export function detailRecord(row, actor, now, hasAttendanceResponse = false) {
     location: row.consultationMode === "Face-to-Face" ? row.location : null, meetingPlatform: row.meetingPlatform,
     meetingLink: owned && lifecycle && validSchedule(row) && row.consultationMode === "Online" && validMeetingLink(row.meetingLink) ? row.meetingLink : undefined,
     confirmedSchedule: validSchedule(row) && (lifecycle || history.some(event => event.newStatus === "Confirmed")),
-    proposedStartAt: safeDate(row.proposedStartAt), proposedEndAt: safeDate(row.proposedEndAt), proposedConsultationMode: row.proposedConsultationMode,
+    proposedAt: safeDate(row.proposedAt), proposedStartAt: safeDate(row.proposedStartAt), proposedEndAt: safeDate(row.proposedEndAt), proposedConsultationMode: row.proposedConsultationMode,
     proposedLocation: row.proposedConsultationMode === "Face-to-Face" ? row.proposedLocation : null, proposedMeetingPlatform: row.proposedMeetingPlatform,
     statusHistory: history.map(event => ({ previousStatus: event.previousStatus, newStatus: event.newStatus, changedAt: event.changedAt, changedByRole: event.changedByRole,
       reason: ["confirm", "reject", "propose", "accept_proposal", "reject_proposal", "cancel", "request"].includes(event.source) ? event.reason : undefined })),

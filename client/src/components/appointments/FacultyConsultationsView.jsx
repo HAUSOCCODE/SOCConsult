@@ -76,7 +76,12 @@ export default function FacultyConsultationsView({ detailOnly = false, selection
     finally { busyRef.current = false; setBusy(false); }
   };
   const respondToStudentProposal = async () => {
-    if (busyRef.current || !proposalDecision || !a?.proposedAt) return;
+    if (busyRef.current || !proposalDecision) return;
+    if (!a?.proposedAt) {
+      setProposalDecision("");
+      setActionError("Your response was not sent because this proposal is missing some details. Close this consultation, open it again, and retry. If this keeps happening, contact the Dean's office.");
+      return;
+    }
     busyRef.current = true; setBusy(true); setActionError("");
     try {
       await api(`/appointments/${selected}/proposal-response`, { method: "PUT", body: JSON.stringify({ decision: proposalDecision, proposedAt: a.proposedAt, expectedVersion: a.__v }) });

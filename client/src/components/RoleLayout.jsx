@@ -128,8 +128,8 @@ export default function RoleLayout({ role, navigation, workspaceLabel, notificat
       window.removeEventListener("focus", load);
     };
   }, []);
-  const signOut = async () => {
-    await logout();
+  const signOut = () => {
+    void logout();
     navigate("/", { replace: true });
   };
   return (

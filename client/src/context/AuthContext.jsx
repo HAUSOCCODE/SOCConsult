@@ -49,6 +49,29 @@ export function AuthProvider({ children }) {
     window.addEventListener("auth:session-expired", expire);
     return () => window.removeEventListener("auth:session-expired", expire);
   }, []);
+  useEffect(() => {
+    // Browsers can keep a page in memory and bring it back, data included, when Back or
+    // Forward is pressed. Hide it as it is stored, and show it again only if the same
+    // session is still signed in; otherwise reload so nothing of the old page remains.
+    const page = document.documentElement;
+    let storedToken = null;
+    const store = (event) => {
+      if (!event.persisted) return;
+      storedToken = sessionStorage.getItem("consultio_token");
+      page.style.visibility = "hidden";
+    };
+    const restore = (event) => {
+      if (!event.persisted) return;
+      if (sessionStorage.getItem("consultio_token") === storedToken) page.style.visibility = "";
+      else window.location.reload();
+    };
+    window.addEventListener("pagehide", store);
+    window.addEventListener("pageshow", restore);
+    return () => {
+      window.removeEventListener("pagehide", store);
+      window.removeEventListener("pageshow", restore);
+    };
+  }, []);
   const login = async (role, credentials) => {
     const data = await api(`/auth/login/${role}`, {
       method: "POST",
@@ -74,12 +97,15 @@ export function AuthProvider({ children }) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 5000);
     try {
-      await api("/auth/logout", { method: "POST", signal: controller.signal });
+      // The request takes its token as it starts, so this device is signed out right away
+      // instead of staying signed in until the server answers.
+      const request = api("/auth/logout", { method: "POST", signal: controller.signal });
+      clearSession();
+      await request;
     } catch {
-      // Local sign-out must complete even when the audit endpoint is unavailable.
+      // Local sign-out is already complete even when the audit endpoint is unavailable.
     } finally {
       clearTimeout(timeout);
-      clearSession();
     }
   };
   const updateUser = (nextUser) => {
