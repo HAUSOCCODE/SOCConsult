@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { api } from "../../api/apiClient";
 import ProfilePictureEditor from "../../components/profile/ProfilePictureEditor";
 import { SecuritySettings } from "../../components/profile/ProfileForm";
@@ -141,11 +142,14 @@ function FacultyProfileSettings() {
 
 export default function FacultyAccountSettings() {
   const { updateUser, recommendPasswordChange } = useAuth();
-  const [activeTab, setActiveTab] = useState("profile");
+  const { state, key } = useLocation();
+  const [activeTab, setActiveTab] = useState(state?.tab === "password" ? "password" : "profile");
   // The other tab replaces the form, so typed text would be lost.
   const openTab = (id, then) => {
     if (id !== activeTab) leaveForm(() => { setActiveTab(id); then?.(); });
   };
+  // The password reminder above the page opens this tab, also when the page is already open.
+  useEffect(() => { if (state?.tab === "password") openTab("password"); }, [key]);
   const selectTabFromKeyboard = (event, index) => {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
     event.preventDefault();

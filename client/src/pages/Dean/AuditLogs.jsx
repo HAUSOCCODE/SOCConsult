@@ -289,7 +289,7 @@ export default function AuditLogs() {
             >
               {label}
               <span
-                className={`ml-2 rounded-full px-2 py-0.5 text-xs ${role === value ? "bg-white/15 text-gold-300" : "bg-white text-stone-600"}`}
+                className={`ml-2 inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs ${role === value ? "bg-white/15 text-gold-300" : "bg-white text-stone-600"}`}
               >
                 {usersState.counts?.[value] ?? "—"}
               </span>
@@ -670,7 +670,7 @@ function InlineError({ message, retry, id }) {
       <button
         type="button"
         onClick={retry}
-        className="mt-1 inline-flex min-h-11 items-center font-semibold underline"
+        className="mt-1 inline-flex min-h-11 min-w-11 items-center justify-center font-semibold underline"
       >
         Retry
       </button>

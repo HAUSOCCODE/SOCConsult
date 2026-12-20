@@ -293,7 +293,7 @@ export default function RoleLayout({ role, navigation, workspaceLabel, notificat
             <Menu aria-hidden="true" />
           </button>
           <div className="min-w-0 flex-1">
-            <p className={`truncate font-display text-base font-bold tracking-[-0.04em] text-ink ${compactStudentHeader ? "md:hidden" : "sm:hidden"}`}>
+            <p className={`truncate font-display text-base font-bold tracking-[-0.04em] text-ink ${compactStudentHeader ? "md:hidden" : "max-[359px]:hidden sm:hidden"}`}>
               SOC<span className="text-gold-600">Consult</span>
             </p>
             <p className="eyebrow max-[359px]:tracking-[0.1em]">

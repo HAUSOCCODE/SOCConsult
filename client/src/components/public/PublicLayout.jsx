@@ -4,9 +4,9 @@ import { ArrowUpRight, Menu, X } from "lucide-react";
 import Brand from "../Brand";
 import useStartLink from "../../hooks/useStartLink";
 
-// Keeps small links at least 44px tall on phones (below md) and on any touch
+// Keeps small links at least 44px tall and wide on phones (below md) and on any touch
 // screen (coarse pointer), without changing the desktop mouse layout.
-const touchTarget = "max-md:min-h-11 [@media(pointer:coarse)]:min-h-11";
+const touchTarget = "max-md:min-h-11 max-md:min-w-11 [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11";
 
 const navLinks = [
   ["Home", "/#home"],

@@ -184,7 +184,7 @@ export default function StudentConsultationsView() {
             return (
               <article key={appointment._id} className="surface-card p-4 sm:p-5">
                 <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 max-[359px]:basis-full">
                     <p className="text-xs font-semibold uppercase tracking-[0.12em] text-gold-700">{appointment.initiatedByRole === "faculty" ? "Requested by Faculty" : "Requested by You"}</p>
                     <h2 className="mt-1 break-words font-display text-lg font-semibold leading-snug tracking-[-0.02em] text-ink">{appointment.subject || "Subject not provided"}</h2>
                     <p className="mt-1 flex min-w-0 items-center gap-1.5 text-sm text-stone-600"><UserRound size={15} className="shrink-0 text-maroon-800" /><span className="break-words">{providerName}</span></p>

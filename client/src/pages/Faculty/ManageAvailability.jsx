@@ -726,7 +726,7 @@ function ScheduleCard({
           </span>
         </button>
 
-        <dl className={`${expanded ? "grid" : "hidden"} mt-3 min-w-0 grid-cols-1 gap-2 md:grid md:grid-cols-[1.05fr_.8fr_1.15fr]`}>
+        <dl className={`${expanded ? "grid" : "hidden"} mt-3 min-w-0 grid-cols-1 gap-2 md:grid md:grid-cols-2 md:[&>:last-child]:col-span-2 min-[1200px]:grid-cols-[1.05fr_.8fr_1.15fr] min-[1200px]:[&>:last-child]:col-span-1`}>
           <ScheduleDetail icon={Clock3} label="Time">
             {multiDay && <>{formatManilaDisplay(new Date(item.startAt), shortDate, "date")}, </>}
             {formatManilaDisplay(new Date(item.startAt), timeOptions, "time")} –{" "}

@@ -357,7 +357,7 @@ export default function UserManagement() {
           />
         ) : (
           <>
-            <div className="space-y-3 lg:hidden">
+            <div className="space-y-3 min-[1200px]:hidden">
               {users.map((user) => (
                 <article
                   key={user._id}
@@ -376,7 +376,7 @@ export default function UserManagement() {
                 </article>
               ))}
             </div>
-            <ResponsiveTable label="User accounts" className="hidden overflow-x-auto rounded-[10px] border border-line bg-white lg:block"><table className="w-full bg-white text-left text-sm">
+            <ResponsiveTable label="User accounts" className="hidden overflow-x-auto rounded-[10px] border border-line bg-white min-[1200px]:block"><table className="w-full bg-white text-left text-sm">
                 <thead className="border-b border-line bg-cream text-xs font-semibold uppercase tracking-[0.1em] text-stone-600">
                   <tr>
                     {[

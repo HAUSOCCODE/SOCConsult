@@ -46,7 +46,7 @@ export default function AttendanceReviewDetails({ recordId, onClose, onChanged }
       </header>
       <div className="min-h-0 overflow-y-auto px-4 py-5 sm:px-6">
         {success && <p role="status" className="mb-5 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{success}</p>}
-        {error && <p role="alert" className="mb-5 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error} <button type="button" className="inline-flex min-h-11 items-center font-semibold underline" onClick={() => setRetry(n => n + 1)}>Retry</button></p>}
+        {error && <p role="alert" className="mb-5 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error} <button type="button" className="inline-flex min-h-11 min-w-11 items-center font-semibold underline" onClick={() => setRetry(n => n + 1)}>Retry</button></p>}
         {!data && !error ? <p role="status" className="text-sm text-stone-600">Loading review details…</p> : data && <div className="space-y-6">
           <section className="space-y-3"><Heading>Consultation summary</Heading><Fields fields={[
             ["Student", data.studentName], ["Faculty", data.facultyName], ["Subject/course", data.subject],

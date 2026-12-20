@@ -441,7 +441,7 @@ function Section({ title, children }) {
   return (
     <section className="min-w-0 rounded-[10px] border border-line p-4 sm:p-5">
       <h3 className="mb-4 break-words font-display text-base font-semibold tracking-[-0.02em] text-ink">{title}</h3>
-      <div className="grid min-w-0 gap-4 sm:grid-cols-2">{children}</div>
+      <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">{children}</div>
     </section>
   );
 }

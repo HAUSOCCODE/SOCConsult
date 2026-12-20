@@ -46,8 +46,10 @@
 .socconsult-fullcalendar .is-list-card .soc-calendar-event-meta { justify-content:flex-start; gap:0 .75rem; }
 .socconsult-fullcalendar .soc-calendar-more { color:#681827; font-size:.75rem; font-weight:600; }
 @media (max-width:767px) { .socconsult-fullcalendar .soc-calendar-toolbar { align-items:stretch; flex-direction:column; } .socconsult-fullcalendar .soc-calendar-toolbar-section { justify-content:center; min-width:0; } .socconsult-fullcalendar .soc-calendar-toolbar-title { font-size:1rem; text-align:center; } .socconsult-fullcalendar .soc-calendar-button { min-height:2.75rem; min-width:2.75rem; padding-inline:.65rem; } }
+/* Beside the sidebar a day is about 90px wide: words like "Christmas" and "Consultation" need all of it. */
+@media (max-width:1199px) { .socconsult-fullcalendar .is-seven-day { padding-inline:.2rem; } .socconsult-fullcalendar .is-seven-day svg { display:none; } }
 /* A narrow week column has no room for the time, which its row already shows. */
-@media (max-width:1023px) { .socconsult-fullcalendar .is-seven-day svg,.socconsult-fullcalendar .is-time-card.is-seven-day .soc-calendar-event-meta span:first-child { display:none; } }
+@media (max-width:1023px) { .socconsult-fullcalendar .is-time-card.is-seven-day .soc-calendar-event-meta span:first-child { display:none; } }
 /* Seven columns on a phone leave about 40px each: show the name only. The pop-up and List view have the rest. */
 @media (max-width:639px) { .socconsult-fullcalendar .is-seven-day { padding:.15rem .2rem; } .socconsult-fullcalendar .is-seven-day .soc-calendar-event-meta,.socconsult-fullcalendar .is-seven-day .soc-calendar-event-participant { display:none; } .socconsult-fullcalendar .is-seven-day .soc-calendar-event-title,.socconsult-fullcalendar .soc-calendar-holiday-label.is-seven-day span { display:-webkit-box; overflow:hidden; overflow-wrap:anywhere; -webkit-box-orient:vertical; -webkit-line-clamp:2; } .socconsult-fullcalendar .soc-calendar-event:has(.is-seven-day) { border-left-width:3px; } }
 @media (max-width:374px) { .socconsult-fullcalendar .soc-calendar-button { font-size:.75rem; padding-inline:.45rem; } }
