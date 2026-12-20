@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/apiClient";
 import ConfirmDialog from "../ConfirmDialog";
+import useUnsavedChanges from "../../hooks/useUnsavedChanges";
 
 const OUTCOMES = [
   { value: "Completed", description: "The consultation took place as scheduled." },
@@ -27,6 +28,7 @@ export default function FacultyAttendanceForm({ appointmentId, onSubmitted, allo
   const [error, setError] = useState("");
   const [proof, setProof] = useState(null), [preview, setPreview] = useState("");
   const pending = useRef(false);
+  const sent = useUnsavedChanges(Boolean(outcome || reason.trim() || proof));
 
   useEffect(() => {
     if (!proof) { setPreview(""); return undefined; }
@@ -59,6 +61,7 @@ export default function FacultyAttendanceForm({ appointmentId, onSubmitted, allo
       if (reason.trim()) body.append("reason", reason.trim());
       if (proof) body.append("proof", proof);
       await api(`/appointments/${appointmentId}/attendance-responses`, { method: "POST", body });
+      sent();
       setConfirming(false);
       await onSubmitted?.({ success: true });
     } catch (requestError) {

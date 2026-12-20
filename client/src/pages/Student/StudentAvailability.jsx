@@ -4,6 +4,7 @@ import StudentAvailabilityForm from "../../components/student/StudentAvailabilit
 import StudentAvailabilityList from "../../components/student/StudentAvailabilityList";
 import { ErrorState, Loading } from "../../components/UI";
 import { useToast } from "../../context/ToastContext";
+import { leaveForm } from "../../hooks/useUnsavedChanges";
 import { isRecoverableStudentError, safeStudentError, studentAvailabilityError } from "../../utils/studentUiErrors";
 
 export default function StudentAvailability() {
@@ -32,7 +33,11 @@ export default function StudentAvailability() {
   }, [load]);
 
   const edit = (item) => {
-    setEditing(item);
+    // Another slot replaces what is typed in the form.
+    if (editing?._id === item._id) showForm();
+    else leaveForm(() => { setEditing(item); showForm(); });
+  };
+  const showForm = () => {
     // The form sits above the list on phones and tablets, so bring it into view.
     window.requestAnimationFrame(() => {
       formArea.current?.querySelector("input")?.focus({ preventScroll: true });

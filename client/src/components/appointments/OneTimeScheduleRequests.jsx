@@ -1,4 +1,5 @@
 import useDialogFocus from "../../hooks/useDialogFocus";
+import useUnsavedChanges, { leaveForm } from "../../hooks/useUnsavedChanges";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { api } from "../../api/apiClient";
@@ -48,6 +49,13 @@ const initial = {
   meetingLink: "",
 };
 const firstAvailableTime = request => request?.availableTimeSlots?.[0]?.startTime || request?.requestedConsultationTime || "";
+const formFor = request => ({
+  ...initial,
+  date: request?.requestedConsultationDate || "",
+  time: firstAvailableTime(request),
+  mode: request?.consultationMode || "Face-to-Face",
+  durationMinutes: String(request?.estimatedDurationMinutes || 30), reason: "",
+});
 const displayTime = value => value ? new Date(`2000-01-01T${value}:00+08:00`).toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila" }) : "Not provided";
 
 export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDecided, onConflict } = {}) {
@@ -55,11 +63,7 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
   const [requests, setRequests] = useState([]);
   const [selected, setSelected] = useState(reviewRequest || null);
   const [details, setDetails] = useState(null);
-  const requestedDate = reviewRequest?.requestedConsultationDate || "";
-  const [form, setForm] = useState({ ...initial, date: requestedDate,
-    time: firstAvailableTime(reviewRequest),
-    mode: reviewRequest?.consultationMode || "Face-to-Face",
-    durationMinutes: String(reviewRequest?.estimatedDurationMinutes || 30), reason: "" });
+  const [form, setForm] = useState(formFor(reviewRequest));
   const [reviewAction, setReviewAction] = useState("approve");
   const [decisionError, setDecisionError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -68,6 +72,8 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
   const busyRef = useRef(false);
   busyRef.current = busy;
   const closeReview = () => { setSelected(null); setDecisionError(""); onClose?.(); };
+  const unchanged = formFor(selected);
+  useUnsavedChanges(Boolean(selected) && Object.keys(form).some(key => form[key] !== unchanged[key]));
   const load = () =>
     api("/schedule-requests/mine")
       .then((data) => setRequests(data.requests || []))
@@ -78,18 +84,12 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
     const timer = window.setInterval(load, 20000);
     return () => window.clearInterval(timer);
   }, []);
-  useDialogFocus(reviewDialogRef, { open: Boolean(selected), busy, onClose: () => { if (!busyRef.current) closeReview(); }, restoreTarget: reviewButtonRef.current });
+  useDialogFocus(reviewDialogRef, { open: Boolean(selected), busy, onClose: () => { if (!busyRef.current) leaveForm(closeReview); }, restoreTarget: reviewButtonRef.current });
   const choose = (request, opener) => {
     reviewButtonRef.current = opener;
     setSelected(request);
     setDecisionError("");
-    setForm({
-      ...initial,
-      date: request.requestedConsultationDate || "",
-      time: firstAvailableTime(request),
-      mode: request.consultationMode || "Face-to-Face",
-      durationMinutes: String(request.estimatedDurationMinutes || 30), reason: "",
-    });
+    setForm(formFor(request));
     setReviewAction("approve");
   };
   const decide = async (decision) => {
@@ -232,7 +232,7 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
             role="presentation"
             onMouseDown={(event) => {
               if (event.target === event.currentTarget && !busy) {
-                closeReview();
+                leaveForm(closeReview);
               }
             }}
           >
@@ -379,7 +379,7 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
                   type="button"
                   className="btn-secondary w-full min-[460px]:w-auto"
                   disabled={busy}
-                  onClick={closeReview}
+                  onClick={() => leaveForm(closeReview)}
                 >
                   Close
                 </button>

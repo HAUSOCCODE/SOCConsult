@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import ConfirmDialog from "../ConfirmDialog";
+import useUnsavedChanges from "../../hooks/useUnsavedChanges";
 import { safeStudentError } from "../../utils/studentUiErrors";
 import { useToast } from "../../context/ToastContext";
 
@@ -24,6 +25,7 @@ export default function StudentAttendanceResponseForm({ onSubmit, allowProof = f
   const [proof, setProof] = useState(null);
   const [preview, setPreview] = useState("");
   const submissionGuard = useRef(false);
+  const sent = useUnsavedChanges(Boolean(outcomeGroup || reason.trim() || proof));
 
   useEffect(() => {
     if (!proof) { setPreview(""); return undefined; }
@@ -55,6 +57,7 @@ export default function StudentAttendanceResponseForm({ onSubmit, allowProof = f
     setError("");
     try {
       await onSubmit({ outcome, reason: reason.trim(), proof });
+      sent();
       toast.success("Meeting outcome recorded successfully.");
       setConfirming(false);
     } catch (requestError) {

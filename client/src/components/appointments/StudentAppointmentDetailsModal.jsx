@@ -21,6 +21,7 @@ import { safeStudentError } from "../../utils/studentUiErrors";
 import StudentConsultationRecord from "../consultations/StudentConsultationRecord";
 import OutcomeReportSummary from "../attendance/OutcomeReportSummary";
 import useDialogFocus from "../../hooks/useDialogFocus";
+import { leaveForm } from "../../hooks/useUnsavedChanges";
 import RequestedAvailability from "./RequestedAvailability";
 import { hasConfirmedSchedule } from "../../utils/appointmentSchedule";
 
@@ -65,7 +66,9 @@ export default function StudentAppointmentDetailsModal({
   const confirmedSchedule = hasConfirmedSchedule(appointment);
   const shouldLoadAttendance = Boolean(appointmentId) &&
     (ATTENDANCE_STATUSES.has(appointment?.status) || appointment?.status === "Confirmed" && consultationEnded);
-  useDialogFocus(dialogRef, { onClose, restoreTarget: opener });
+  // An outcome report typed in this window is lost when it closes, so it asks first.
+  const close = () => leaveForm(onClose);
+  useDialogFocus(dialogRef, { onClose: close, restoreTarget: opener });
   const loadAttendance = async (signal) => {
     if (!shouldLoadAttendance) return null;
     setAttendanceLoading(true);
@@ -128,7 +131,7 @@ export default function StudentAppointmentDetailsModal({
   return createPortal(
     <div
       className="fixed inset-0 z-[9999] flex h-[100dvh] w-full min-w-0 items-center justify-center bg-ink/55 p-3 sm:p-4"
-      onMouseDown={(event) => event.target === event.currentTarget && onClose()}
+      onMouseDown={(event) => event.target === event.currentTarget && close()}
     >
       <section
         ref={dialogRef}
@@ -157,7 +160,7 @@ export default function StudentAppointmentDetailsModal({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={close}
             autoFocus
             aria-label="Close appointment details"
             className="-mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-md text-stone-500 transition-colors hover:bg-cream hover:text-ink"
@@ -422,7 +425,7 @@ export default function StudentAppointmentDetailsModal({
           )}
           <button
             type="button"
-            onClick={onClose}
+            onClick={close}
             className="btn-secondary w-full sm:w-auto"
           >
             Close

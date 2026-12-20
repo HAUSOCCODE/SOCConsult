@@ -1,6 +1,7 @@
 import { deanUiError } from "../../utils/deanUiErrors";
 import { useEffect, useRef, useState } from "react";
 import ConfirmDialog from "../ConfirmDialog";
+import useUnsavedChanges from "../../hooks/useUnsavedChanges";
 import { api } from "../../api/apiClient";
 
 export const resolutionLabels = {
@@ -15,6 +16,7 @@ export default function AttendanceResolutionForm({ recordId, version, onSaved, o
   const submitting = useRef(false);
   const form = useRef(null);
   const mounted = useRef(true);
+  useUnsavedChanges(Boolean(action || reason.trim()));
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   async function submit() {
     if (submitting.current || stale || !action || !reason.trim()) return;

@@ -25,6 +25,8 @@ export default function UnsavedChangesGuard() {
 
   return (
     <ConfirmDialog
+      // A browser dialog covers everything outside it, so the question has to open inside it.
+      portalTarget={document.querySelector("dialog[open]")}
       open={Boolean(action) || blocked}
       title={title}
       message={message}

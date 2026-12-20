@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/apiClient";
 import { studentAvailabilityError } from "../../utils/studentUiErrors";
 import { manilaInputNow } from "../../utils/formatDateTime";
+import useUnsavedChanges, { leaveForm } from "../../hooks/useUnsavedChanges";
 
 const emptyForm = { startAt: "", endAt: "", isActive: true };
 
@@ -20,6 +21,14 @@ const manilaInputValue = (value) => {
   return `${part("year")}-${part("month")}-${part("day")}T${part("hour")}:${part("minute")}`;
 };
 
+const formFor = (editing) => editing
+  ? {
+      startAt: manilaInputValue(editing.startAt),
+      endAt: manilaInputValue(editing.endAt),
+      isActive: Boolean(editing.isActive),
+    }
+  : emptyForm;
+
 const toManilaTimestamp = (value) => `${value}:00+08:00`;
 
 export default function StudentAvailabilityForm({ editing, onCancel, onSaved }) {
@@ -29,17 +38,11 @@ export default function StudentAvailabilityForm({ editing, onCancel, onSaved }) 
   const pending = useRef(false);
 
   useEffect(() => {
-    setForm(
-      editing
-        ? {
-            startAt: manilaInputValue(editing.startAt),
-            endAt: manilaInputValue(editing.endAt),
-            isActive: Boolean(editing.isActive),
-          }
-        : emptyForm,
-    );
+    setForm(formFor(editing));
     setError("");
   }, [editing]);
+  const unchanged = formFor(editing);
+  useUnsavedChanges(Object.keys(form).some((key) => form[key] !== unchanged[key]));
 
   const submit = async (event) => {
     event.preventDefault();
@@ -100,7 +103,7 @@ export default function StudentAvailabilityForm({ editing, onCancel, onSaved }) 
         </label>
         <div className="flex flex-wrap gap-2">
           <button className="btn-primary" type="submit" disabled={saving}>{saving ? "Saving..." : editing ? "Save Changes" : "Add Availability"}</button>
-          {editing && <button className="btn-secondary" type="button" onClick={onCancel}>Cancel</button>}
+          {editing && <button className="btn-secondary" type="button" onClick={() => leaveForm(onCancel)}>Cancel</button>}
         </div>
       </form>
     </section>

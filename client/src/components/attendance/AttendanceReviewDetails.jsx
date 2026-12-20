@@ -1,4 +1,5 @@
 import useDialogFocus from "../../hooks/useDialogFocus";
+import { leaveForm } from "../../hooks/useUnsavedChanges";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/apiClient";
 import { formatManilaDateTime } from "../../utils/formatDateTime";
@@ -24,7 +25,9 @@ export default function AttendanceReviewDetails({ recordId, onClose, onChanged }
   const dialog = useRef(null), busyRef = useRef(false), opener = useRef(document.activeElement);
   const [data, setData] = useState(null), [error, setError] = useState(""), [retry, setRetry] = useState(0), [busy, setBusy] = useState(false), [success, setSuccess] = useState("");
   useEffect(() => { const panel = dialog.current; panel.showModal(); return () => panel.close(); }, []);
-  useDialogFocus(dialog, { restoreTarget: opener.current, onClose, busy });
+  // A decision typed in this window is lost when it closes, so it asks first.
+  const close = () => { if (!busyRef.current) leaveForm(onClose); };
+  useDialogFocus(dialog, { restoreTarget: opener.current, onClose: close, busy });
   useEffect(() => {
     const controller = new AbortController(); setData(null); setError("");
     api(`/dean/attendance-review/${recordId}`, { signal: controller.signal }).then(result => { if (!controller.signal.aborted) setData(result.review); })
@@ -34,12 +37,12 @@ export default function AttendanceReviewDetails({ recordId, onClose, onChanged }
   const changeBusy = value => { busyRef.current = value; setBusy(value); };
   const decision = data?.actions.find(entry => entry.isFinal);
   const proofAvailable = data && Object.values(data.responses).some(response => response?.proofAvailable);
-  return <dialog tabIndex={-1} ref={dialog} onCancel={event => { event.preventDefault(); if (!busyRef.current) onClose(); }} aria-labelledby="attendance-review-title" className="max-h-[92dvh] w-[96vw] max-w-5xl overflow-hidden rounded-[10px] border border-line bg-white p-0 shadow-[0_30px_70px_-30px_rgba(26,7,9,0.45)] backdrop:bg-ink/55">
+  return <dialog tabIndex={-1} ref={dialog} onCancel={event => { event.preventDefault(); close(); }} aria-labelledby="attendance-review-title" className="max-h-[92dvh] w-[96vw] max-w-5xl overflow-hidden rounded-[10px] border border-line bg-white p-0 shadow-[0_30px_70px_-30px_rgba(26,7,9,0.45)] backdrop:bg-ink/55">
     <div className="flex max-h-[92dvh] flex-col">
       <div aria-hidden="true" className="pixel-divider shrink-0" />
       <header className="flex shrink-0 items-center justify-between gap-3 border-b border-line bg-white px-4 py-3 sm:px-6">
         <div><h2 id="attendance-review-title" className="font-display text-xl font-semibold tracking-[-0.03em] text-ink">Attendance review</h2><p className="text-xs text-stone-500">{data?.state === "Resolved" ? "The participants' evidence and the recorded decision." : "Review participant evidence and record a decision."}</p></div>
-        <button autoFocus type="button" className="btn-secondary shrink-0" disabled={busy} onClick={() => { if (!busyRef.current) onClose(); }}>Close</button>
+        <button autoFocus type="button" className="btn-secondary shrink-0" disabled={busy} onClick={close}>Close</button>
       </header>
       <div className="min-h-0 overflow-y-auto px-4 py-5 sm:px-6">
         {success && <p role="status" className="mb-5 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{success}</p>}

@@ -1,5 +1,6 @@
 import { safeStudentError } from "../../utils/studentUiErrors";
 import useDialogFocus from "../../hooks/useDialogFocus";
+import useUnsavedChanges, { leaveForm } from "../../hooks/useUnsavedChanges";
 import { useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
@@ -75,7 +76,10 @@ export default function FacultyRescheduleModal({
     return `${String(Math.floor(total / 60) % 24).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
   }, [duration, form.startTime]);
 
-  useDialogFocus(dialogRef, { onClose, busy: submitting, initialFocus: firstFieldRef, restoreTarget: opener });
+  const unchanged = useRef(form);
+  useUnsavedChanges(Object.keys(form).some((key) => form[key] !== unchanged.current[key]));
+  const close = () => { if (!submittingRef.current) leaveForm(onClose); };
+  useDialogFocus(dialogRef, { onClose: close, busy: submitting, initialFocus: firstFieldRef, restoreTarget: opener });
 
   const set = (name) => (event) => {
     setForm((currentForm) => ({
@@ -84,7 +88,6 @@ export default function FacultyRescheduleModal({
     }));
     setError(""); setReviewed(false);
   };
-  const close = () => !submittingRef.current && onClose();
   const submit = async (event) => {
     event.preventDefault();
     if (submittingRef.current) return;

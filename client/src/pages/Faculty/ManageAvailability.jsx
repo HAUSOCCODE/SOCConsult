@@ -9,6 +9,7 @@ import {
   StatusBadge,
 } from "../../components/UI";
 import { useToast } from "../../context/ToastContext";
+import useUnsavedChanges, { leaveForm } from "../../hooks/useUnsavedChanges";
 import { Link } from "react-router-dom";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import {
@@ -115,6 +116,9 @@ export default function ManageAvailability({ routeBase = "/faculty", consultatio
   const [semesterTarget, setSemesterTarget] = useState(null);
   const [endingSemester, setEndingSemester] = useState(false);
   const [semesterResult, setSemesterResult] = useState(null);
+  // The form as it was opened, to know if something was typed since.
+  const unchanged = useRef(emptyForm);
+  useUnsavedChanges(Object.keys(form).some((key) => form[key] !== unchanged.current[key]));
 
   const load = async () => {
     const sequence = ++requestSequence.current;
@@ -144,6 +148,7 @@ export default function ManageAvailability({ routeBase = "/faculty", consultatio
   }, [revision]);
 
   const resetForm = () => {
+    unchanged.current = emptyForm;
     setForm(emptyForm);
     setEditingId("");
     setFormError("");
@@ -228,13 +233,16 @@ export default function ManageAvailability({ routeBase = "/faculty", consultatio
 
   const edit = (item) => {
     if (mutationBusy.current || !canChange(item, Date.now())) return;
+    leaveForm(() => fillForm(item));
+  };
+  const fillForm = (item) => {
     const start = localParts(item.startAt);
     const end = localParts(item.endAt);
     setEditingId(item._id);
     setEditingVersion(item.__v ?? 0);
     const platform = item.meetingPlatform || "";
     const knownPlatform = meetingPlatforms.includes(platform);
-    setForm({
+    unchanged.current = {
       isActive: item.isActive,
       date: start.date,
       endDate: end.date,
@@ -249,7 +257,8 @@ export default function ManageAvailability({ routeBase = "/faculty", consultatio
           : "Google Meet",
       customMeetingPlatform: knownPlatform ? "" : platform,
       meetingLink: item.meetingLink || "",
-    });
+    };
+    setForm(unchanged.current);
     setFormError("");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -571,7 +580,7 @@ export default function ManageAvailability({ routeBase = "/faculty", consultatio
               <button
                 type="button"
                 className="btn-secondary"
-                onClick={resetForm}
+                onClick={() => leaveForm(resetForm)}
               >
                 Cancel Edit
               </button>

@@ -4,6 +4,7 @@ import ProfilePictureEditor from "../../components/profile/ProfilePictureEditor"
 import { api } from "../../api/apiClient";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
+import useUnsavedChanges, { leaveForm } from "../../hooks/useUnsavedChanges";
 import { formatPersonName } from "../../utils/formatPersonName";
 
 const tabs = [
@@ -53,6 +54,7 @@ function StudentProfileSettings() {
 
   const normalized = contactNumber.trim();
   const dirty = normalized !== (user.contactNumber || "").trim();
+  useUnsavedChanges(dirty);
   const save = async (event) => {
     event.preventDefault();
     if (pending.current || !dirty) return;
@@ -130,6 +132,10 @@ function StudentProfileSettings() {
 
 export default function StudentAccountSettings() {
   const [activeTab, setActiveTab] = useState("profile");
+  // The other tab replaces the form, so typed text would be lost.
+  const openTab = (id, then) => {
+    if (id !== activeTab) leaveForm(() => { setActiveTab(id); then?.(); });
+  };
   const selectTabFromKeyboard = (event, index) => {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
     event.preventDefault();
@@ -139,10 +145,9 @@ export default function StudentAccountSettings() {
         ? tabs.length - 1
         : (index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
     const next = tabs[nextIndex];
-    setActiveTab(next.id);
-    window.requestAnimationFrame(() =>
+    openTab(next.id, () => window.requestAnimationFrame(() =>
       document.getElementById(`student-account-${next.id}-tab`)?.focus(),
-    );
+    ));
   };
 
   return (
@@ -164,7 +169,7 @@ export default function StudentAccountSettings() {
             aria-selected={activeTab === tab.id}
             aria-controls={`student-account-${tab.id}-panel`}
             tabIndex={activeTab === tab.id ? 0 : -1}
-            onClick={() => setActiveTab(tab.id)}
+            onClick={() => openTab(tab.id)}
             onKeyDown={(event) => selectTabFromKeyboard(event, index)}
             className={`min-h-11 border-b-2 px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon-700 ${activeTab === tab.id ? "border-maroon-800 text-maroon-800" : "border-transparent text-stone-500 hover:text-maroon-800"}`}
           >
