@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/apiClient";
 import ConsultationRecordView from "./ConsultationRecordView";
+import useUnsavedChanges from "../../hooks/useUnsavedChanges";
 
 export const CONSULTATION_NOTES_LIMIT = 3000;
 export const CONSULTATION_RECOMMENDATIONS_LIMIT = 3000;
@@ -21,6 +22,7 @@ export default function ConsultationRecordForm({ appointmentId }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const pending = useRef(false);
+  useUnsavedChanges(Boolean(state.canEdit) && (notes !== (state.record?.notes || "") || recommendations !== (state.record?.recommendations || "")));
 
   const load = async ({ preserveDraft = false } = {}) => {
     setState({ loading: true });

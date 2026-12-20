@@ -10,6 +10,7 @@ export default function StudentDirectoryCard({ student, selected, onRequestConsu
         <div className="min-w-0 flex-1">
           <h3 className="break-words font-display text-base font-semibold leading-5 tracking-[-0.02em] text-ink sm:text-lg">{student.name || "Student"}</h3>
           <p className="mt-1 break-words text-sm font-medium text-stone-600">{details.length ? details.join(" · ") : "Program and year level not provided"}</p>
+          {student.institutionalId && <p className="mt-1 break-words text-sm text-stone-600">Student ID: {student.institutionalId}</p>}
         </div>
       </div>
       <div className="flex min-w-0 flex-col gap-2 border-t border-line pt-3 sm:w-52 sm:shrink-0 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">

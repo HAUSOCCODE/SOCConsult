@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "../../api/apiClient";
+import { getAppointmentStatusLabel } from "../../utils/appointmentStatus";
 import { Loading, ErrorState, StaleNotice, StatusBadge } from "../../components/UI";
 
 const dateLabel = (value) =>
@@ -242,7 +243,7 @@ export default function DeanDashboard() {
                   {data.recentConsultations.map((record) => (
                     <li key={record.reference} className="py-3 text-sm">
                       <p className="font-semibold text-ink">
-                        {record.subject} · {record.status}
+                        {record.subject} · {getAppointmentStatusLabel(record.status)}
                       </p>
                       <p className="mt-1 text-stone-600">
                         {record.studentName || "Student unavailable"} ·{" "}

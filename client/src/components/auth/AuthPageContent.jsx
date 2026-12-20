@@ -95,7 +95,7 @@ export default function AuthPageContent({ role: fixedRole }) {
             Back to role selection
           </Link>
           <h2 className="mt-3 break-words font-display text-2xl font-semibold tracking-[-0.03em] text-ink sm:text-[1.75rem]">
-            {labels[role]} Login
+            {labels[role]} Sign In
           </h2>
           {/* Signed in already; "busy" keeps the form in place while a sign-in is opening its page. */}
           {user && !busy ? (
@@ -109,7 +109,7 @@ export default function AuthPageContent({ role: fixedRole }) {
                 Go to Dashboard
               </Link>
               <button type="button" onClick={() => void logout()} className="btn-secondary mt-3 w-full">
-                Log out and use another account
+                Sign out and use another account
               </button>
             </div>
           ) : (
@@ -185,7 +185,7 @@ export default function AuthPageContent({ role: fixedRole }) {
                 disabled={busy || (role === "faculty" && loading)}
                 className="btn-primary mt-6 w-full disabled:opacity-50"
               >
-                {busy ? "Please wait..." : "Log In"}
+                {busy ? "Please wait..." : "Sign In"}
               </button>
               {role !== "dean" && (
                 <p className="mt-5 text-center text-sm text-stone-600">

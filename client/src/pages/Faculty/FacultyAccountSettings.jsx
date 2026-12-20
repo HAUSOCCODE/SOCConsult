@@ -5,6 +5,7 @@ import { SecuritySettings } from "../../components/profile/ProfileForm";
 import { FACULTY_POSITIONS, OTHER_POSITION } from "../../config/facultyPositions";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
+import useUnsavedChanges, { leaveForm } from "../../hooks/useUnsavedChanges";
 import { deanUiError } from "../../utils/deanUiErrors";
 import { formatPersonName, validatePersonNameFields } from "../../utils/formatPersonName";
 
@@ -43,7 +44,15 @@ function FacultyProfileSettings() {
   const pending = useRef(false);
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  useEffect(() => setForm(valuesFor(user)), [user]);
+  const saved = useRef(valuesFor(user));
+  useEffect(() => {
+    const before = saved.current, next = valuesFor(user);
+    saved.current = next;
+    // A new profile picture refreshes the account too. Keep what was typed and not saved yet.
+    setForm((current) => Object.fromEntries(Object.keys(next).map((key) =>
+      [key, current[key] === before[key] ? next[key] : current[key]])));
+  }, [user]);
+  useUnsavedChanges(Object.entries(valuesFor(user)).some(([key, value]) => form[key] !== value));
 
   const field = (key, label, options = {}) => <label key={key} className="min-w-0 text-sm font-semibold text-ink">
     {label}{options.optional && <span className="font-normal text-stone-500"> (optional)</span>}
@@ -90,7 +99,7 @@ function FacultyProfileSettings() {
   return <div className="space-y-6">
     <section className="panel" aria-labelledby="faculty-institutional-title">
       <h2 id="faculty-institutional-title" className="text-xl font-display font-semibold tracking-[-0.02em] text-ink">Institutional Information</h2>
-      <p className="mt-2 text-sm text-stone-600">These identity fields are managed by the institution and cannot be changed here.</p>
+      <p className="mt-2 text-sm text-stone-600">Your ID, email and role are managed by the institution and cannot be changed here. You can change your name below.</p>
       <ReadOnlyIdentity user={user} />
     </section>
     <section className="panel" aria-labelledby="faculty-profile-title">
@@ -133,13 +142,16 @@ function FacultyProfileSettings() {
 export default function FacultyAccountSettings() {
   const { updateUser, recommendPasswordChange } = useAuth();
   const [activeTab, setActiveTab] = useState("profile");
+  // The other tab replaces the form, so typed text would be lost.
+  const openTab = (id, then) => {
+    if (id !== activeTab) leaveForm(() => { setActiveTab(id); then?.(); });
+  };
   const selectTabFromKeyboard = (event, index) => {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
     event.preventDefault();
     const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1
       : (index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
-    setActiveTab(tabs[nextIndex].id);
-    window.requestAnimationFrame(() => document.getElementById(`faculty-account-${tabs[nextIndex].id}-tab`)?.focus());
+    openTab(tabs[nextIndex].id, () => window.requestAnimationFrame(() => document.getElementById(`faculty-account-${tabs[nextIndex].id}-tab`)?.focus()));
   };
   const refreshAccount = () => api("/auth/me").then(({ user }) => updateUser(user)).catch(() => {});
   return <div className="space-y-6">
@@ -149,7 +161,7 @@ export default function FacultyAccountSettings() {
     <div role="tablist" aria-label="Faculty account settings" className="flex border-b border-line">
       {tabs.map((tab, index) => <button key={tab.id} id={`faculty-account-${tab.id}-tab`} type="button" role="tab"
         aria-selected={activeTab === tab.id} aria-controls={`faculty-account-${tab.id}-panel`}
-        tabIndex={activeTab === tab.id ? 0 : -1} onClick={() => setActiveTab(tab.id)}
+        tabIndex={activeTab === tab.id ? 0 : -1} onClick={() => openTab(tab.id)}
         onKeyDown={(event) => selectTabFromKeyboard(event, index)}
         className={`min-h-11 border-b-2 px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon-700 ${activeTab === tab.id ? "border-maroon-800 text-maroon-800" : "border-transparent text-stone-500 hover:text-maroon-800"}`}>{tab.label}</button>)}
     </div>

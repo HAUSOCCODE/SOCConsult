@@ -2,6 +2,7 @@ import CalendarDownload from "./CalendarDownload";
 import { useRef } from "react";
 import { createPortal } from "react-dom";
 import useDialogFocus from "../../hooks/useDialogFocus";
+import { leaveForm } from "../../hooks/useUnsavedChanges";
 import { formatManilaDisplay } from "../../utils/formatDateTime";
 import SupportingDocumentViewer from "./SupportingDocumentViewer";
 import OnlineMeetingDetails from "./OnlineMeetingDetails";
@@ -15,13 +16,15 @@ import { getAppointmentStatusLabel, REQUEST_TIMEOUT_EXPLANATION } from "../../ut
 export const consultationTime = value => value && Number.isFinite(+new Date(value)) ? formatManilaDisplay(new Date(value), undefined, "timestamp") : "Not scheduled";
 export default function PersonalConsultationDetails({ appointment: a, onClose, onAttendanceSubmitted, children, opener }) {
   const ref = useRef(null);
-  useDialogFocus(ref, { onClose, restoreTarget: opener });
+  // Notes typed in this window are lost when it closes, so it asks first.
+  const close = () => leaveForm(onClose);
+  useDialogFocus(ref, { onClose: close, restoreTarget: opener });
   const attendance = a.attendance;
   const answerNeeded = Boolean(a.actions?.accept_proposal || a.actions?.reject_proposal);
-  return createPortal(<div className="fixed inset-0 z-[9999] flex items-center justify-center bg-ink/55 p-3" onMouseDown={e => e.target === e.currentTarget && onClose()}>
+  return createPortal(<div className="fixed inset-0 z-[9999] flex items-center justify-center bg-ink/55 p-3" onMouseDown={e => e.target === e.currentTarget && close()}>
     <section ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="personal-consultation-title" className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-[10px] border border-line bg-white shadow-[0_30px_70px_-30px_rgba(26,7,9,0.45)]">
       <div aria-hidden="true" className="pixel-divider shrink-0" />
-      <header className="flex shrink-0 items-start justify-between gap-3 border-b border-line px-4 py-4 sm:px-6"><div className="min-w-0"><h2 id="personal-consultation-title" className="break-words font-display text-xl font-semibold tracking-[-0.03em] text-ink">Consultation Details</h2><p className="mt-1 break-words font-semibold text-ink">{a.subject || "Consultation"}</p><p className="mt-1 text-xs font-semibold uppercase tracking-[0.12em] text-gold-700">Requested by {a.initiatedByRole === "faculty" ? "Faculty" : "Student"}</p><div className="mt-2"><StatusBadge appointment status={a.status} allowWrap /></div></div><button type="button" onClick={onClose} className="btn-secondary shrink-0" aria-label="Close consultation details">Close</button></header>
+      <header className="flex shrink-0 items-start justify-between gap-3 border-b border-line px-4 py-4 sm:px-6"><div className="min-w-0"><h2 id="personal-consultation-title" className="break-words font-display text-xl font-semibold tracking-[-0.03em] text-ink">Consultation Details</h2><p className="mt-1 break-words font-semibold text-ink">{a.subject || "Consultation"}</p><p className="mt-1 text-xs font-semibold uppercase tracking-[0.12em] text-gold-700">Requested by {a.initiatedByRole === "faculty" ? "Faculty" : "Student"}</p><div className="mt-2"><StatusBadge appointment status={a.status} allowWrap /></div></div><button type="button" onClick={close} className="btn-secondary shrink-0" aria-label="Close consultation details">Close</button></header>
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-5 sm:px-6">
         {a.status === "Expired" && <p className="rounded-md border border-line bg-cream/60 p-4 text-sm text-stone-700">{REQUEST_TIMEOUT_EXPLANATION}</p>}
         <section className="rounded-[10px] border border-line p-4 sm:p-5"><h3 className="font-display text-base font-semibold tracking-[-0.02em] text-ink">Participant and Consultation Information</h3><dl className="mt-3 grid gap-3 sm:grid-cols-2"><Field label="Student" value={a.student?.name} /><Field label="Subject / Course" value={a.subject} /><div className="sm:col-span-2"><Field label="Consultation Concern" value={a.reason} /></div></dl></section>
@@ -40,7 +43,7 @@ export default function PersonalConsultationDetails({ appointment: a, onClose, o
         <section><h3 className="mb-2 font-display text-base font-semibold tracking-[-0.02em] text-ink">Supporting Documents</h3><SupportingDocumentViewer appointment={a} personalConsultation /></section>
         <CalendarDownload key={a._id} appointment={a} />
       </div>
-      <footer className="flex shrink-0 flex-col gap-2 border-t border-line bg-cream px-4 py-4 sm:flex-row sm:flex-wrap sm:justify-end sm:px-6">{children}<button type="button" onClick={onClose} className="btn-secondary">Close</button></footer>
+      <footer className="flex shrink-0 flex-col gap-2 border-t border-line bg-cream px-4 py-4 sm:flex-row sm:flex-wrap sm:justify-end sm:px-6">{children}<button type="button" onClick={close} className="btn-secondary">Close</button></footer>
     </section>
   </div>, document.body);
 }

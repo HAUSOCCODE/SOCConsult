@@ -154,8 +154,8 @@ export default function DeanPrivilegeTransfer() {
             checked={disposition === "Inactive"} onChange={event => setDisposition(event.target.value)} />Deactivate my former account</label>
         </fieldset>
         {disposition && <div className="space-y-1 rounded-md border border-gold-200 bg-gold-50 p-3 text-sm text-ink">
-          <p className="break-words"><strong>{formatPersonName(user)}</strong> becomes {disposition === "Active" ? "active Faculty and signs in through Faculty login" : "inactive Faculty and loses sign-in access"}.</p>
-          <p className="break-words"><strong>{successor.name}</strong> gains Dean management access and signs in through Dean login with their own password.</p>
+          <p className="break-words"><strong>{formatPersonName(user)}</strong> becomes {disposition === "Active" ? "active Faculty and signs in on the Faculty sign-in page" : "inactive Faculty and loses sign-in access"}.</p>
+          <p className="break-words"><strong>{successor.name}</strong> gains Dean management access and signs in on the Dean sign-in page with their own password.</p>
           <p>Both accounts are signed out. Consultations, academic records, documents, and audit history stay with their original owners.</p>
           {disposition === "Inactive" && <p>Resolve open consultations or attendance before deactivating.</p>}
         </div>}

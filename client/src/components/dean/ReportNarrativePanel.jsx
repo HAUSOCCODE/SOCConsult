@@ -3,9 +3,12 @@ import { deanUiError } from "../../utils/deanUiErrors";
 import { useEffect, useRef, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { api } from "../../api/apiClient";
+import useUnsavedChanges from "../../hooks/useUnsavedChanges";
+import { getAppointmentStatusLabel } from "../../utils/appointmentStatus";
 import "./ReportNarrativePanel.css";
 
 const disclaimer = "This narrative was generated from authorized aggregate SOCConsult data. It must be reviewed by the Dean before inclusion in an official report.";
+const NARRATIVE_COPIED = "Narrative copied.";
 export default function ReportNarrativePanel({ filters }) {
   const [draft, setSummary] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -24,6 +27,11 @@ export default function ReportNarrativePanel({ filters }) {
   // to their previous values. Historical approvals remain tied to their record.
   const summary = draft?.selectionVersion === selection.current.version ? draft : null;
   const matches = summary && ["start", "end", "facultyId", "status", "attendanceOutcome", "mode"].every(key => (summary.filters[key] || "") === (input[key] || ""));
+  // A draft is only shown here, so leaving the page before approving or copying it loses it.
+  useUnsavedChanges(summary?.reviewState === "unreviewed" && copyMessage !== NARRATIVE_COPIED, {
+    title: "Leave this AI summary?", message: "The draft has not been approved or copied. If you leave now, you will need to generate it again.",
+    confirmLabel: "Leave page", cancelLabel: "Stay here",
+  });
   async function perform(review = false) {
     if (pending.current) return;
     if (review && (!summary || summary.selectionVersion !== selection.current.version || !matches || conflict || summary.reviewState !== "unreviewed")) return;
@@ -65,7 +73,7 @@ export default function ReportNarrativePanel({ filters }) {
     finally { clearTimeout(timer); pending.current = false; if (active.current) setBusy(false); }
   }
   async function copyNarrative() {
-    try { await navigator.clipboard.writeText(summary.narrative); if (active.current) setCopyMessage("Narrative copied."); }
+    try { await navigator.clipboard.writeText(summary.narrative); if (active.current) setCopyMessage(NARRATIVE_COPIED); }
     catch { if (active.current) setCopyMessage("Copy is unavailable. Select the narrative text and copy it manually."); }
   }
   const paragraphs = summary?.narrative.split(/\n\n(?=Executive Summary\n|Consultation Activity\n|Attendance Analysis\n|Key Observations\n|Recommendations\n)/) || [];
@@ -111,7 +119,7 @@ export default function ReportNarrativePanel({ filters }) {
         <div><p className="insights-eyebrow">Reporting period</p><p className="mt-1 font-medium text-ink">{formatDateOnly(summary.filters.start)} to {formatDateOnly(summary.filters.end)}</p><p className="mt-1 text-xs text-stone-500">Generated {formatManilaDateTime(summary.generatedAt)} (Asia/Manila)</p></div>
         <p role="status" className={`rounded-full border px-2.5 py-1 text-xs font-semibold leading-none ${summary.reviewState === "reviewed" ? "border-maroon-100 bg-maroon-50 text-maroon-800" : "border-gold-200 bg-gold-100 text-gold-700"}`}>{summary.reviewState === "reviewed" ? "Reviewed" : "Draft (Unreviewed)"}</p>
       </div>
-      <p className="text-xs text-stone-600">{Object.entries(summary.filters).filter(([key]) => !["start", "end"].includes(key)).map(([key, value]) => `${({ facultyId: "Faculty", status: "Workflow status", attendanceOutcome: "Attendance outcome", mode: "Mode" })[key] || key}: ${key === "facultyId" ? "Selected faculty" : value}`).join(" | ") || "All faculty, workflow statuses, attendance outcomes and modes"}</p>
+      <p className="text-xs text-stone-600">{Object.entries(summary.filters).filter(([key]) => !["start", "end"].includes(key)).map(([key, value]) => `${({ facultyId: "Faculty", status: "Workflow status", attendanceOutcome: "Attendance outcome", mode: "Mode" })[key] || key}: ${key === "facultyId" ? "Selected faculty" : key === "status" ? getAppointmentStatusLabel(value) : value}`).join(" | ") || "All faculty, workflow statuses, attendance outcomes and modes"}</p>
       {statistics.length > 0 && <div aria-label="System-calculated report statistics">
         <dl className="insights-statistics">{statistics.map(([label, value]) => <div key={label} className="insights-statistic"><dt className="text-xs text-stone-600">{label}</dt><dd className="mt-1 font-display text-2xl font-semibold tabular-nums tracking-[-0.03em] text-ink">{value}</dd></div>)}</dl>
         <p className="mt-2 text-xs text-stone-500">Figures use this narrative's saved report snapshot. Verified attendance is separate from workflow completion.</p>

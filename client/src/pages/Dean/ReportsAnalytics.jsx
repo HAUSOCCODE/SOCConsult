@@ -1,7 +1,7 @@
 import { deanUiError } from "../../utils/deanUiErrors";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/apiClient";
-import { APPOINTMENT_STATUSES } from "../../utils/appointmentStatus";
+import { APPOINTMENT_STATUSES, getAppointmentStatusLabel } from "../../utils/appointmentStatus";
 
 import ReportNarrativePanel from "../../components/dean/ReportNarrativePanel";
 
@@ -234,7 +234,7 @@ export default function ReportsAnalytics() {
                 <option value="">All</option>
                 {values.map((value) => (
                   <option key={value} value={value}>
-                    {value}
+                    {key === "status" ? getAppointmentStatusLabel(value) : value}
                   </option>
                 ))}
               </select>

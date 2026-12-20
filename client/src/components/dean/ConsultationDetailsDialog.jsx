@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../api/apiClient";
 import { StatusBadge } from "../UI";
+import { getAppointmentStatusLabel } from "../../utils/appointmentStatus";
 import ConsultationDocumentViewer from "./ConsultationDocumentViewer";
 
 export function monitoringDate(value) { return formatManilaDateTime(value); }
@@ -33,7 +34,7 @@ export default function ConsultationDetailsDialog({ recordId, onClose }) {
     <div aria-hidden="true" className="pixel-divider -mx-4 -mt-4 mb-4 sm:-mx-6 sm:-mt-6 sm:mb-5" />
     <div className="flex items-center justify-between gap-3"><h2 id="consultation-detail-title" className="font-display text-xl font-semibold tracking-[-0.03em] text-ink">Consultation details</h2><button autoFocus type="button" className="btn-secondary" onClick={onClose}>Close</button></div>
     {error ? <div role="alert" className="mt-5 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error} <button type="button" className="inline-flex min-h-11 items-center font-semibold underline" onClick={() => setRetry(value => value + 1)}>Retry</button></div> : !data ? <p role="status" className="mt-5 text-sm text-stone-600">Loading details…</p> : <div className="mt-6 space-y-7">
-      <div className="flex flex-wrap items-center gap-2"><StatusBadge status={data.status || "Unavailable"} allowWrap />{data.legacy && <span className="text-xs text-stone-500">Legacy record</span>}</div>
+      <div className="flex flex-wrap items-center gap-2"><StatusBadge appointment status={data.status || "Unavailable"} allowWrap />{data.legacy && <span className="text-xs text-stone-500">Legacy record</span>}</div>
       <DetailSection title="Consultation" fields={[
         ["Student", data.studentName], ["Faculty", data.facultyName], ["Subject/course", data.subject], ["Consultation concern", data.concern],
         ["Booking method", data.bookingMethod], ["Consultation mode", data.mode], ["Record ID", data.recordId],
@@ -54,7 +55,7 @@ export default function ConsultationDetailsDialog({ recordId, onClose }) {
       {(data.status === "Attendance Review" || data.attendance?.finalizationSource === "dean_review") && <p className="rounded-md border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900">Attendance Review is handled separately. <Link className="font-medium text-maroon-800 underline" to={`/dean/attendance-review/${recordId}`}>Open Attendance Review</Link>.</p>}
       <DetailSection title="Record dates" fields={[["Created · Asia/Manila", monitoringDate(data.createdAt)], ["Updated · Asia/Manila", monitoringDate(data.updatedAt)]]} />
       <section className="space-y-3"><h3 className="border-b border-line pb-2 font-display text-base font-semibold tracking-[-0.02em] text-ink">Status history</h3>{!data.statusHistory.length ? <p className="text-sm text-stone-600">No recorded status history.</p> : <ol className="space-y-3">{data.statusHistory.map((entry, index) => <li key={index} className="border-l-2 border-gold-500 pl-3 text-sm">
-        <p className="font-medium text-ink">{entry.from} → {entry.to}</p><p className="mt-1 text-xs text-stone-600">{entry.actorRole} · {entry.actorType} · {monitoringDate(entry.timestamp)} · {entry.source}</p>{entry.reason && <p className="mt-1 break-words text-stone-700">{entry.reason}</p>}
+        <p className="font-medium text-ink">{getAppointmentStatusLabel(entry.from)} → {getAppointmentStatusLabel(entry.to)}</p><p className="mt-1 text-xs text-stone-600">{entry.actorRole} · {entry.actorType} · {monitoringDate(entry.timestamp)} · {entry.source}</p>{entry.reason && <p className="mt-1 break-words text-stone-700">{entry.reason}</p>}
       </li>)}</ol>}</section>
       <ConsultationDocumentViewer recordId={recordId} documents={data.documents} />
     </div>}

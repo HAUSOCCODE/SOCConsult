@@ -334,7 +334,7 @@ export function SecuritySettings({ onPasswordChanged, compact = false } = {}) {
       return;
     }
     if (new TextEncoder().encode(passwords.newPassword).length > 72) {
-      setValidationError("New password must be at most 72 UTF-8 bytes.");
+      setValidationError("New password is too long. Use 72 characters or fewer. Accented letters and emoji count as more than one.");
       return;
     }
     if (/\s/.test(passwords.newPassword)) {
@@ -396,7 +396,7 @@ export function SecuritySettings({ onPasswordChanged, compact = false } = {}) {
         {compact ? <h2 id="change-password-title" className="text-lg font-display font-semibold tracking-[-0.02em] text-ink">Change Password</h2> : <h3 className="text-lg font-display font-semibold tracking-[-0.02em] text-ink">Change Password</h3>}
         <p id={compact ? "password-requirements" : undefined} className="mt-1 text-sm text-stone-500">
           Use at least 8 characters, one uppercase letter, and one number.
-          Spaces are not allowed. Maximum 72 UTF-8 bytes.
+          Spaces are not allowed. Maximum 72 characters.
         </p>
         {submitting && <p role="status">Changing password...</p>}
         {validationError && (

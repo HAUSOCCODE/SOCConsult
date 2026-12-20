@@ -1,4 +1,5 @@
 import useDialogFocus from "../hooks/useDialogFocus";
+import { leaveForm } from "../hooks/useUnsavedChanges";
 import {
   Bell,
   LogOut,
@@ -134,10 +135,10 @@ export default function RoleLayout({ role, navigation, workspaceLabel, notificat
       window.removeEventListener("focus", load);
     };
   }, [onNotifications]);
-  const signOut = () => {
+  const signOut = () => leaveForm(() => {
     void logout();
     navigate("/", { replace: true });
-  };
+  });
   return (
     <div className="flex min-h-screen w-full min-w-0 max-w-full bg-cream text-ink">
       <button
@@ -261,15 +262,15 @@ export default function RoleLayout({ role, navigation, workspaceLabel, notificat
           ))}
         </nav>
         <div className="mt-auto border-t border-line p-3">
-          <SidebarTooltip label="Logout" enabled={sidebarCollapsed}>
+          <SidebarTooltip label="Sign Out" enabled={sidebarCollapsed}>
             <button
               onClick={signOut}
-              aria-label="Logout"
+              aria-label="Sign Out"
               className={`flex min-h-11 w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-stone-600 transition-colors duration-200 hover:bg-maroon-50 hover:text-maroon-800 focus-visible:ring-2 focus-visible:ring-maroon-200 ${sidebarCollapsed ? "lg:justify-center lg:px-0" : ""}`}
             >
               <LogOut aria-hidden="true" size={19} />
               <span className={sidebarCollapsed ? "lg:hidden" : ""}>
-                Logout
+                Sign Out
               </span>
             </button>
           </SidebarTooltip>

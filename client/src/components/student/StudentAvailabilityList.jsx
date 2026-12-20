@@ -45,7 +45,7 @@ export default function StudentAvailabilityList({ availability, busyId, onEdit, 
         </div>
         <div className="flex max-w-full flex-wrap rounded-md border border-line bg-cream/60 p-1" aria-label="Availability filter">
           {["all", "active", "inactive", "expired"].map((value) => (
-            <button key={value} type="button" onClick={() => setFilter(value)} className={`min-h-8 rounded-[4px] px-2.5 py-1.5 text-xs font-semibold capitalize transition-colors max-md:min-h-11 ${filter === value ? "bg-maroon-800 text-white" : "text-stone-600 hover:bg-white hover:text-ink"}`}>{value}</button>
+            <button key={value} type="button" onClick={() => setFilter(value)} className={`min-h-8 rounded-[4px] px-2.5 py-1.5 text-xs font-semibold capitalize transition-colors max-md:min-h-11 max-md:min-w-11 ${filter === value ? "bg-maroon-800 text-white" : "text-stone-600 hover:bg-white hover:text-ink"}`}>{value}</button>
           ))}
         </div>
       </div>

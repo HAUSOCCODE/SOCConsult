@@ -103,7 +103,7 @@ export default function StudentAttendanceResponseForm({ onSubmit, allowProof = f
           {proof && <div className="mt-3 flex flex-wrap items-start gap-3"><img src={preview} alt="Selected consultation proof preview" className="max-h-40 max-w-full rounded-lg border object-contain" /><div className="min-w-0"><p className="break-all text-sm">{proof.name}</p><button type="button" className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-maroon-800 underline" onClick={() => setProof(null)} disabled={submitting}>Remove photo</button></div></div>}
         </div>}
         {error && <p role="alert" className="break-words rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
-        <button type="submit" disabled={submitting} className="btn-primary min-h-10 w-full disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">Submit Outcome Report</button>
+        <button type="submit" disabled={submitting} className="btn-primary w-full disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">Submit Outcome Report</button>
       </form>
       <ConfirmDialog open={confirming} title="Submit Outcome Report" message="Submit this consultation outcome? You will not be able to change it after submission." supportingText={`Selected outcome: ${outcome}`} confirmLabel="Submit Outcome" cancelLabel="Go Back" loadingLabel="Submitting..." variant="primary" loading={submitting} onCancel={() => !submitting && setConfirming(false)} onConfirm={submit} />
     </section>

@@ -112,9 +112,9 @@ export default function ProfilePictureEditor({ compact = false }) {
             type="button"
             onClick={() => inputRef.current?.click()}
             aria-label="Change profile photo"
-            className="absolute -bottom-1 -right-1 grid h-8 w-8 place-items-center rounded-full border border-line bg-white text-maroon-800 shadow-md after:absolute after:-inset-1.5 after:content-[''] md:hidden"
+            className="absolute -bottom-2.5 -right-2.5 grid h-11 w-11 place-items-center rounded-full md:hidden"
           >
-            <Pencil size={14} aria-hidden="true" />
+            <span className="grid h-8 w-8 place-items-center rounded-full border border-line bg-white text-maroon-800 shadow-md"><Pencil size={14} aria-hidden="true" /></span>
           </button>
           )}
         </div>

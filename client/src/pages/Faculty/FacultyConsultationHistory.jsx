@@ -1,6 +1,8 @@
 import { CalendarDays, Eye, FilterX, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/apiClient";
+import useAddressFilters, { dateFromAddress, pageFromAddress, pageInAddress } from "../../hooks/useAddressFilters";
+import Pagination from "../../components/Pagination";
 import FacultyAppointmentDetailsModal from "../../components/appointments/FacultyAppointmentDetailsModal";
 import { getAppointmentStatusLabel } from "../../utils/appointmentStatus";
 import { EmptyState, ErrorState, Loading, Modal, StatusBadge } from "../../components/UI";
@@ -12,6 +14,11 @@ const STATUSES = ["Completed", "Cancelled", "Rejected", "Expired", "Attendance R
 const OUTCOMES = ["Completed", "Student No-show", "Faculty No-show"];
 const MODES = ["Online", "Face-to-Face"];
 const EMPTY = { from: "", to: "", status: "", attendanceOutcome: "", mode: "", search: "" };
+const choice = (params, name, allowed) => allowed.includes(params.get(name)) ? params.get(name) : "";
+const filtersFromAddress = params => ({
+  from: dateFromAddress(params, "from"), to: dateFromAddress(params, "to"), status: choice(params, "status", STATUSES),
+  attendanceOutcome: choice(params, "attendanceOutcome", OUTCOMES), mode: choice(params, "mode", MODES), search: (params.get("search") || "").slice(0, 100),
+});
 const safeMessage = error => safeUiError(error, "We couldn't load consultation history. Please try again.", {
   validation: "Review the selected history filters and try again.",
 });
@@ -20,12 +27,13 @@ export default function FacultyConsultationHistory() {
   const searchParams = new URLSearchParams(window.location?.search || "");
   const linkedAppointment = searchParams.getAll("appointment").length === 1 && /^[a-f\d]{24}$/i.test(searchParams.get("appointment") || "")
     ? searchParams.get("appointment") : "";
-  const [draft, setDraft] = useState(EMPTY), [filters, setFilters] = useState(EMPTY);
-  const [page, setPage] = useState(1), [revision, setRevision] = useState(0);
+  const [draft, setDraft] = useState(() => filtersFromAddress(searchParams)), [filters, setFilters] = useState(draft);
+  const [page, setPage] = useState(() => pageFromAddress(searchParams)), [revision, setRevision] = useState(0);
   const [state, setState] = useState({ loading: true, data: null, error: "", requestError: null });
   const [selected, setSelected] = useState(null);
   const [detail, setDetail] = useState({ loading: false, error: "", appointment: null });
   const sequence = useRef(0), detailSequence = useRef(0);
+  useAddressFilters({ ...filters, page: pageInAddress(page) });
   const dateError = draft.from && draft.to && draft.from > draft.to ? "Date From must be on or before Date To." : "";
 
   useEffect(() => {
@@ -43,7 +51,7 @@ export default function FacultyConsultationHistory() {
   const clear = () => { setDraft(EMPTY); setFilters(EMPTY); setPage(1); };
   const closeDetails = () => { detailSequence.current += 1; setSelected(null); setDetail({ loading: false, error: "", appointment: null });
     if (linkedAppointment) { const next = new URLSearchParams(window.location?.search || ""); next.delete("appointment");
-      window.history?.replaceState(null, "", `${window.location?.pathname || ""}${next.size ? `?${next}` : ""}${window.location?.hash || ""}`); } };
+      window.history?.replaceState(window.history.state, "", `${window.location?.pathname || ""}${next.size ? `?${next}` : ""}${window.location?.hash || ""}`); } };
   const openDetails = async id => {
     const current = ++detailSequence.current;
     setSelected(id); setDetail({ loading: true, error: "", appointment: null });
@@ -65,7 +73,7 @@ export default function FacultyConsultationHistory() {
       <p className="mt-2 text-sm leading-6 text-stone-600 sm:text-[15px]">Review your completed and closed personal consultations.</p>
     </header>
     <form onSubmit={apply} className="surface-card p-4 sm:p-5" aria-labelledby="faculty-history-filters">
-      <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="faculty-history-filters" className="section-title">Filter history</h2><button type="button" onClick={clear} disabled={!Object.values(draft).some(Boolean) && !filtered} className="btn-secondary inline-flex min-h-10 items-center gap-2 disabled:opacity-50"><FilterX size={16} /> Clear Filters</button></div>
+      <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="faculty-history-filters" className="section-title">Filter history</h2><button type="button" onClick={clear} disabled={!Object.values(draft).some(Boolean) && !filtered} className="btn-secondary"><FilterX size={16} /> Clear Filters</button></div>
       <div className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <Field label="Date From"><input className="field" type="date" value={draft.from} onChange={e => setDraft(v => ({ ...v, from: e.target.value }))} /></Field>
         <Field label="Date To"><input className="field" type="date" value={draft.to} onChange={e => setDraft(v => ({ ...v, to: e.target.value }))} /></Field>
@@ -80,7 +88,7 @@ export default function FacultyConsultationHistory() {
     </form>
     {state.loading && !state.data ? <Loading message="Loading consultation history..." /> : state.error ? <ErrorState message={state.error} onRetry={() => setRevision(value => value + 1)} retryable={isRecoverableUiError(state.requestError)} /> : consultations.length === 0 ? <EmptyState title={filtered ? "No historical consultations match the selected filters." : "No consultation history yet."} /> : <section className="space-y-3" aria-live="polite">
       {consultations.map(item => <HistoryItem key={item._id} item={item} onView={() => openDetails(item._id)} />)}
-      <nav className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-line bg-white p-3" aria-label="Consultation history pagination"><button type="button" className="btn-secondary" disabled={pagination.page <= 1} onClick={() => setPage(value => value - 1)}>Previous</button><p className="text-sm font-semibold text-stone-700">Page {pagination.page} of {pagination.totalPages} · {pagination.total} records</p><button type="button" className="btn-secondary" disabled={pagination.page >= pagination.totalPages} onClick={() => setPage(value => value + 1)}>Next</button></nav>
+      <Pagination card currentPage={pagination.page} totalItems={pagination.total} itemsPerPage={pagination.limit} itemLabel="consultation records" disabled={state.loading} onPageChange={setPage} />
     </section>}
     {selected && detail.loading && <DetailState title="Loading consultation record..." onClose={closeDetails} />}
     {selected && detail.error && <DetailState title={detail.error} onClose={closeDetails} />}

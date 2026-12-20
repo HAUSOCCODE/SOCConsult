@@ -2,7 +2,9 @@ import useDialogFocus from "../../hooks/useDialogFocus";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/apiClient";
 import { formatManilaDateTime } from "../../utils/formatDateTime";
+import { getAppointmentStatusLabel } from "../../utils/appointmentStatus";
 import ConsultationDocumentViewer from "../dean/ConsultationDocumentViewer";
+import ProofPreview from "./ProofPreview";
 import AttendanceResolutionForm, { resolutionLabels } from "./AttendanceResolutionForm";
 
 const triggers = {
@@ -30,15 +32,6 @@ export default function AttendanceReviewDetails({ recordId, onClose, onChanged }
     return () => controller.abort();
   }, [recordId, retry]);
   const changeBusy = value => { busyRef.current = value; setBusy(value); };
-  const openProof = async () => {
-    changeBusy(true); setError("");
-    try {
-      const { blob } = await api.download(`/dean/attendance-review/${recordId}/proof`);
-      const url = URL.createObjectURL(blob); window.open(url, "_blank", "noopener,noreferrer");
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-    } catch { setError("Unable to open the consultation proof."); }
-    finally { changeBusy(false); }
-  };
   const proofAvailable = data && Object.values(data.responses).some(response => response?.proofAvailable);
   return <dialog tabIndex={-1} ref={dialog} onCancel={event => { event.preventDefault(); if (!busyRef.current) onClose(); }} aria-labelledby="attendance-review-title" className="max-h-[92dvh] w-[96vw] max-w-5xl overflow-hidden rounded-[10px] border border-line bg-white p-0 shadow-[0_30px_70px_-30px_rgba(26,7,9,0.45)] backdrop:bg-ink/55">
     <div className="flex max-h-[92dvh] flex-col">
@@ -64,7 +57,7 @@ export default function AttendanceReviewDetails({ recordId, onClose, onChanged }
                 {response ? <dl className="mt-3 space-y-2"><div><dt className="text-xs font-medium uppercase tracking-[0.12em] text-stone-500">Reported outcome</dt><dd className="mt-1 font-medium text-ink">{response.outcome || "Unavailable"}</dd></div><div><dt className="text-xs font-semibold text-stone-500">Submitted · Asia/Manila</dt><dd className="mt-1">{date(response.submittedAt)}</dd></div><div><dt className="text-xs font-semibold text-stone-500">Private reason</dt><dd className="mt-1 whitespace-pre-wrap break-words">{response.reason || "No reason provided."}</dd></div><div><dt className="text-xs font-semibold text-stone-500">Proof</dt><dd className="mt-1">{response.proofAvailable ? "Available below" : "No proof provided"}</dd></div></dl> : <p className="mt-3 text-stone-600">No response was submitted.</p>}
               </div>;
             })}</div>
-            {proofAvailable && <button type="button" className="btn-secondary" disabled={busy} onClick={openProof}>View consultation proof</button>}
+            {proofAvailable && <ProofPreview path={`/dean/attendance-review/${recordId}/proof`} label="View consultation proof" disabled={busy} />}
           </section>
           <section className="space-y-3"><Heading>Dean resolution</Heading>
             {data.state === "Unresolved" ? <AttendanceResolutionForm key={`${recordId}:${data.version}`} recordId={recordId} version={data.version} onBusy={changeBusy} onStale={() => setRetry(n => n + 1)} onSaved={result => { setSuccess(result.state === "Resolved" ? `Attendance record reviewed. Recorded outcome: ${result.finalOutcome}.` : "Review action saved. The case remains under review."); onChanged(); setRetry(n => n + 1); }} /> : <p role="status" className="text-sm text-stone-700">This record is already resolved. The final attendance decision cannot be changed.</p>}
@@ -79,7 +72,7 @@ export default function AttendanceReviewDetails({ recordId, onClose, onChanged }
               ]} /></section>
               <ConsultationDocumentViewer recordId={recordId} documents={data.documents || []} />
               <section className="space-y-3"><Heading>Previous review actions</Heading>{!data.actions.length ? <p className="text-sm text-stone-600">No Dean actions recorded.</p> : <ol className="space-y-3">{data.actions.map(entry => <li className="border-l-2 border-gold-deep pl-3 text-sm" key={entry.reviewId}><p className="font-medium text-ink">{resolutionLabels[entry.action] || entry.action} · {date(entry.reviewedAt)}</p><p className="mt-1 whitespace-pre-wrap break-words text-stone-700">{entry.reason}</p><p className="mt-1 text-xs text-stone-500">{entry.previousStatus} → {entry.resultingStatus}{entry.finalOutcome ? ` · ${entry.finalOutcome}` : ""}</p></li>)}</ol>}</section>
-              <section className="space-y-3"><Heading>Status history</Heading>{!data.statusHistory.length ? <p className="text-sm text-stone-600">No recorded history.</p> : <ol className="space-y-3">{data.statusHistory.map((entry, index) => <li className="border-l-2 border-gold-deep pl-3 text-sm" key={index}><p className="font-medium text-ink">{entry.from} → {entry.to}</p><p className="mt-1 text-xs text-stone-500">{entry.actorRole} · {entry.actorType} · {date(entry.timestamp)} · {entry.source}</p>{entry.reason && <p className="mt-1 whitespace-pre-wrap break-words text-stone-700">{entry.reason}</p>}</li>)}</ol>}</section>
+              <section className="space-y-3"><Heading>Status history</Heading>{!data.statusHistory.length ? <p className="text-sm text-stone-600">No recorded history.</p> : <ol className="space-y-3">{data.statusHistory.map((entry, index) => <li className="border-l-2 border-gold-deep pl-3 text-sm" key={index}><p className="font-medium text-ink">{getAppointmentStatusLabel(entry.from)} → {getAppointmentStatusLabel(entry.to)}</p><p className="mt-1 text-xs text-stone-500">{entry.actorRole} · {entry.actorType} · {date(entry.timestamp)} · {entry.source}</p>{entry.reason && <p className="mt-1 whitespace-pre-wrap break-words text-stone-700">{entry.reason}</p>}</li>)}</ol>}</section>
             </div>
           </details>
         </div>}

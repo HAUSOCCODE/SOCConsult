@@ -38,6 +38,7 @@ import AuditLogs from "./pages/Dean/AuditLogs";
 import NotFoundPage from "./pages/Public/NotFoundPage";
 import RouteDocumentTitle from "./components/RouteDocumentTitle";
 import ScrollManager from "./components/ScrollManager";
+import UnsavedChangesGuard from "./components/UnsavedChangesGuard";
 function DeanRouteRedirect({ to, fallbackHash = "" }) {
   const location = useLocation();
   return <Navigate to={to + location.search + (location.hash || fallbackHash)} replace />;
@@ -51,6 +52,7 @@ export default function App() {
     <>
       <RouteDocumentTitle />
       <ScrollManager />
+      <UnsavedChangesGuard />
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/get-started" element={<RoleSelectionPage />} />

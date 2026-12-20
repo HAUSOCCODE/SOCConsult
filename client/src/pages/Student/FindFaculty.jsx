@@ -7,17 +7,19 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { api } from "../../api/apiClient";
-import { EmptyState, ErrorState, StaleNotice } from "../../components/UI";
+import { EmptyState, ErrorState, Loading, StaleNotice } from "../../components/UI";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import { useToast } from "../../context/ToastContext";
 import ProfileImagePreview from "../../components/profile/ProfileImagePreview";
 import FacultyCard from "../../components/student/FacultyCard";
 import ConsultationRequestForm from "../../components/student/ConsultationRequestForm";
 import AlternativeScheduleRequestForm from "../../components/student/AlternativeScheduleRequestForm";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { formatPersonName } from "../../utils/formatPersonName";
+import { getAppointmentStatusLabel } from "../../utils/appointmentStatus";
 import { isRecoverableStudentError, safeStudentError } from "../../utils/studentUiErrors";
 import useDialogFocus from "../../hooks/useDialogFocus";
+import useAddressFilters from "../../hooks/useAddressFilters";
 
 const time = (value) =>
   new Date(value).toLocaleTimeString("en-PH", {
@@ -29,6 +31,7 @@ const time = (value) =>
 export default function FindFaculty() {
   const toast = useToast();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const availabilityRequest = useRef(0);
   const availabilityDialog = useRef(null);
   const requestDialog = useRef(null);
@@ -47,7 +50,8 @@ export default function FindFaculty() {
   const [chosenSchedule, setChosenSchedule] = useState(null);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [alternativeOpen, setAlternativeOpen] = useState(false);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(params.get("search") || "");
+  const [addressSearch, setAddressSearch] = useState(search);
   const [error, setError] = useState("");
 
   const loadFaculty = ({ background = false } = {}) => {
@@ -69,6 +73,12 @@ export default function FindFaculty() {
     window.addEventListener("focus", refresh);
     return () => window.removeEventListener("focus", refresh);
   }, []);
+  // The list filters while typing; the address follows once the typing stops.
+  useEffect(() => {
+    const timer = setTimeout(() => setAddressSearch(search.trim()), 350);
+    return () => clearTimeout(timer);
+  }, [search]);
+  useAddressFilters({ search: addressSearch });
 
   useDialogFocus(availabilityDialog, {
     open: availabilityOpen,
@@ -138,10 +148,9 @@ export default function FindFaculty() {
     );
   }, [faculty, search]);
 
-  if (error && !faculty) return <ErrorState message={error} onRetry={() => void loadFaculty()} retryable={facultyRetryable} />;
   return (
     <div className="w-full min-w-0 max-w-full space-y-4 pb-16 sm:space-y-5 md:pb-0">
-      {error && <StaleNotice />}
+      {error && faculty && <StaleNotice />}
       <header className="flex min-w-0 items-start justify-between gap-4 sm:gap-6">
         <div className="min-w-0">
           <p className="eyebrow">
@@ -192,10 +201,10 @@ export default function FindFaculty() {
           </p>
         )}
       </div>
-      {faculty === null ? (
-        <p className="surface-card py-12 text-center text-sm font-medium text-stone-600">
-          Loading faculty members...
-        </p>
+      {faculty === null ? error ? (
+        <ErrorState message={error} onRetry={() => void loadFaculty()} retryable={facultyRetryable} />
+      ) : (
+        <Loading message="Loading faculty members..." />
       ) : visibleFaculty.length === 0 ? (
         <EmptyState
           title={
@@ -338,9 +347,7 @@ export default function FindFaculty() {
                     </div>
                   )}
                 {scheduleLoading ? (
-                  <p className="py-10 text-center text-sm font-medium text-stone-600">
-                    Loading consultation schedules...
-                  </p>
+                  <Loading message="Loading consultation schedules..." />
                 ) : scheduleError ? (
                   <ErrorState message={scheduleError} onRetry={() => void viewAvailability(selected)} retryable={scheduleRetryable} />
                 ) : schedules.length === 0 ? (
@@ -391,7 +398,7 @@ export default function FindFaculty() {
                                   : "✓ Request Already Sent"}
                             </p>
                             <p className="mt-1 text-sm text-maroon-700">
-                              Status: {schedule.requestStatus}
+                              Status: {getAppointmentStatusLabel(schedule.requestStatus)}
                             </p>
                           </div>
                         ) : (
