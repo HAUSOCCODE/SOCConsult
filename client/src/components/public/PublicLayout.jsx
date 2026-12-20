@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import Brand from "../Brand";
+import useStartLink from "../../hooks/useStartLink";
 
 // Keeps small links at least 44px tall on phones (below md) and on any touch
 // screen (coarse pointer), without changing the desktop mouse layout.
@@ -31,6 +32,10 @@ export function AnnouncementBar() {
 
 export function Navbar() {
   const [open, setOpen] = useState(false);
+  const { pathname, hash } = useLocation();
+  const { to, label: startLabel, signedIn, checking } = useStartLink();
+  const isCurrent = (href) =>
+    pathname === "/" && (hash ? href === `/${hash}` : href === "/#home");
   return (
     <header className="sticky top-0 z-30 border-b border-line/70 bg-cream/95 backdrop-blur-sm">
       <div className="container-page flex h-[4.25rem] items-center justify-between gap-4 md:grid md:grid-cols-[1fr_auto_1fr] lg:max-w-[75rem]">
@@ -52,25 +57,28 @@ export function Navbar() {
           className="hidden items-center gap-8 text-sm font-medium text-stone-600 md:flex"
           aria-label="Primary navigation"
         >
-          {navLinks.map(([label, href], index) => (
-            <a
+          {navLinks.map(([label, href]) => (
+            <Link
               key={label}
-              className={`relative inline-flex min-h-11 items-center transition-colors hover:text-ink ${index === 0 ? "text-ink after:absolute after:inset-x-0 after:-bottom-0.5 after:mx-auto after:h-0.5 after:w-7 after:bg-gold-500" : ""}`}
-              href={href}
+              aria-current={isCurrent(href) ? "location" : undefined}
+              className={`relative inline-flex min-h-11 items-center transition-colors hover:text-ink ${isCurrent(href) ? "text-ink after:absolute after:inset-x-0 after:-bottom-0.5 after:mx-auto after:h-0.5 after:w-7 after:bg-gold-500" : ""}`}
+              to={href}
             >
               {label}
-            </a>
+            </Link>
           ))}
         </nav>
-        <div className="hidden items-center justify-self-end gap-5 md:flex">
-          <Link
-            to="/get-started"
-            className="inline-flex min-h-11 items-center text-sm font-medium text-ink transition-colors hover:text-maroon-800"
-          >
-            Sign in
-          </Link>
-          <Link to="/get-started" className={`btn-brand ${touchTarget}`}>
-            Get Started
+        <div className={`hidden items-center justify-self-end gap-5 md:flex ${checking ? "invisible" : ""}`}>
+          {!signedIn && (
+            <Link
+              to="/get-started"
+              className="inline-flex min-h-11 items-center text-sm font-medium text-ink transition-colors hover:text-maroon-800"
+            >
+              Sign in
+            </Link>
+          )}
+          <Link to={to} className={`btn-brand ${touchTarget}`}>
+            {startLabel}
           </Link>
         </div>
         <button
@@ -89,29 +97,32 @@ export function Navbar() {
           aria-label="Mobile navigation"
         >
           {navLinks.map(([label, href]) => (
-            <a
+            <Link
               key={label}
+              aria-current={isCurrent(href) ? "location" : undefined}
               className="flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-stone-700 transition-colors hover:bg-white hover:text-maroon-800"
-              href={href}
+              to={href}
               onClick={() => setOpen(false)}
             >
               {label}
-            </a>
+            </Link>
           ))}
           <div className="mt-2 grid gap-2 border-t border-line pt-3">
-            <Link
-              className="btn-brand-secondary min-h-11 w-full"
-              to="/get-started"
-              onClick={() => setOpen(false)}
-            >
-              Sign in
-            </Link>
+            {!signedIn && (
+              <Link
+                className="btn-brand-secondary min-h-11 w-full"
+                to="/get-started"
+                onClick={() => setOpen(false)}
+              >
+                Sign in
+              </Link>
+            )}
             <Link
               className="btn-brand min-h-11 w-full"
-              to="/get-started"
+              to={to}
               onClick={() => setOpen(false)}
             >
-              Get Started
+              {startLabel}
             </Link>
           </div>
         </nav>
@@ -140,12 +151,12 @@ export function Footer() {
                 <ul className="mt-3 space-y-2 max-md:mt-1 max-md:space-y-0">
                   {navLinks.map(([label, href]) => (
                     <li key={label}>
-                      <a
-                        href={href}
+                      <Link
+                        to={href}
                         className={`inline-flex items-center text-stone-600 transition-colors hover:text-maroon-800 ${touchTarget}`}
                       >
                         {label}
-                      </a>
+                      </Link>
                     </li>
                   ))}
                 </ul>
@@ -175,7 +186,8 @@ export function Footer() {
                       aria-label="Visit HAU School of Computing Student Council on Instagram"
                       className={`inline-flex items-center gap-1 text-stone-600 transition-colors hover:text-maroon-800 ${touchTarget}`}
                     >
-                      Instagram <ArrowUpRight size={13} aria-hidden="true" />
+                      Student Council Instagram{" "}
+                      <ArrowUpRight size={13} className="shrink-0" aria-hidden="true" />
                     </a>
                   </li>
                 </ul>

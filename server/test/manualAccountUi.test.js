@@ -68,7 +68,7 @@ test("manual form renders only allowed roles/fields, accessible dialog, and safe
     const modal = elements(tree, (e) => e.props?.role === "dialog")[0];
     assert.equal(modal.props["aria-modal"], "true"); assert.ok(modal.props["aria-labelledby"]);
     const html = renderToString(tree);
-    for (const text of ["official email will be the username", "institutional ID will be the initial password", "active immediately", "choose a new password at the first sign-in"])
+    for (const text of ["official email will be the username", "institutional ID will be the initial password", "active immediately", "change the password later"])
       assert.ok(html.includes(text), text);
     assert.doesNotMatch(html, /type="password"|permissions|Program Chair|Admin|approvalMethod|accountSource|accountStatus|\$2b\$/i);
     h.review(tree); assert.equal(h.calls.length, 0); assert.equal(h.state[4], true);

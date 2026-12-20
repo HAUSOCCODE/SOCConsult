@@ -1,7 +1,8 @@
 import { formatManilaDisplay } from "../../utils/formatDateTime";
 import ResponsiveTable from "../../components/ResponsiveTable";
+import useAddressFilters, { pageFromAddress, pageInAddress } from "../../hooks/useAddressFilters";
 import useDialogFocus from "../../hooks/useDialogFocus";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -35,6 +36,11 @@ const dateLabel = (value) =>
       }, "date")
     : "Not recorded";
 
+const fromAddress = (params, name, values) =>
+  values.find((value) => value.toLowerCase() === (params.get(name) || "").toLowerCase()) || "all";
+const personLabel = (user) =>
+  `${user?.name || "this user"}${user?.institutionalId ? ` (ID ${user.institutionalId})` : ""}`;
+
 export default function UserManagement() {
   const toast = useToast();
   const [params, setParams] = useSearchParams();
@@ -42,14 +48,14 @@ export default function UserManagement() {
   const linkedUserId = params.getAll("userId").length === 1 && /^[a-f\d]{24}$/i.test(params.get("userId") || "") ? params.get("userId") : null;
   const [users, setUsers] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, total: 0 });
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(params.get("search") || "");
   const [filters, setFilters] = useState({
-    search: "",
-    role: "all",
-    status: "all",
-    source: "all",
+    search: params.get("search") || "",
+    role: fromAddress(params, "role", ["student", "faculty"]),
+    status: fromAddress(params, "status", ["Active", "Inactive"]),
+    source: fromAddress(params, "source", ["csv", "manual"]),
   });
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(pageFromAddress(params));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [manualOpen, setManualOpen] = useState(false);
@@ -72,6 +78,14 @@ export default function UserManagement() {
       node.focus();
     }
   }, []);
+  const chosen = (value) => (value === "all" ? "" : value);
+  useAddressFilters({
+    search: filters.search,
+    role: chosen(filters.role),
+    status: chosen(filters.status),
+    source: chosen(filters.source),
+    page: pageInAddress(page),
+  });
   const toggleImport = (open) => {
     returnToImportButton.current = !open;
     setParams((current) => {
@@ -283,7 +297,7 @@ export default function UserManagement() {
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="user-accounts-title" className="section-title text-xl">User Accounts</h2>
         </div>
-      <div className="surface-card grid gap-3 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-[minmax(0,1fr)_11rem_11rem]">
+      <div role="group" aria-label="Account filters" className="surface-card grid gap-3 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-[minmax(0,1fr)_11rem_11rem]">
         <label
           htmlFor={searchId}
           className="text-sm font-semibold text-ink"
@@ -323,8 +337,8 @@ export default function UserManagement() {
           ]}
         />
         <details className="sm:col-span-2 lg:col-span-3">
-          <summary className="flex min-h-11 w-fit cursor-pointer items-center text-sm font-semibold text-maroon-800 hover:text-maroon-700">More filters</summary>
-          <div className="mt-3 max-w-xs">
+          <summary className="flex min-h-11 w-fit cursor-pointer items-center text-sm font-semibold text-maroon-800 hover:text-maroon-700">More filters{filters.source !== "all" ? " · 1 active" : ""}</summary>
+          <div className="mt-4 grid gap-4 border-t border-line pt-4 sm:grid-cols-2 lg:grid-cols-3">
             <Filter label="Account source" value={filters.source} disabled={busy}
               onChange={(value) => changeFilter("source", value)}
               options={[["all", "All sources (including legacy)"], ["csv", "CSV-created"], ["manual", "Manually created"]]} />
@@ -335,7 +349,7 @@ export default function UserManagement() {
         {error ? (
           <ErrorState message={error} onRetry={load} />
         ) : loading ? (
-          <Loading />
+          <Loading message="Loading accounts…" />
         ) : users.length === 0 ? (
           <EmptyState
             title={filters.search || filters.role !== "all" || filters.status !== "all" || filters.source !== "all" ? "No accounts match these filters." : "No accounts yet."}
@@ -401,7 +415,8 @@ export default function UserManagement() {
                   ))}
                 </tbody>
               </table></ResponsiveTable>
-            <Pagination
+            <div className="mt-4"><Pagination
+              card
               currentPage={pagination.page}
               totalItems={pagination.total}
               itemsPerPage={LIMIT}
@@ -410,7 +425,7 @@ export default function UserManagement() {
                 ++listRequest.current;
                 setPage(value);
               }}
-            />
+            /></div>
           </>
         )}
       </div>
@@ -441,7 +456,7 @@ export default function UserManagement() {
       <ConfirmDialog
         open={Boolean(resetTarget)}
         title="Reset password"
-        message="This will reset the user's password to their institutional ID and sign them out on all devices. They must choose a new password when they next sign in."
+        message={`This will reset the password of ${personLabel(resetTarget)} to their institutional ID. They can change it later in Account Settings.`}
         confirmLabel="Reset Password"
         loadingLabel="Resetting..."
         loading={busy}
@@ -457,10 +472,18 @@ export default function UserManagement() {
         }
         message={
           target?.accountStatus === "Active"
-            ? "Deactivate this account? The user will lose access to SOCConsult."
-            : "Activate this account? The user will regain access if the account is eligible."
+            ? `Deactivate the account of ${personLabel(target)}? They will lose access to SOCConsult.`
+            : `Activate the account of ${personLabel(target)}? They will regain access if the account is eligible.`
         }
-        supportingText="The account and its consultation records will be preserved."
+        supportingText={<>
+          {target?.accountStatus === "Active" && (
+            <span className="mb-2 block rounded-md border border-gold-200 bg-gold-50 p-3 text-ink">
+              Deactivating does not cancel consultations that are still open. Check for them first, and ask the other people involved to cancel or reschedule.{" "}
+              <Link className="inline-flex min-h-11 items-center font-semibold text-maroon-800 underline hover:text-maroon-700 sm:min-h-0" to={`/dean/consultations?${target.role === "student" ? "studentId" : "facultyId"}=${target._id}`}>See their consultations</Link>
+            </span>
+          )}
+          The account and its consultation records will be preserved.
+        </>}
         confirmLabel={
           target?.accountStatus === "Active" ? "Deactivate" : "Activate"
         }

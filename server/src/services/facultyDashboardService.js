@@ -19,8 +19,7 @@ const list = (filter, sort, limit) => Appointment.find(filter).select(projection
 
 export async function readFacultyDashboard(user, now = new Date()) {
   const owned = { faculty: user.id };
-  // Only requests from Students wait for this Faculty member.
-  const pending = { ...owned, status: "Pending", initiatedByRole: { $ne: "faculty" } };
+  const pending = { ...owned, status: "Pending" };
   const upcoming = { ...owned, status: "Confirmed", startAt: { $gt: now }, endAt: { $gt: now } };
   const today = { ...owned, status: { $in: todayStatuses }, ...getDateRangeFilter("today", now) };
   const [pendingCount, upcomingCount, attendance, next, todayTotal, todayRows, requests, notices] = await Promise.all([

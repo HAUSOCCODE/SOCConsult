@@ -411,6 +411,12 @@ export default function FindFaculty() {
                     ))}
                   </div>
                 )}
+                {!scheduleLoading && !scheduleError && schedules.length > 0 && (
+                  <div className="mt-5 flex flex-col gap-3 rounded-md border border-line bg-cream/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="min-w-0 text-sm text-stone-600">None of these times suit you? Ask for a different one.</p>
+                    <button type="button" className="btn-secondary shrink-0" onClick={() => { setAvailabilityOpen(false); setAlternativeOpen(true); }}>Request Another Schedule</button>
+                  </div>
+                )}
               </div>
             </section>
           </div>,

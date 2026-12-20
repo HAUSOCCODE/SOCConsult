@@ -10,8 +10,6 @@ import { login } from "../src/controllers/authController.js";
 import { env } from "../src/config/env.js";
 import { publicNotification } from "../src/services/notificationService.js";
 import { provisionedUser } from "../src/services/accountProvisioningService.js";
-import { fixture } from "./helpers/appointmentHarness.js";
-import { appointmentHttp } from "./helpers/appointmentHttp.js";
 
 const source = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const chain = value => ({ select() { return this; }, then(resolve, reject) { return Promise.resolve(value).then(resolve, reject); } });
@@ -40,18 +38,6 @@ test("removed registration APIs return 404 without database reads or account cre
     }
     assert.equal(calls, 0);
   } finally { await new Promise(resolve => server.close(resolve)); [User.findOne, User.findById, User.create] = originals; }
-});
-
-test("the unused delete-document route is gone and documents stay attached", async () => {
-  const h = await appointmentHttp();
-  try {
-    const record = fixture({ student: h.users.student.id, faculty: h.users.faculty.id,
-      supportingDocuments: [{ _id: "64b000000000000000000001", originalName: "notes.pdf", cloudinaryPublicId: "notes", cloudinaryUrl: "https://example.com/notes.pdf" }] });
-    h.state.appointments.push(record);
-    for (const role of ["student", "faculty", "dean"])
-      assert.equal((await h.request(`/appointments/${record._id}/documents/64b000000000000000000001`, role, "DELETE")).status, 404);
-    assert.equal(h.state.appointments[0].supportingDocuments.length, 1);
-  } finally { await h.close(); }
 });
 
 test("provisioned and legacy accounts use identical login and session eligibility without writes", async () => {

@@ -91,6 +91,15 @@ body,
   .toast-exit {
     animation-duration: 1ms;
   }
+  /* Smooth scrolling, the sliding menu and spinners stop too. */
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 @layer base {
   html {
@@ -141,7 +150,7 @@ body,
     @apply inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-md bg-maroon-800 px-5 py-2.5 text-center text-sm font-semibold leading-5 text-white shadow-sm transition-colors duration-200 hover:bg-maroon-700 focus-visible:ring-4 focus-visible:ring-maroon-200 disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-secondary {
-    @apply inline-flex min-h-10 max-w-full items-center justify-center gap-2 rounded-md border border-line bg-white px-4 py-2 text-center text-sm font-semibold leading-5 text-ink shadow-sm transition-colors duration-200 hover:border-maroon-200 hover:text-maroon-800 focus-visible:ring-2 focus-visible:ring-maroon-200 disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-11 [@media(pointer:coarse)]:min-h-11;
+    @apply inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-md border border-line bg-white px-4 py-2 text-center text-sm font-semibold leading-5 text-ink shadow-sm transition-colors duration-200 hover:border-maroon-200 hover:text-maroon-800 focus-visible:ring-2 focus-visible:ring-maroon-200 disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-action {
     @apply inline-flex min-h-9 max-w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-line bg-white px-3 text-center text-[13px] font-semibold leading-none text-ink transition-colors hover:border-maroon-200 hover:text-maroon-800 focus-visible:ring-2 focus-visible:ring-maroon-200 disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-11 [@media(pointer:coarse)]:min-h-11;
@@ -159,7 +168,17 @@ body,
     @apply inline-flex min-h-[30px] max-w-full items-center justify-center gap-1 whitespace-nowrap rounded-md border border-maroon-800 bg-maroon-800 px-2.5 text-center text-xs font-semibold leading-none text-white transition-colors hover:border-maroon-700 hover:bg-maroon-700 focus-visible:ring-2 focus-visible:ring-maroon-200 disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-11 [@media(pointer:coarse)]:min-h-11;
   }
   .field {
-    @apply w-full min-w-0 max-w-full rounded-md border border-line bg-white px-4 py-3 text-ink shadow-[0_1px_2px_rgba(26,7,9,0.04)] outline-none transition duration-200 placeholder:text-stone-400 hover:border-stone-300 focus:border-maroon-700 focus:ring-4 focus:ring-maroon-100 disabled:cursor-not-allowed disabled:bg-cream disabled:text-stone-500;
+    @apply w-full min-w-0 max-w-full rounded-md border border-line bg-white px-4 py-3 text-base font-normal text-ink shadow-[0_1px_2px_rgba(26,7,9,0.04)] outline-none transition duration-200 placeholder:text-stone-500 md:text-sm hover:border-stone-300 focus:border-maroon-700 focus:ring-4 focus:ring-maroon-100 disabled:cursor-not-allowed disabled:bg-cream disabled:text-stone-500;
+  }
+  /* Browsers give dropdowns and date boxes their own height; line them up with text fields. */
+  :where(select, input[type="date"], input[type="time"], input[type="datetime-local"]).field {
+    @apply h-[50px] py-0 md:h-[46px];
+  }
+  /* Red star after the name of a required field. The second line keeps screen readers from reading it out. */
+  .required-label::after {
+    @apply text-red-700;
+    content: " *";
+    content: " *" / "";
   }
   .panel {
     @apply w-full min-w-0 max-w-full rounded-[10px] border border-line bg-white p-4 shadow-[0_1px_2px_rgba(26,7,9,0.04)] sm:p-6;
@@ -283,6 +302,14 @@ body,
   display: none;
   width: 0;
   height: 0;
+}
+/* Scrolling menu without a scrollbar: a soft shade shows while there is more above or below. */
+.scroll-shade {
+  background:
+    linear-gradient(#fff 40%, rgb(255 255 255 / 0)) top / 100% 2.5rem no-repeat local,
+    linear-gradient(rgb(255 255 255 / 0), #fff 60%) bottom / 100% 2.5rem no-repeat local,
+    linear-gradient(rgb(26 7 9 / 0.18), rgb(26 7 9 / 0)) top / 100% 0.75rem no-repeat scroll,
+    linear-gradient(rgb(26 7 9 / 0), rgb(26 7 9 / 0.18)) bottom / 100% 0.75rem no-repeat scroll;
 }
 @media (max-width: 767px) {
   html,
@@ -523,6 +550,11 @@ body,
 .responsive-table-scroll th, .responsive-table-scroll td { overflow-wrap: break-word; }
 .responsive-table-scroll pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 button:focus-visible, a:focus-visible { outline: 2px solid #8A2436; outline-offset: 3px; }
+input[type="radio"]:focus-visible, input[type="checkbox"]:focus-visible { outline: 2px solid #8A2436; outline-offset: 2px; }
+/* iPhones zoom the page in when a field's text is smaller than 16px. */
+@media (max-width: 767px) {
+  :is(input, select, textarea):not([type="checkbox"], [type="radio"]) { font-size: 1rem; }
+}
 /* The workspace sidebar is light now, so its focus ring stays maroon. */
 aside button:focus-visible, aside a:focus-visible { outline-color: #681827; }
 @media (max-width: 639px) {

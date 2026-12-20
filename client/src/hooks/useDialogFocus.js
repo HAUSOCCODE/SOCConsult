@@ -20,10 +20,14 @@ export default function useDialogFocus(ref, {
 } = {}) {
   const latest = useRef({ onClose, busy, initialFocus, restoreTarget });
   latest.current = { onClose, busy, initialFocus, restoreTarget };
+  // Noted while rendering: a field with autoFocus takes the focus before the effect below runs.
+  const opener = useRef(null);
+  if (!open) opener.current = null;
+  else if (!opener.current && typeof document !== "undefined") opener.current = document.activeElement;
   useEffect(() => {
     const panel = ref.current;
     if (!open || !panel) return undefined;
-    const previous = latest.current.restoreTarget || document.activeElement;
+    const previous = latest.current.restoreTarget || opener.current;
     const layer = { panel };
     const scrollLock = Symbol("dialog-scroll-lock");
     layers.push(layer);

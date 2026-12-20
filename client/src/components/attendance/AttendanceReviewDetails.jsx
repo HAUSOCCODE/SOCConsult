@@ -66,13 +66,6 @@ export default function AttendanceReviewDetails({ recordId, onClose, onChanged }
             })}</div>
             {proofAvailable && <button type="button" className="btn-secondary" disabled={busy} onClick={openProof}>View consultation proof</button>}
           </section>
-          {data.dispute && <section className="space-y-3"><Heading>Dispute</Heading>
-            <div className="min-w-0 rounded-[10px] border border-line bg-cream/60 p-4"><Fields fields={[
-              ["Disputed by", data.dispute.role === "student" ? "Student" : "Faculty"],
-              ["Submitted · Asia/Manila", date(data.dispute.submittedAt)],
-              ["Dispute reason", data.dispute.reason || "The reason was not saved for this dispute."],
-            ]} /></div>
-          </section>}
           <section className="space-y-3"><Heading>Dean resolution</Heading>
             {data.state === "Unresolved" ? <AttendanceResolutionForm key={`${recordId}:${data.version}`} recordId={recordId} version={data.version} onBusy={changeBusy} onStale={() => setRetry(n => n + 1)} onSaved={result => { setSuccess(result.state === "Resolved" ? `Attendance record reviewed. Recorded outcome: ${result.finalOutcome}.` : "Review action saved. The case remains under review."); onChanged(); setRetry(n => n + 1); }} /> : <p role="status" className="text-sm text-stone-700">This record is already resolved. The final attendance decision cannot be changed.</p>}
           </section>

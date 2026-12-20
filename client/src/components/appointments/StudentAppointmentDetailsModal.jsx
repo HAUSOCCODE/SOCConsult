@@ -2,6 +2,7 @@ import CalendarDownload from "./CalendarDownload";
 import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Link } from "react-router-dom";
 import { StatusBadge } from "../UI";
 import SupportingDocumentViewer from "./SupportingDocumentViewer";
 import OnlineMeetingDetails from "./OnlineMeetingDetails";
@@ -10,6 +11,7 @@ import {
   getAppointmentDisplayStatus,
   getAppointmentStatusLabel,
   REQUEST_TIMEOUT_EXPLANATION,
+  TERMINAL_STATUSES,
 } from "../../utils/appointmentStatus";
 import { formatPersonName } from "../../utils/formatPersonName";
 import { api } from "../../api/apiClient";
@@ -33,7 +35,7 @@ const safeDate = (value, options) => {
   if (!value) return "Not scheduled yet";
   const date = new Date(value);
   return Number.isFinite(date.getTime())
-    ? date.toLocaleString("en-PH", { timeZone: "Asia/Manila", ...options })
+    ? date.toLocaleString("en-PH", { timeZone: "Asia/Manila", ...(options || { dateStyle: "medium", timeStyle: "short" }) })
     : "Not provided";
 };
 const clock = (value) =>
@@ -46,6 +48,7 @@ export default function StudentAppointmentDetailsModal({
   onRespondToFacultyRequest,
   onCancelConsultation,
   onAttendanceUpdated,
+  manageTo,
   outcomeMode = false,
   readOnly = false,
   historyMode = false,
@@ -173,7 +176,9 @@ export default function StudentAppointmentDetailsModal({
                 wide
               />
               <Detail label="Status" value={displayStatus} />
-              <Detail label="Final attendance outcome" value={appointment.attendanceSummary?.finalOutcome || "Unresolved / not verified"} />
+              {(appointment.attendanceSummary?.finalOutcome || ["Attendance Review", "Completed"].includes(appointment.status)) && (
+                <Detail label="Final attendance outcome" value={appointment.attendanceSummary?.finalOutcome || (appointment.status === "Attendance Review" ? "Waiting for the Dean's decision" : "Not recorded")} />
+              )}
               <Detail
                 label="Date Submitted"
                 value={safeDate(appointment.createdAt)}
@@ -197,7 +202,7 @@ export default function StudentAppointmentDetailsModal({
           </div>
 
           <RequestedAvailability appointment={appointment} />
-          <Section title={confirmedSchedule ? "Confirmed Schedule" : appointment.startAt ? historyMode ? "Recorded Appointment Schedule" : "Proposed Appointment Schedule" : "Confirmed Schedule"}>
+          <Section title={confirmedSchedule ? "Confirmed Schedule" : appointment.startAt ? historyMode ? "Recorded Appointment Schedule" : "Proposed Appointment Schedule" : "Schedule"}>
             <Detail
               label="Consultation Date"
               value={safeDate(appointment.startAt, {
@@ -240,7 +245,7 @@ export default function StudentAppointmentDetailsModal({
             <p className="rounded-md border border-orange-200 bg-orange-50 p-4 text-sm leading-6 text-orange-900">
               {attendance.workflow === "initiator_report" && attendance.initiatorRole === "faculty"
                 ? "Awaiting Faculty Outcome Report. The original Faculty requester is responsible for recording this meeting outcome."
-                : "Attendance submission is not currently available. Responses open after the consultation ends and remain subject to the backend response window."}
+                : "You can't send an attendance response right now. Responses open after the consultation ends and close at the deadline."}
             </p>
           )}
           {attendance?.ownResponse && <AttendanceResponseSummary attendance={attendance} />}
@@ -250,7 +255,7 @@ export default function StudentAppointmentDetailsModal({
             <AttendanceResponseSummary attendance={attendance} />
           )}
 
-          <StudentConsultationRecord appointmentId={appointmentId} />
+          {confirmedSchedule && <StudentConsultationRecord appointmentId={appointmentId} />}
 
           <OnlineMeetingDetails
             appointment={appointment}
@@ -295,7 +300,7 @@ export default function StudentAppointmentDetailsModal({
               />
             </Section>
           )}
-          {appointment.status === "Reschedule Proposed" && (
+          {appointment.status === "Reschedule Proposed" && appointment.startAt && (
             <Section title="Status Information">
               <Detail
                 label="Original Schedule"
@@ -409,6 +414,11 @@ export default function StudentAppointmentDetailsModal({
             <button type="button" onClick={onRespondToFacultyRequest} className="btn-primary w-full sm:w-auto">
               Respond to Faculty Request
             </button>
+          )}
+          {manageTo && !TERMINAL_STATUSES.includes(appointment.status) && (
+            <Link to={manageTo} className="btn-primary w-full sm:w-auto">
+              Open in Consultations
+            </Link>
           )}
           <button
             type="button"

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import Brand from "../Brand";
 import { useAuth } from "../../context/AuthContext";
+import { formatPersonName } from "../../utils/formatPersonName";
 import { uiErrorMessages } from "../../utils/safeUiErrors";
 const labels = {
   student: "Student",
@@ -19,7 +20,7 @@ export default function AuthPageContent({ role: fixedRole }) {
   const role = fixedRole || routeRole;
   const navigate = useNavigate();
   const location = useLocation();
-  const { login, loading } = useAuth();
+  const { login, logout, loading, user } = useAuth();
   const pending = useRef(false);
   const [form, setForm] = useState({ identifier: "", password: "" });
   const [show, setShow] = useState(false);
@@ -49,17 +50,17 @@ export default function AuthPageContent({ role: fixedRole }) {
         : new RegExp(`^/${logged.role}(?:/|$)`).test(from);
       navigate(allowedDestination ? from : `/${logged.role}/dashboard`, { replace: true });
     } catch (e) {
-      setError(role === "student" && e.status === 401 ? "Invalid email or password." : e.message);
+      setError(role === "student" && e.status === 401 ? "Invalid email or password." : e.status ? e.message : uiErrorMessages.network);
+      setBusy(false);
     } finally {
       pending.current = false;
-      setBusy(false);
     }
   };
   return (
     <main className="flex min-h-screen min-w-0 flex-col bg-cream text-ink">
       <div aria-hidden="true" className="pixel-divider" />
       <div className="container-page flex h-16 items-center lg:max-w-[75rem]">
-        <span className="flex items-center gap-2.5">
+        <Link to="/" aria-label="SOCConsult home" className="flex min-h-11 items-center gap-2.5">
           <span
             aria-hidden="true"
             className="grid h-7 w-7 shrink-0 place-items-center rounded-[4px] bg-maroon-800 font-display text-xs font-bold text-gold-300"
@@ -67,7 +68,7 @@ export default function AuthPageContent({ role: fixedRole }) {
             S
           </span>
           <Brand />
-        </span>
+        </Link>
       </div>
       <div className="flex min-w-0 flex-1 items-center justify-center px-4 pb-12 pt-4 sm:px-6 sm:pb-16">
         <div className="w-full min-w-0 max-w-[30rem]">
@@ -85,7 +86,7 @@ export default function AuthPageContent({ role: fixedRole }) {
           </div>
           {/* Visual-only overrides for the shared .field and .btn-primary
               classes inside this card; the form markup itself is unchanged. */}
-          <section className="mt-8 min-w-0 rounded-[10px] border border-line bg-white p-5 shadow-[0_24px_60px_-30px_rgba(26,7,9,0.35)] sm:p-8 [&_.btn-primary:hover]:translate-y-0 [&_.btn-primary:hover]:bg-maroon-700 [&_.btn-primary:hover]:shadow-sm [&_.btn-primary]:rounded-md [&_.btn-primary]:text-sm [&_.btn-primary]:font-semibold [&_.field:hover]:border-stone-300 [&_.field:focus]:border-maroon-700 [&_.field::placeholder]:text-stone-400 [&_.field]:rounded-md [&_.field]:border-line [&_.field]:font-normal [&_.field]:shadow-none [&_form>p]:text-stone-500">
+          <section className="mt-8 min-w-0 rounded-[10px] border border-line bg-white p-5 shadow-[0_24px_60px_-30px_rgba(26,7,9,0.35)] sm:p-8 [&_.btn-primary:hover]:translate-y-0 [&_.btn-primary:hover]:bg-maroon-700 [&_.btn-primary:hover]:shadow-sm [&_.btn-primary]:rounded-md [&_.btn-primary]:text-sm [&_.btn-primary]:font-semibold [&_.field:hover]:border-stone-300 [&_.field:focus]:border-maroon-700 [&_.field::placeholder]:text-stone-500 [&_.field]:rounded-md [&_.field]:border-line [&_.field]:font-normal [&_.field]:shadow-none [&_form>p]:text-stone-500">
           <Link
             to="/get-started"
             className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-stone-500 transition-colors hover:text-maroon-800"
@@ -96,11 +97,28 @@ export default function AuthPageContent({ role: fixedRole }) {
           <h2 className="mt-3 break-words font-display text-2xl font-semibold tracking-[-0.03em] text-ink sm:text-[1.75rem]">
             {labels[role]} Login
           </h2>
+          {/* Signed in already; "busy" keeps the form in place while a sign-in is opening its page. */}
+          {user && !busy ? (
+            <div className="mt-1.5 text-sm text-stone-600">
+              <p className="break-words">
+                You are already signed in as{" "}
+                <span className="font-semibold text-ink">{formatPersonName(user)}</span>{" "}
+                ({labels[user.role]}).
+              </p>
+              <Link to={`/${user.role}/dashboard`} className="btn-primary mt-6 w-full">
+                Go to Dashboard
+              </Link>
+              <button type="button" onClick={() => void logout()} className="btn-secondary mt-3 w-full">
+                Log out and use another account
+              </button>
+            </div>
+          ) : (
+          <>
           <p className="mt-1.5 text-sm text-stone-600">
             Welcome back. Enter your account details.
           </p>
           {error && (
-            <div className="mt-6 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+            <div role="alert" className="mt-6 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
               <p className="font-bold">{errorTitle(error)}</p>
               <p className="mt-1">{error}</p>
             </div>
@@ -119,6 +137,7 @@ export default function AuthPageContent({ role: fixedRole }) {
                     className="field"
                     required
                     type={role === "dean" ? "text" : "email"}
+                    autoComplete="username"
                     value={form.identifier}
                     onChange={(e) =>
                       setForm({
@@ -142,6 +161,7 @@ export default function AuthPageContent({ role: fixedRole }) {
                       className="field pr-12"
                       required
                       type={show ? "text" : "password"}
+                      autoComplete="current-password"
                       value={form.password}
                       onChange={(e) =>
                         setForm({
@@ -176,6 +196,8 @@ export default function AuthPageContent({ role: fixedRole }) {
                 Accounts are provided by the School of Computing.
               </p>
             </form>
+          </>
+          )}
           </section>
           <p className="mt-6 text-center text-xs text-stone-500">
             Holy Angel University · SOCConsult

@@ -22,18 +22,12 @@ function harness(t, size, rejectedRecipient) {
   t.mock.method(Appointment, "find", filter => {
     queries.push(filter);
     let limit;
-    const q = { select(projection) { assert.equal(projection, "student faculty initiatedByRole subject reason startAt endAt consultationMode location meetingPlatform status +reminderSentFor"); return q; },
+    const q = { select(projection) { assert.equal(projection, "student faculty initiatedByRole subject reason startAt endAt consultationMode location meetingPlatform status"); return q; },
       populate() { return q; },
       sort(sort) { assert.deepEqual(sort, { _id: 1 }); return q; }, limit(n) { limit = n; return q; },
       async lean() { return rows.filter(row => row.status === filter.status && row.startAt > filter.startAt.$gt &&
         row.startAt <= filter.startAt.$lte && (!filter._id || row._id > filter._id.$gt)).slice(0, limit); } };
     return q;
-  });
-  t.mock.method(Appointment, "updateOne", async (filter, changes, options) => {
-    assert.deepEqual(options, { timestamps: false }, "a reminder never looks like a change to the consultation");
-    const row = rows.find(row => row._id === filter._id && +row.startAt === +filter.startAt);
-    if (row) Object.assign(row, changes.$set);
-    return { modifiedCount: Number(Boolean(row)) };
   });
   t.mock.method(User, "findById", id => {
     const q = { select() { return q; }, session() { return q; }, async lean() { return { role: "faculty", email: `${id}@example.test` }; } };
@@ -76,17 +70,6 @@ test("stable reminder traversal reaches beyond 100 duplicates and blocked record
   const retry = await processConsultationReminders({ now });
   assert.deepEqual(retry, { scanned: 230, created: 1, skipped: 229, errors: 0, incomplete: 0 });
   assert.equal(h.email.length, 260); // persisted recipients never receive a second email
-});
-
-test("clearing notifications never brings a reminder back; a new schedule can have its own", async t => {
-  const h = harness(t, 1);
-  await processConsultationReminders({ now });
-  assert.equal(h.email.length, 2);
-  h.keys.clear(); // both people deleted the notification
-  assert.deepEqual(await processConsultationReminders({ now }), { scanned: 1, created: 0, skipped: 1, errors: 0, incomplete: 0 });
-  assert.equal(h.email.length, 2);
-  h.rows[0].startAt = new Date(+now + 7200000);
-  assert.equal((await processConsultationReminders({ now })).created, 1);
 });
 
 test("failed Student delivery does not block Faculty or later appointments", async t => {

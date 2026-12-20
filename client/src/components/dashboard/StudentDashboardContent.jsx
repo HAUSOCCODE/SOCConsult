@@ -13,6 +13,7 @@ import { useAuth } from "../../context/AuthContext";
 import { formatPersonName } from "../../utils/formatPersonName";
 import { EmptyState, ErrorState, Loading, StatusBadge } from "../UI";
 import { isRecoverableStudentError, safeStudentError } from "../../utils/studentUiErrors";
+import { TERMINAL_STATUSES } from "../../utils/appointmentStatus";
 
 const MANILA_DATE = new Intl.DateTimeFormat("en-PH", {
   timeZone: "Asia/Manila",
@@ -36,21 +37,21 @@ const STAT_CARDS = [
     label: "Upcoming Confirmed Consultations",
     helper: "Confirmed consultations ahead",
     icon: CalendarCheck2,
-    to: "/student/consultations",
+    to: "/student/consultations?tab=upcoming",
   },
   {
     key: "pendingCount",
     label: "Pending Requests",
     helper: "Waiting for Faculty response",
     icon: Clock3,
-    to: "/student/consultations",
+    to: "/student/consultations?tab=sent",
   },
   {
     key: "attendanceRequiredCount",
     label: "Attendance Updates Required",
-    helper: "Attendance responses you owe",
+    helper: "Consultations waiting for your response",
     icon: ClipboardCheck,
-    to: "/student/consultations",
+    to: "/student/consultations?tab=attendance",
   },
   {
     key: "unreadNotificationCount",
@@ -61,6 +62,9 @@ const STAT_CARDS = [
   },
 ];
 
+// Finished consultations open in History; open ones in Consultations.
+const recordPath = (consultation) =>
+  `/student/${TERMINAL_STATUSES.includes(consultation.status) ? "history" : "consultations"}?appointment=${consultation._id}`;
 const validDate = (value) => {
   const date = value ? new Date(value) : null;
   return date && Number.isFinite(date.getTime()) ? date : null;
@@ -107,11 +111,17 @@ export default function StudentDashboardContent() {
 
   if (error)
     return (
-      <ErrorState
-        message={error}
-        onRetry={() => setRetry((value) => value + 1)}
-        retryable={errorRetryable}
-      />
+      <div className="min-w-0 space-y-5">
+        <header>
+          <p className="eyebrow">Student</p>
+          <h1 className="page-title mt-2">Dashboard</h1>
+        </header>
+        <ErrorState
+          message={error}
+          onRetry={() => setRetry((value) => value + 1)}
+          retryable={errorRetryable}
+        />
+      </div>
     );
   if (!data) return <Loading />;
 
@@ -229,7 +239,7 @@ function NextConsultation({ consultation }) {
             <Detail label="Location / Platform" value={place} />
           </dl>
         </div>
-        <Link to="/student/consultations" className="btn-secondary shrink-0">
+        <Link to={recordPath(consultation)} className="btn-secondary shrink-0">
           View Details
         </Link>
       </div>
@@ -270,7 +280,7 @@ function RecentConsultations({ consultations }) {
             return (
               <Link
                 key={consultation._id}
-                to="/student/consultations"
+                to={recordPath(consultation)}
                 className="flex min-w-0 items-center gap-3 px-4 py-3.5 transition-colors hover:bg-cream sm:px-5"
               >
                 <div className="min-w-0 flex-1">

@@ -6,7 +6,7 @@ import { useToast } from "../../context/ToastContext";
 import ConfirmDialog from "../ConfirmDialog";
 import { safeStudentError } from "../../utils/studentUiErrors";
 import useDialogFocus from "../../hooks/useDialogFocus";
-import { hasConfirmedSchedule } from "../../utils/appointmentSchedule";
+import { hasConfirmedSchedule, requestedDateLabel } from "../../utils/appointmentSchedule";
 
 const validDate = (value) => {
   if (value == null) return null;
@@ -93,7 +93,7 @@ export default function StudentRescheduleResponseModal({ appointment, onClose, o
         </header>
         <div className="space-y-5 p-4 sm:p-6">
           <div className="grid min-w-0 gap-4 md:grid-cols-2">
-            <Schedule title={!appointment.startAt && appointment.requestedConsultationDate ? "Original Requested Date" : "Original Schedule"} requestedDate={!appointment.startAt ? appointment.requestedConsultationDate : undefined} startAt={appointment.startAt} endAt={appointment.endAt} mode={appointment.consultationMode} location={appointment.location} platform={appointment.meetingPlatform} accent="border-line bg-cream/60" />
+            <Schedule title={!appointment.startAt && appointment.requestedConsultationDate ? "Original Requested Date" : "Original Schedule"} requestedDate={!appointment.startAt && appointment.requestedConsultationDate ? requestedDateLabel(appointment.requestedConsultationDate) : undefined} startAt={appointment.startAt} endAt={appointment.endAt} mode={appointment.consultationMode} location={appointment.location} platform={appointment.meetingPlatform} accent="border-line bg-cream/60" />
             <Schedule title="Proposed Schedule" startAt={appointment.proposedStartAt} endAt={appointment.proposedEndAt} mode={appointment.proposedConsultationMode} location={appointment.proposedLocation} platform={appointment.proposedMeetingPlatform} accent="border-gold-200 bg-gold-100/60" />
           </div>
           <section className="rounded-[10px] border border-line p-4">

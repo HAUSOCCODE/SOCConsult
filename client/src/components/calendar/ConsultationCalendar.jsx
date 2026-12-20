@@ -29,7 +29,8 @@ const CALENDAR_CLASSES = {
 const FINAL_STATUSES = new Set(["Completed", "Rejected", "Cancelled", "Expired", "No Show"]);
 const calendarStatusLabel = (event) => event.kind !== "availability" && event.status === "Expired"
   ? getAppointmentStatusLabel(event.status)
-  : event.displayStatus || event.status;
+  // A calendar entry doesn't say who proposed the new time, so it doesn't name who has to answer.
+  : (event.displayStatus || event.status)?.replace("awaiting Student response", "waiting for a response");
 
 const dateKey = (value) => String(value || "").slice(0, 10);
 const addDays = (key, amount) => {

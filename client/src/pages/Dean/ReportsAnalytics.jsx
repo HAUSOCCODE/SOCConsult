@@ -214,13 +214,11 @@ export default function ReportsAnalytics() {
             </p>
           </div>
           </div>
-          <details className="rounded-md border border-line bg-cream/60 p-3 sm:p-4">
-            <summary className="flex min-h-11 cursor-pointer items-center rounded text-sm font-semibold text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-maroon-700">
-              More filters{[filters.status, filters.attendanceOutcome, filters.mode].filter(Boolean).length > 0 && ` (${
-                [filters.status, filters.attendanceOutcome, filters.mode].filter(Boolean).length
-              } active)`}
+          <details>
+            <summary className="flex min-h-11 w-fit cursor-pointer items-center text-sm font-semibold text-maroon-800 hover:text-maroon-700">
+              More filters{[filters.status, filters.attendanceOutcome, filters.mode].some(Boolean) ? ` · ${[filters.status, filters.attendanceOutcome, filters.mode].filter(Boolean).length} active` : ""}
             </summary>
-            <div className="mt-4 grid min-w-0 gap-4 text-sm font-semibold text-ink sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-4 grid min-w-0 gap-4 border-t border-line pt-4 text-sm font-semibold text-ink sm:grid-cols-2 lg:grid-cols-3">
           {[
             ["status", "Appointment status", APPOINTMENT_STATUSES],
             ["attendanceOutcome", "Attendance outcome", outcomes],

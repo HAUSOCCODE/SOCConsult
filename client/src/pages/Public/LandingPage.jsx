@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -12,7 +11,6 @@ import {
   LockKeyhole,
   Plus,
   ShieldCheck,
-  Users,
   Zap,
 } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -21,7 +19,7 @@ import {
   Footer,
   Navbar,
 } from "../../components/public/PublicLayout";
-import { api } from "../../api/apiClient";
+import useStartLink from "../../hooks/useStartLink";
 
 const features = [
   [
@@ -106,35 +104,7 @@ const socialPages = [
 ];
 
 export default function LandingPage() {
-  const [stats, setStats] = useState(null);
-  useEffect(() => {
-    api("/public/stats")
-      .then(setStats)
-      .catch(() =>
-        setStats({
-          activeRequests: 0,
-          completedConsultations: 0,
-          facultyCount: 0,
-          nextAvailableSlot: null,
-        }),
-      );
-  }, []);
-  const statItems = [
-    [Users, stats?.activeRequests, "Active Requests", "Pending faculty action"],
-    [
-      CheckCircle2,
-      stats?.completedConsultations,
-      "Completed",
-      "Consultations finished",
-    ],
-    [
-      CalendarDays,
-      stats?.facultyCount,
-      "Participating Faculty",
-      "Available in the system",
-    ],
-    [ShieldCheck, "Secure", "HAU Access", "Protected institutional workspace"],
-  ];
+  const start = useStartLink();
   return (
     <div className="min-w-0 bg-cream text-ink">
       <AnnouncementBar />
@@ -159,12 +129,12 @@ export default function LandingPage() {
               records, and notifications — all in one secure workspace.
             </p>
             <div className="mx-auto mt-8 grid w-full max-w-xs gap-3 min-[420px]:flex min-[420px]:max-w-none min-[420px]:justify-center">
-              <Link to="/get-started" className="btn-brand h-11 px-5">
-                Get Started <ArrowRight size={16} aria-hidden="true" />
+              <Link to={start.to} className="btn-brand h-11 px-5">
+                {start.label} <ArrowRight size={16} aria-hidden="true" />
               </Link>
-              <a href="#about" className="btn-brand-secondary h-11 px-5">
+              <Link to="/#about" className="btn-brand-secondary h-11 px-5">
                 Learn More
-              </a>
+              </Link>
             </div>
           </div>
 
@@ -174,7 +144,7 @@ export default function LandingPage() {
               className="pixel-stripe pointer-events-none absolute inset-x-0 top-12 hidden h-40 sm:block lg:h-[200px]"
             />
             <div className="relative mx-auto w-full max-w-[72rem] px-4 sm:px-10 lg:px-16">
-              <LiveOverview stats={stats} />
+              <OverviewPreview to={start.to} />
             </div>
           </div>
 
@@ -202,7 +172,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Dark section: campus-life intro, consultation flow, live stats */}
+        {/* Dark section: campus-life intro and consultation flow */}
         <section
           className="bg-ink py-16 text-white sm:py-20"
           aria-labelledby="campus-heading"
@@ -234,23 +204,6 @@ export default function LandingPage() {
                     </li>
                   ))}
                 </ol>
-              </div>
-              <div className="mt-12 grid min-w-0 grid-cols-1 gap-x-6 gap-y-8 border-t border-white/10 min-[480px]:grid-cols-2 pt-10 sm:mt-14 lg:grid-cols-4">
-                {statItems.map(([, value, label, supporting], index) => (
-                  <div key={label} className="min-w-0">
-                    <p
-                      className={`break-words font-display text-[2rem] font-semibold leading-none tracking-[-0.03em] ${index === statItems.length - 1 ? "text-gold-300" : "text-white"}`}
-                    >
-                      {value ?? "—"}
-                    </p>
-                    <p className="mt-3 break-words text-sm font-semibold text-white">
-                      {label}
-                    </p>
-                    <p className="mt-0.5 break-words text-sm text-white/60">
-                      {supporting}
-                    </p>
-                  </div>
-                ))}
               </div>
             </div>
           </div>
@@ -350,12 +303,12 @@ export default function LandingPage() {
                   consultation records, and follow-up activities into one
                   secure workspace.
                 </p>
-                <a
-                  href="#features"
+                <Link
+                  to="/#features"
                   className="btn-brand-secondary mt-7 h-11 border-white px-5 text-maroon-800 hover:border-gold-200 hover:bg-gold-50"
                 >
                   Explore features <ArrowRight size={16} aria-hidden="true" />
-                </a>
+                </Link>
               </div>
               <figure className="mx-auto w-full min-w-0 max-w-[560px] rounded-[10px] bg-white p-3 shadow-[0_30px_60px_-25px_rgba(26,7,9,0.6)] lg:max-w-none">
                 <div className="aspect-[16/10] overflow-hidden rounded-md bg-stone-200">
@@ -413,17 +366,17 @@ export default function LandingPage() {
             </p>
             <div className="mx-auto mt-8 grid w-full max-w-xs gap-3 min-[420px]:flex min-[420px]:max-w-none min-[420px]:justify-center">
               <Link
-                to="/get-started"
+                to={start.to}
                 className="btn-brand h-11 bg-ink px-5 hover:bg-maroon-900"
               >
-                Get Started <ArrowRight size={16} aria-hidden="true" />
+                {start.label} <ArrowRight size={16} aria-hidden="true" />
               </Link>
-              <a
-                href="#about"
+              <Link
+                to="/#about"
                 className="btn-brand-secondary h-11 border-transparent bg-gold-50 px-5 hover:border-transparent hover:bg-white"
               >
                 Learn More
-              </a>
+              </Link>
             </div>
           </div>
         </section>
@@ -433,12 +386,13 @@ export default function LandingPage() {
   );
 }
 
-function LiveOverview({ stats }) {
-  const nextSlot = stats
-    ? stats.nextAvailableSlot
-      ? `${stats.nextAvailableSlot.day} · ${stats.nextAvailableSlot.time}`
-      : "No schedule currently published"
-    : "Loading current availability...";
+// A static preview of how a consultation moves through the site. It shows no live numbers.
+const overviewSteps = [
+  ["Choose a schedule", "Pick an open time or suggest one."],
+  ["Get a response", "Faculty accepts or proposes another time."],
+  ["Meet and record", "Both sides keep the outcome on file."],
+];
+function OverviewPreview({ to }) {
   return (
     <aside className="relative mx-auto w-full max-w-5xl min-w-0 overflow-hidden rounded-[10px] border border-line bg-white shadow-[0_30px_70px_-30px_rgba(26,7,9,0.35)]">
       <div
@@ -472,64 +426,43 @@ function LiveOverview({ stats }) {
           <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
             <h2 className="min-w-0 break-words">
               <span className="block text-xs font-medium uppercase tracking-[0.12em] text-stone-500">
-                Live
+                How it works
               </span>{" "}
               <span className="mt-0.5 block font-display text-lg font-semibold tracking-[-0.02em] text-ink sm:text-xl">
                 Consultation Overview
               </span>
             </h2>
             <Link
-              to="/get-started"
+              to={to}
               className={`btn-brand min-h-8 gap-1.5 px-3 text-xs ${touchTarget}`}
             >
               <Plus size={14} aria-hidden="true" /> Book consultation
             </Link>
           </div>
-          <div className="mt-4 flex min-w-0 flex-col gap-1 rounded-md border border-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-            <p className="text-[13px] text-stone-500">
-              Next available consultation
-            </p>
-            <p className="min-w-0 break-words text-[13px] font-semibold text-ink sm:text-right">
-              {nextSlot}
-            </p>
-          </div>
-          <div className="mt-3 grid grid-cols-1 gap-3 min-[420px]:grid-cols-3">
-            <OverviewStat
-              value={stats?.activeRequests}
-              label="Active Requests"
-              tone="maroon"
-            />
-            <OverviewStat
-              value={stats?.completedConsultations}
-              label="Completed"
-              tone="gold"
-            />
-            <OverviewStat
-              value={stats?.facultyCount}
-              label="Participating Faculty"
-            />
-          </div>
+          <ol className="mt-4 grid grid-cols-1 gap-3 min-[560px]:grid-cols-3">
+            {overviewSteps.map(([title, text], index) => (
+              <li
+                key={title}
+                className={`min-w-0 rounded-md border p-4 ${index === 1 ? "border-gold-200 bg-gold-100/60" : "border-line bg-white"}`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`grid h-7 w-7 place-items-center rounded-[4px] font-display text-sm font-bold ${index === 1 ? "bg-gold-300 text-ink" : "bg-maroon-800 text-gold-300"}`}
+                >
+                  {index + 1}
+                </span>
+                <p className="mt-3 break-words text-sm font-semibold text-ink">
+                  {title}
+                </p>
+                <p className="mt-1 break-words text-xs leading-5 text-stone-600">
+                  {text}
+                </p>
+              </li>
+            ))}
+          </ol>
         </div>
       </div>
     </aside>
-  );
-}
-const overviewStatTones = {
-  default: { card: "border-line bg-white", value: "text-ink" },
-  maroon: { card: "border-line bg-white", value: "text-maroon-800" },
-  gold: { card: "border-gold-200 bg-gold-100/60", value: "text-gold-600" },
-};
-function OverviewStat({ value, label, tone = "default" }) {
-  const styles = overviewStatTones[tone] || overviewStatTones.default;
-  return (
-    <div className={`min-w-0 rounded-md border p-4 ${styles.card}`}>
-      <p
-        className={`break-words font-display text-2xl font-semibold leading-none tracking-[-0.03em] ${styles.value}`}
-      >
-        {value ?? "—"}
-      </p>
-      <p className="mt-2 break-words text-xs text-stone-600">{label}</p>
-    </div>
   );
 }
 function SectionHeading({ eyebrow, id, tone = "light", children }) {

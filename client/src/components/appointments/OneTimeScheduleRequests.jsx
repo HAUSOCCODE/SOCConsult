@@ -6,6 +6,7 @@ import { StatusBadge } from "../UI";
 import AppointmentRequestDetailsModal from "./AppointmentRequestDetailsModal";
 import { useToast } from "../../context/ToastContext";
 import { formatPersonName } from "../../utils/formatPersonName";
+import { formatDateOnly, manilaInputParts } from "../../utils/formatDateTime";
 
 const SAFE_APPROVAL_MESSAGES = new Set([
   "Choose a valid future date and time with a timezone.",
@@ -259,9 +260,9 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
                 <p className="mt-1 break-words text-sm text-stone-600">
                   {selected.reason}
                 </p>
-                <p className="mt-1 text-sm text-stone-600">Requested date: <strong>{selected.requestedConsultationDate || "Legacy request"}</strong> · Preferred mode: <strong>{selected.consultationMode || "Not provided"}</strong></p>
+                <p className="mt-1 text-sm text-stone-600">Requested date: <strong>{selected.requestedConsultationDate ? formatDateOnly(selected.requestedConsultationDate) : "Not recorded"}</strong> · Preferred mode: <strong>{selected.consultationMode || "Not provided"}</strong></p>
                 {selected.availableTimeSlots?.length ? <div className="mt-3 rounded-md border border-maroon-100 bg-maroon-50/60 p-3 text-sm"><p className="font-display font-semibold tracking-[-0.02em] text-ink">Student available times (Asia/Manila)</p><ul className="mt-1 list-disc space-y-1 pl-5">{selected.availableTimeSlots.map((slot, index) => <li key={`${slot.startTime}-${slot.endTime}-${index}`}>{displayTime(slot.startTime)} – {displayTime(slot.endTime)}</li>)}</ul></div>
-                  : <p className="mt-1 text-sm text-stone-600">Preferred time: <strong>{selected.requestedConsultationTime || "Not provided"}</strong></p>}
+                  : <p className="mt-1 text-sm text-stone-600">Preferred time: <strong>{selected.requestedConsultationTime ? displayTime(selected.requestedConsultationTime) : "Not provided"}</strong></p>}
               </header>
               <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-4 sm:px-6 sm:py-5">
                 <label className="mb-4 block max-w-sm text-sm font-semibold text-ink">Review Action
@@ -272,9 +273,10 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
                 </label>
                 <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
                   <label className="text-sm font-semibold text-ink">
-                    {reviewAction === "reschedule" ? "Proposed consultation date" : "Consultation date"}
+                    <span className="required-label">{reviewAction === "reschedule" ? "Proposed consultation date" : "Consultation date"}</span>
                     <input disabled={busy || (reviewAction === "approve" && Boolean(selected.requestedConsultationDate))}
                       type="date"
+                      min={manilaInputParts(new Date()).date}
                       className="field mt-1"
                       value={form.date}
                       onChange={(event) =>
@@ -283,7 +285,7 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
                     />
                   </label>
                   <label className="text-sm font-semibold text-ink">
-                    Start time (Asia/Manila)
+                    <span className="required-label">Start time (Asia/Manila)</span>
                     <input disabled={busy || (reviewAction === "approve" && Boolean(selected.requestedConsultationTime) && !selected.availableTimeSlots?.length)}
                       type="time"
                       className="field mt-1"
@@ -294,7 +296,7 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
                     />
                   </label>
                   <label className="text-sm font-semibold text-ink">
-                    Duration (minutes)
+                    <span className="required-label">Duration (minutes)</span>
                     <input disabled={busy}
                       type="number"
                       min="5"
@@ -310,7 +312,7 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
                     />
                   </label>
                   <label className="text-sm font-semibold text-ink">
-                    Mode
+                    <span className="required-label">Mode</span>
                     <select disabled={busy}
                       className="field mt-1"
                       value={form.mode}
@@ -324,7 +326,7 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
                   </label>
                   {form.mode === "Face-to-Face" ? (
                     <label className="text-sm font-semibold text-ink sm:col-span-2">
-                      Location
+                      <span className="required-label">Location</span>
                       <input disabled={busy}
                         className="field mt-1"
                         maxLength="150"
@@ -337,7 +339,7 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
                   ) : (
                     <>
                       <label className="text-sm font-semibold text-ink">
-                        Meeting platform
+                        <span className="required-label">Meeting platform</span>
                         <input disabled={busy}
                           className="field mt-1"
                           maxLength="100"
@@ -366,7 +368,7 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
                       </label>
                     </>
                   )}
-                  {reviewAction === "reschedule" && <label className="text-sm font-semibold text-ink sm:col-span-2">Reason for rescheduling (required)
+                  {reviewAction === "reschedule" && <label className="text-sm font-semibold text-ink sm:col-span-2"><span className="required-label">Reason for rescheduling</span>
                     <textarea disabled={busy} className="field mt-1 min-h-20 resize-y" maxLength="500" value={form.reason} onChange={event => setForm({ ...form, reason: event.target.value })} />
                   </label>}
                 </div>

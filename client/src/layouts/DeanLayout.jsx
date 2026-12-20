@@ -48,7 +48,7 @@ const personal = [
     path: "/dean/faculty/calendar",
   },
   {
-    icon: CalendarDays,
+    icon: ClipboardList,
     label: "Consultations / Requests",
     path: "/dean/faculty/consultations",
   },

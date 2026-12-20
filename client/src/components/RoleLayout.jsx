@@ -89,7 +89,10 @@ export default function RoleLayout({ role, navigation, workspaceLabel, notificat
   const navigate = useNavigate();
   const currentPage =
     navigation.find(({ path, activePaths = [] }) => location.pathname === path.split("?")[0] || activePaths.includes(location.pathname))?.label ||
-    ({ "/dean/appointments": "Appointments Management", "/dean/audit-logs": "Audit Logs", "/dean/faculty/calendar": "Consultation Calendar" }[location.pathname] || "Dashboard");
+    ({ "/dean/appointments": "Appointments Management", "/dean/audit-logs": "Audit Logs", "/dean/faculty/calendar": "Consultation Calendar" }[location.pathname] ||
+      (location.pathname.startsWith("/dean/attendance-review/") ? "Attendance Review" : "Dashboard"));
+  // The Notifications page refreshes itself and reports the unread count, so it is not asked twice.
+  const onNotifications = location.pathname === (notificationsPath || `/${role}/notifications`).split("?")[0];
   const displayName = formatPersonName(user);
   useEffect(() => setOpen(false), [location.pathname]);
   useEffect(() => {
@@ -112,13 +115,16 @@ export default function RoleLayout({ role, navigation, workspaceLabel, notificat
       if (Number.isFinite(nextUnreadCount)) setUnread(nextUnreadCount);
       else load();
     };
-    load();
     window.addEventListener(
       "notifications:updated",
       handleNotificationsUpdated,
     );
-    window.addEventListener("focus", load);
-    const timer = setInterval(load, 15000);
+    let timer;
+    if (!onNotifications) {
+      load();
+      window.addEventListener("focus", load);
+      timer = setInterval(load, 15000);
+    }
     return () => {
       clearInterval(timer);
       window.removeEventListener(
@@ -127,13 +133,20 @@ export default function RoleLayout({ role, navigation, workspaceLabel, notificat
       );
       window.removeEventListener("focus", load);
     };
-  }, []);
+  }, [onNotifications]);
   const signOut = () => {
     void logout();
     navigate("/", { replace: true });
   };
   return (
     <div className="flex min-h-screen w-full min-w-0 max-w-full bg-cream text-ink">
+      <button
+        type="button"
+        onClick={() => document.getElementById("main-content")?.focus()}
+        className="btn-primary sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60]"
+      >
+        Skip to content
+      </button>
       <button
         aria-label="Close navigation"
         tabIndex={-1}
@@ -146,7 +159,7 @@ export default function RoleLayout({ role, navigation, workspaceLabel, notificat
         role={!desktop && open ? "dialog" : undefined}
         aria-modal={!desktop && open ? true : undefined}
         aria-label="Workspace navigation"
-        className={`fixed inset-y-0 left-0 z-50 flex w-[min(18rem,calc(100vw-2rem))] max-w-full flex-col overflow-hidden border-r border-line bg-white text-ink shadow-2xl transition-[width,transform] duration-200 lg:translate-x-0 lg:shadow-none ${sidebarCollapsed ? "lg:w-20" : "lg:w-72"} ${open ? "translate-x-0" : "-translate-x-full"}`}
+        className={`fixed inset-y-0 left-0 z-50 flex w-[min(18rem,calc(100vw-2rem))] max-w-full flex-col overflow-hidden bg-white text-ink transition-[width,transform] duration-200 lg:translate-x-0 lg:shadow-[inset_-1px_0_0_#e8ddd3] ${sidebarCollapsed ? "lg:w-20" : "lg:w-72"} ${open ? "translate-x-0 shadow-2xl" : "-translate-x-full"}`}
       >
         <div aria-hidden="true" className="pixel-divider shrink-0" />
         <div
@@ -220,7 +233,8 @@ export default function RoleLayout({ role, navigation, workspaceLabel, notificat
             </div>
           </div>
         </SidebarTooltip>
-        <nav className="scrollbar-hide min-h-0 flex-1 space-y-1 overflow-y-auto p-3">
+        {role === "dean" && <div className="border-b border-line px-5 py-3 sm:hidden"><WorkspaceSwitcher /></div>}
+        <nav className="scrollbar-hide scroll-shade mr-px min-h-0 flex-1 space-y-1 overflow-y-auto p-3">
           {navigation.map(({ icon: Icon, label, path, activePaths = [] }) => (
             <SidebarTooltip key={path} label={label} enabled={sidebarCollapsed}>
               <NavLink
@@ -266,7 +280,7 @@ export default function RoleLayout({ role, navigation, workspaceLabel, notificat
       >
         <div aria-hidden="true" className="pixel-divider" />
         <header
-          className={`sticky top-0 z-30 flex items-center gap-3 ${role === "dean" ? "flex-wrap" : ""} border-b border-line bg-cream/95 backdrop-blur-sm md:min-h-20 md:px-6 md:py-3 xl:px-7 ${compactStudentHeader ? "min-h-16 px-4 py-2" : "min-h-20 px-3 py-3 min-[360px]:px-4 sm:px-5"}`}
+          className={`sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-cream/95 backdrop-blur-sm md:min-h-20 md:px-6 xl:px-7 ${role === "dean" ? "md:py-1.5" : "md:py-3"} ${compactStudentHeader ? "min-h-16 px-4 py-2" : "min-h-20 px-3 py-3 min-[360px]:px-4 sm:px-5"}`}
         >
           <button
             onClick={() => setOpen(true)}
@@ -290,7 +304,7 @@ export default function RoleLayout({ role, navigation, workspaceLabel, notificat
               {currentPage}
             </p>
           </div>
-          {role === "dean" && <div className="order-last w-full sm:order-none sm:w-auto sm:max-w-56"><WorkspaceSwitcher /></div>}
+          {role === "dean" && <div className="hidden sm:block sm:max-w-56"><WorkspaceSwitcher /></div>}
           <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
             <NavLink
               to={notificationsPath || `/${role}/notifications`}
@@ -308,9 +322,9 @@ export default function RoleLayout({ role, navigation, workspaceLabel, notificat
             />
           </div>
         </header>
-        <main className={`box-border mx-auto w-full min-w-0 max-w-[1600px] ${compactStudentHeader ? "p-4 md:p-6 xl:p-8" : "p-3 min-[360px]:p-4 sm:p-5 md:p-6 xl:p-8"}`}>
+        <main id="main-content" tabIndex={-1} className={`box-border mx-auto w-full focus:outline-none min-w-0 max-w-[1600px] ${compactStudentHeader ? "p-4 md:p-6 xl:p-8" : "p-3 min-[360px]:p-4 sm:p-5 md:p-6 xl:p-8"}`}>
           <div className="w-full min-w-0 max-w-full">
-            <PageErrorBoundary key={location.pathname}>
+            <PageErrorBoundary key={location.pathname} dashboard={`/${role}/dashboard`}>
               <Outlet />
             </PageErrorBoundary>
           </div>

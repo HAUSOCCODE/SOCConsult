@@ -35,6 +35,8 @@ export default function Pagination({
   onPageChange,
   itemLabel = "records",
   itemsPerPage = ITEMS_PER_PAGE,
+  card = false,
+  disabled = false,
 }) {
   const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
   const page = Math.min(Math.max(currentPage, 1), totalPages);
@@ -46,7 +48,7 @@ export default function Pagination({
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-2.5 border-t border-line bg-white px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+    <div className={`flex min-w-0 flex-col gap-2.5 border-line bg-white px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4 ${card ? "rounded-[10px] border" : "border-t"}`}>
       <p className="text-center text-xs text-stone-500 sm:text-left">
         Showing {start}–{end} of {totalItems} {itemLabel}
       </p>
@@ -57,7 +59,7 @@ export default function Pagination({
         <button
           type="button"
           onClick={() => changePage(page - 1)}
-          disabled={page === 1}
+          disabled={disabled || page === 1}
           className="btn-action-sm disabled:border-line disabled:bg-cream disabled:text-stone-400 disabled:opacity-100"
         >
           Previous
@@ -75,6 +77,7 @@ export default function Pagination({
             <button
               key={item}
               type="button"
+              disabled={disabled}
               onClick={() => changePage(item)}
               aria-label={`Page ${item}`}
               aria-current={item === page ? "page" : undefined}
@@ -87,7 +90,7 @@ export default function Pagination({
         <button
           type="button"
           onClick={() => changePage(page + 1)}
-          disabled={page === totalPages}
+          disabled={disabled || page === totalPages}
           className="btn-action-sm disabled:border-line disabled:bg-cream disabled:text-stone-400 disabled:opacity-100"
         >
           Next

@@ -322,7 +322,7 @@ export async function resetManagedUserPassword(id, body, actor, expectedVersion)
     let updated;
     await session.withTransaction(async () => {
       const current = await User.findOne({ _id: id, role: { $in: managedRoles } })
-        .select(`${fields} registrationStatus authRevision`).session(session).lean();
+        .select(`${fields} registrationStatus`).session(session).lean();
       if (!current) throw new ManagementError(fail(404, "User not found."));
       if (publicManagedUser(current).version !== (version === "null" ? null : version))
         throw new ManagementError(conflict());
@@ -338,14 +338,12 @@ export async function resetManagedUserPassword(id, body, actor, expectedVersion)
         _id: id, role: current.role, accountStatus: current.accountStatus,
         registrationStatus: current.registrationStatus === null ? { $eq: null, $exists: true } : exact(current.registrationStatus), updatedAt: exact(current.updatedAt),
         institutionalId: exact(current.institutionalId), studentId: exact(current.studentId), employeeId: exact(current.employeeId),
-        authRevision: current.authRevision ?? null,
-      }, { $set: { password, passwordResetAt: timestamp, passwordChangedAt: timestamp, updatedAt: timestamp,
-        // Every session the user still has open ends with the old password.
-        authRevision: (current.authRevision ?? 0) + 1 } },
+      }, { $set: { password, passwordResetAt: timestamp, passwordChangedAt: timestamp, updatedAt: timestamp } },
       { new: true, runValidators: true, timestamps: false, session }).select("name firstName middleName lastName email role").lean();
       if (!updated) throw new ManagementError(conflict());
       await recordPasswordResetAudit({ user: updated, actor, timestamp, session });
     }, { readConcern: { level: "snapshot" }, writeConcern: { w: "majority" }, maxCommitTimeMS: 30000 });
+    // Existing JWTs retain normal expiry; authentication has no password-based revocation.
     return { statusCode: 200, body: { message: "Password reset successfully.", user: {
       _id: String(updated._id), name: formatFullName(updated), email: updated.email || "", role: updated.role,
     } } };

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/apiClient";
 import { studentAvailabilityError } from "../../utils/studentUiErrors";
+import { manilaInputNow } from "../../utils/formatDateTime";
 
 const emptyForm = { startAt: "", endAt: "", isActive: true };
 
@@ -86,12 +87,12 @@ export default function StudentAvailabilityForm({ editing, onCancel, onSaved }) 
       {error && <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       <form onSubmit={submit} className="mt-4 min-w-0 space-y-4">
         <label className="block min-w-0 text-sm font-semibold text-ink">
-          Start date/time
-          <input className="field mt-1.5 block w-full min-w-0" type="datetime-local" required value={form.startAt} onChange={(event) => setForm({ ...form, startAt: event.target.value })} />
+          <span className="required-label">Start date/time</span>
+          <input className="field mt-1.5 block w-full min-w-0" type="datetime-local" min={manilaInputNow()} required value={form.startAt} onChange={(event) => setForm({ ...form, startAt: event.target.value })} />
         </label>
         <label className="block min-w-0 text-sm font-semibold text-ink">
-          End date/time
-          <input className="field mt-1.5 block w-full min-w-0" type="datetime-local" required value={form.endAt} onChange={(event) => setForm({ ...form, endAt: event.target.value })} />
+          <span className="required-label">End date/time</span>
+          <input className="field mt-1.5 block w-full min-w-0" type="datetime-local" min={form.startAt || manilaInputNow()} required value={form.endAt} onChange={(event) => setForm({ ...form, endAt: event.target.value })} />
         </label>
         <label className="flex min-h-11 items-center gap-2.5 text-sm text-stone-700">
           <input className="h-4 w-4 accent-maroon-800" type="checkbox" checked={form.isActive} onChange={(event) => setForm({ ...form, isActive: event.target.checked })} />

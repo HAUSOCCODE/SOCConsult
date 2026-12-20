@@ -15,14 +15,11 @@ import taskRoutes from "./routes/taskRoutes.js";
 import facultyRoutes from "./routes/facultyRoutes.js";
 import studentAvailabilityRoutes from "./routes/studentAvailabilityRoutes.js";
 import calendarRoutes from "./routes/calendarRoutes.js";
-import jobRoutes from "./routes/jobRoutes.js";
 import { errorHandler, notFound } from "./middleware/errorHandler.js";
 
 import { accountNoStore } from "./middleware/accountSecurity.js";
 
 const app = express();
-// Vercel puts the visitor's address in X-Forwarded-For. Without this, everyone looks like one visitor.
-app.set("trust proxy", 1);
 app.use(accountNoStore);
 app.use(helmet());
 app.use(cors({ origin: env.clientUrl }));
@@ -43,7 +40,6 @@ app.use("/api/tasks", taskRoutes);
 app.use("/api/faculty", facultyRoutes);
 app.use("/api/student-availability", studentAvailabilityRoutes);
 app.use("/api/calendar", calendarRoutes);
-app.use("/api/jobs", jobRoutes);
 app.use(notFound);
 app.use(errorHandler);
 export default app;

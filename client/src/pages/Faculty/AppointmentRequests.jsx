@@ -5,6 +5,8 @@ import { api } from "../../api/apiClient";
 import { EmptyState, ErrorState, Loading, StaleNotice, StatusBadge } from "../../components/UI";
 import AppointmentRequestDetailsModal from "../../components/appointments/AppointmentRequestDetailsModal";
 import OneTimeScheduleRequests from "../../components/appointments/OneTimeScheduleRequests";
+import Pagination from "../../components/Pagination";
+import { preferredTimeLabel, requestedDateLabel } from "../../utils/appointmentSchedule";
 import { formatManilaDisplay } from "../../utils/formatDateTime";
 import { useToast } from "../../context/ToastContext";
 import { isRecoverableUiError, safeUiError } from "../../utils/safeUiErrors";
@@ -61,7 +63,7 @@ export default function AppointmentRequests({ embedded = false, directOnly = fal
     if (busyRef.current) return;
     detailRequest.current?.abort(); setSelectedId(""); setDetail({}); setRejecting(false); setNote(""); setConfirming(false); setDecisionError("");
     if (linkedAppointment) { const next = new URLSearchParams(window.location?.search || ""); next.delete("appointment");
-      window.history?.replaceState(null, "", `${window.location?.pathname || ""}${next.size ? `?${next}` : ""}${window.location?.hash || ""}`); }
+      window.history?.replaceState(window.history.state, "", `${window.location?.pathname || ""}${next.size ? `?${next}` : ""}${window.location?.hash || ""}`); }
     onDirectClose?.();
   };
   const open = async id => {
@@ -112,22 +114,20 @@ export default function AppointmentRequests({ embedded = false, directOnly = fal
       {!list.data?.requests.length ? <EmptyState title={status === "Pending" ? "No pending consultation requests." : "No appointment requests match this filter."} text="New matching requests will appear here." /> : <div className="grid min-w-0 gap-3 lg:grid-cols-2">
         {list.data.requests.map(request => <article key={request._id} className="surface-card space-y-2 p-4 text-sm text-stone-600 sm:p-5">
           <h2 className="break-words font-display text-lg font-semibold leading-snug tracking-[-0.02em] text-ink">{request.student.name}</h2>
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-gold-700">{request.initiatedByRole === "faculty" ? "Requested by You" : "Requested by Student"}</p>
           <StatusBadge appointment status={request.status} allowWrap />
+          {request.initiatedByRole === "faculty" && request.status === "Pending" && <p>Waiting for the Student to answer.</p>}
           <p className="break-words"><strong className="text-ink">Subject / Course:</strong> {request.subject}</p>
           <p className="whitespace-pre-wrap break-words"><strong className="text-ink">Consultation Concern:</strong> {request.reason}</p>
-          <p>{request.requestedConsultationDate ? `Requested date: ${request.requestedConsultationDate}` : `Requested schedule: ${timestamp(request.startAt)}${request.endAt ? ` - ${timestamp(request.endAt)}` : ""}`}</p>
-          {request.requestedConsultationTime && <p>Preferred time: {request.requestedConsultationTime} (Asia/Manila)</p>}
+          <p>{request.requestedConsultationDate ? `Requested date: ${requestedDateLabel(request.requestedConsultationDate)}` : `Requested schedule: ${timestamp(request.startAt)}${request.endAt ? ` - ${timestamp(request.endAt)}` : ""}`}</p>
+          {request.requestedConsultationTime && <p>Preferred time: {preferredTimeLabel(request.requestedConsultationTime)} (Asia/Manila)</p>}
           <p>Mode: {request.consultationMode || "Not scheduled"}</p>
           <p>Submitted: {request.createdAt ? timestamp(request.createdAt) : "Not available"}</p>
           <p>{request.hasSupportingDocuments ? "Supporting document attached" : "No supporting documents"}</p>
           <div className="border-t border-line pt-3"><button className="btn-secondary" onClick={() => void open(request._id)}>View Details</button></div>
         </article>)}
       </div>}
-      <nav aria-label="Request pagination" className="flex flex-wrap items-center justify-center gap-3">
-        <p className="text-sm text-stone-600">{list.data?.pagination.total || 0} requests | Page {page} of {Math.max(1, list.data?.pagination.totalPages || 0)}</p>
-        <button className="btn-secondary" disabled={page <= 1} onClick={() => setPage(value => value - 1)}>Previous</button>
-        <button className="btn-secondary" disabled={page >= (list.data?.pagination.totalPages || 0)} onClick={() => setPage(value => value + 1)}>Next</button>
-      </nav>
+      {list.data?.pagination.total > 0 && <Pagination card currentPage={page} totalItems={list.data.pagination.total} itemsPerPage={list.data.pagination.limit} itemLabel="requests" onPageChange={setPage} />}
     </>}
     </>}
     {selectedId && !appointment && <RequestLoadingDialog loading={detail.loading} onClose={close} onRetry={() => void open(selectedId)} />}

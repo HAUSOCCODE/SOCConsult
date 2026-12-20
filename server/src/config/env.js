@@ -36,9 +36,6 @@ export const env = {
   smtpUser: process.env.SMTP_USER,
   smtpPass: process.env.SMTP_PASS,
   emailFrom: process.env.EMAIL_FROM,
-  // Scheduled jobs: the shared secret, and the switch that lets them change anything.
-  cronSecret: (process.env.CRON_SECRET || "").trim(),
-  jobsLive: process.env.JOBS_LIVE?.trim() === "true",
 };
 
 export function validateEnv() {

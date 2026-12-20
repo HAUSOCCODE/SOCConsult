@@ -67,8 +67,7 @@ support retries and concurrent workers. Overdue Confirmed records can open and
 enter review in the same transaction. Invalid policy/schedule records are skipped
 without rewriting history and require operator investigation. Output is numeric
 aggregate counts only; errors or incomplete sweeps return nonzero. The command
-does not load .env. No processor executes from startup, setInterval or an ordinary read.
-The protected jobs endpoint also runs it (DEPLOY-01 in CORE02.md).
+does not load .env. No processor executes from GET, startup, or setInterval.
 
 The submission transaction can open an ended Confirmed record before the job has
 visited it, producing the same System history, audit and opening notifications.
@@ -97,8 +96,9 @@ Before enabling attendance in staging/production:
    rollback on required event failure, and exactly one finalization. Mock tests are
    not proof of database uniqueness or real isolation behavior.
 4. Review historical exceptions separately. Do not backfill deadlines without approval.
-5. Expiration and attendance are scheduled together on Vercel (DEPLOY-01 in CORE02.md).
-   Monitor failed and incomplete runs, and verify retries.
+5. As a later deployment action, externally schedule **both** `appointments:expire`
+   and `appointments:attendance` (suggested five-minute interval), monitor aggregate
+   failures/incomplete runs, and verify retries. No external scheduler is configured here.
 
 ## Reporting and validation
 

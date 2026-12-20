@@ -21,7 +21,6 @@ test("list uses owner match, database filtering, stable sorting and bounded pagi
     for (const status of ["Pending", "Reschedule Proposed", "Confirmed", "Rejected", "Cancelled", "Expired", "All"]) {
       Appointment.aggregate = pipeline => {
         assert.equal(String(pipeline[0].$match.faculty), id);
-        assert.deepEqual(pipeline[0].$match.initiatedByRole, { $ne: "faculty" }, "requests this Faculty member sent are not incoming");
         assert.equal(pipeline[0].$match.status, status === "All" ? undefined : status);
         const records = pipeline[1].$facet.records;
         assert.deepEqual(records.find(x => x.$sort).$sort, status === "Pending" ? { requestUnscheduled: 1, requestStartSort: 1, _id: 1 } : { createdAt: -1, _id: -1 });

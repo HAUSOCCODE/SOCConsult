@@ -3,9 +3,10 @@ import { formatManilaDisplay } from "../../utils/formatDateTime";
 import ResponsiveTable from "../../components/ResponsiveTable";
 import AttendanceSummary from "../../components/appointments/AttendanceSummary";
 import { useEffect, useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "../../api/apiClient";
-import { Loading, ErrorState, StatusBadge } from "../../components/UI";
+import { Loading, ErrorState, StaleNotice, StatusBadge } from "../../components/UI";
 
 const dateLabel = (value) =>
   value
@@ -22,6 +23,20 @@ export default function DeanDashboard() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [retry, setRetry] = useState(0);
+  const [rangeError, setRangeError] = useState("");
+  const changeDraft = (key) => (event) => {
+    setRangeError("");
+    setDraft({ ...draft, [key]: event.target.value });
+  };
+  const applyRange = (event) => {
+    event.preventDefault();
+    const days = (Date.parse(`${draft.end}T00:00:00Z`) - Date.parse(`${draft.start}T00:00:00Z`)) / 86400000;
+    if (!(days >= 0 && days < 366)) {
+      setRangeError(days < 0 ? "Choose an end date on or after the start date." : "Choose a range of up to 366 days.");
+      return;
+    }
+    setSelection({ ...draft });
+  };
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
@@ -57,58 +72,55 @@ export default function DeanDashboard() {
           School of Computing account and consultation summaries.
         </p>
       </header>
-      <form aria-describedby={error ? "dashboard-range-error" : undefined}
+      <form aria-describedby={rangeError ? "dashboard-range-error" : undefined}
         className="surface-card flex flex-wrap items-end gap-3 p-4 sm:p-5"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setSelection({ ...draft });
-        }}
+        noValidate
+        onSubmit={applyRange}
       >
         <label className="text-sm font-semibold text-ink">
           Start date
-          <input aria-describedby={error ? "dashboard-range-error" : undefined}
+          <input aria-describedby={rangeError ? "dashboard-range-error" : undefined}
             aria-label="Start date"
             type="date"
             required
             value={draft.start}
-            onChange={(event) =>
-              setDraft({ ...draft, start: event.target.value })
-            }
+            onChange={changeDraft("start")}
             className="field mt-1.5 block h-11 py-2"
           />
         </label>
         <label className="text-sm font-semibold text-ink">
           End date
-          <input aria-describedby={error ? "dashboard-range-error" : undefined}
+          <input aria-describedby={rangeError ? "dashboard-range-error" : undefined}
             aria-label="End date"
             type="date"
             required
             min={draft.start}
             value={draft.end}
-            onChange={(event) =>
-              setDraft({ ...draft, end: event.target.value })
-            }
+            onChange={changeDraft("end")}
             className="field mt-1.5 block h-11 py-2"
           />
         </label>
         <button className="btn-primary" disabled={!draft.start || !draft.end}>
           Apply range
         </button>
+        {rangeError && <p id="dashboard-range-error" role="alert" className="w-full text-sm font-semibold text-red-700">{rangeError}</p>}
         <p className="w-full text-xs text-stone-500">
           Asia/Manila · Maximum 366 inclusive days. Account totals are current
           totals.
         </p>
       </form>
-      {loading ? (
+      {loading && !data ? (
         <Loading />
-      ) : error ? (
-        <div id="dashboard-range-error"><ErrorState
+      ) : error && !data ? (
+        <ErrorState
           message={error}
           onRetry={() => setRetry((value) => value + 1)}
-        /></div>
+        />
       ) : (
         data && (
           <>
+            {loading && <p role="status" className="text-sm text-stone-600">Updating…</p>}
+            {error && <div className="flex flex-wrap items-center gap-3"><StaleNotice /><button type="button" className="btn-secondary" onClick={() => setRetry((value) => value + 1)}>Try again</button></div>}
             <p role="status" className="sr-only">Dashboard updated for {formatDateOnly(data.range.start)} to {formatDateOnly(data.range.end)}.</p>
             {/* Ink summary strip, like the landing's dark section; "Pending requests" is the gold stat the Dean acts on. */}
             <section aria-label="Consultation statistics" className="ink-panel px-5 py-6 sm:px-8 sm:py-8">
@@ -122,15 +134,18 @@ export default function DeanDashboard() {
                 <InkStat
                   label="Total appointments"
                   value={data.consultations.total}
+                  to={monitoringPath(data.range)}
                 />
                 <InkStat
                   label="Pending requests"
                   value={data.consultations.byStatus.pending}
+                  to={monitoringPath(data.range, "Pending")}
                   highlight
                 />
                 <InkStat
                   label="Finalized records (all outcomes)"
                   value={data.consultations.byStatus.completed}
+                  to={monitoringPath(data.range, "Completed")}
                 />
               </div>
               {data.consultations.total === 0 && (
@@ -154,10 +169,12 @@ export default function DeanDashboard() {
                 <Card
                   label="Active Student accounts"
                   value={data.accounts.activeStudents}
+                  to="/dean/users?role=student&status=active"
                 />
                 <Card
                   label="Active Faculty accounts"
                   value={data.accounts.activeFaculty}
+                  to="/dean/users?role=faculty&status=active"
                 />
               </div>
             </section>
@@ -201,7 +218,7 @@ export default function DeanDashboard() {
                           </td>
                           <td className="px-3 py-2.5">{batch.successfulRows}</td>
                           <td className="px-3 py-2.5">{batch.failedRows}</td>
-                          <td className="px-3 py-2.5"><StatusBadge status={batch.status} compact /></td>
+                          <td className="px-3 py-2.5"><StatusBadge status={batch.status === "completed" ? "Completed" : batch.status} compact /></td>
                         </tr>
                       ))}
                     </tbody>
@@ -271,20 +288,23 @@ export default function DeanDashboard() {
   );
 }
 // Overview stat card from the landing mockup (value shown above its label).
-function Card({ label, value }) {
+function Card({ label, value, to }) {
   return (
-    <article className="stat-card flex flex-col-reverse justify-end">
+    <Link to={to} className="stat-card flex flex-col-reverse justify-end transition-colors hover:border-maroon-200 focus-visible:ring-2 focus-visible:ring-maroon-200">
       <p className="stat-label">{label}</p>
       <p className="stat-value text-[2rem]">{value}</p>
-    </article>
+    </Link>
   );
 }
+// The same records in Consultation Monitoring (it filters by request date too).
+const monitoringPath = ({ start, end }, status) =>
+  `/dean/consultations?${new URLSearchParams({ ...(status && { status }), start, end })}`;
 // Number on the ink summary strip; the highlighted one is gold-300.
-function InkStat({ label, value, highlight = false }) {
+function InkStat({ label, value, to, highlight = false }) {
   return (
-    <article className="flex min-w-0 flex-col-reverse justify-end">
-      <p className="mt-3 break-words text-sm font-semibold text-white/80">{label}</p>
+    <Link to={to} className="-mx-2 flex min-h-11 min-w-0 flex-col-reverse justify-end rounded-md px-2 py-2 transition-colors hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-gold-300">
+      <p className="mt-3 flex items-center gap-1 break-words text-sm font-semibold text-white/80">{label}<ChevronRight size={15} aria-hidden="true" className="shrink-0 text-gold-300" /></p>
       <p className={`break-words font-display text-[2rem] font-semibold leading-none tracking-[-0.03em] ${highlight ? "text-gold-300" : "text-white"}`}>{value}</p>
-    </article>
+    </Link>
   );
 }

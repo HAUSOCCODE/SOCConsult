@@ -44,6 +44,11 @@ export function manilaInputParts(value) {
   }).formatToParts(parsed).map(({ type, value }) => [type, value]));
   return { date: parts.year + "-" + parts.month + "-" + parts.day, time: parts.hour + ":" + parts.minute };
 }
+// Value for the "min" of a date-and-time field: the current minute in Manila.
+export const manilaInputNow = () => {
+  const { date, time } = manilaInputParts(new Date());
+  return `${date}T${time}`;
+};
 export function parseManilaInput(date, time) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return null;
   const parsed = new Date(date + "T" + time + ":00+08:00");

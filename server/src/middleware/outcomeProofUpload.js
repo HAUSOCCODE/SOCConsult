@@ -8,8 +8,7 @@ export const detectOutcomeProofType = buffer => {
   if (buffer?.length >= 12 && buffer.toString("ascii", 0, 4) === "RIFF" && buffer.toString("ascii", 8, 12) === "WEBP") return "image/webp";
   return null;
 };
-// Vercel refuses requests over 4.5 MB.
-const upload = multer({ storage: multer.memoryStorage(), limits: { files: 1, fileSize: 4 * 1024 * 1024 },
+const upload = multer({ storage: multer.memoryStorage(), limits: { files: 1, fileSize: 5 * 1024 * 1024 },
   fileFilter: (_req, file, done) => {
     const expected = types.get(path.extname(file.originalname).toLowerCase());
     done(expected && expected === file.mimetype.toLowerCase() ? null : new Error("INVALID_OUTCOME_PROOF"), Boolean(expected));
@@ -17,7 +16,7 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { files: 1, fil
 
 export function outcomeProofUpload(req, res, next) {
   upload(req, res, error => {
-    if (error?.code === "LIMIT_FILE_SIZE") return res.status(400).json({ message: "Consultation proof must be 4 MB or smaller." });
+    if (error?.code === "LIMIT_FILE_SIZE") return res.status(400).json({ message: "Consultation proof must be 5 MB or smaller." });
     if (error?.code === "LIMIT_UNEXPECTED_FILE" || error?.message === "INVALID_OUTCOME_PROOF")
       return res.status(400).json({ message: "Upload a JPEG, PNG, or WebP consultation proof." });
     if (error) return next(error);

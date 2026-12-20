@@ -44,26 +44,12 @@ test("Student failures share one private contract; legacy successes retain exact
       const success = await attempt(); assert.equal(success.statusCode, 200);
       const payload = jwt.verify(success.body.token, env.jwtSecret);
       assert.equal(payload.sub, id); assert.equal(payload.exp - payload.iat, 8 * 3600);
-      assert.deepEqual(Object.keys(payload).sort(), ["authRevision", "exp", "iat", "jti", "sub"]);
+      assert.deepEqual(Object.keys(payload).sort(), ["authRevision", "exp", "iat", "sub"]);
       assert.equal(payload.authRevision, 0);
       assert.equal(success.body.user.password, undefined); assert.equal(success.body.user.registrationStatus, undefined);
       assert.deepEqual(account, before, "login never normalizes legacy accounts");
     }
   } finally { [User.findOne, AuditLog.create, bcrypt.compare, User.findById] = originals; }
-});
-
-test("only a bad token ends a session; a database problem asks to try again", async () => {
-  const original = User.findById, id = String(new mongoose.Types.ObjectId());
-  const server = await new Promise(resolve => { const s = app.listen(0, "127.0.0.1", () => resolve(s)); });
-  const me = token => fetch(`http://127.0.0.1:${server.address().port}/api/auth/me`, { headers: { Authorization: `Bearer ${token}`, Connection: "close" } });
-  try {
-    User.findById = () => { throw new Error("PRIVATE connection lost"); };
-    for (const token of ["not-a-token", jwt.sign({ sub: id }, "another-secret"), jwt.sign({ sub: id }, env.jwtSecret, { expiresIn: -1 })])
-      assert.equal((await me(token)).status, 401);
-    const unavailable = await me(jwt.sign({ sub: id }, env.jwtSecret));
-    assert.equal(unavailable.status, 503);
-    assert.deepEqual(await unavailable.json(), { message: "SOCConsult is temporarily unavailable. Please try again." });
-  } finally { User.findById = original; await new Promise(resolve => server.close(resolve)); }
 });
 
 test("Student HTTP failures, parser and database errors are sanitized, no-store, and rate limited", async () => {
@@ -83,7 +69,7 @@ test("Student HTTP failures, parser and database errors are sanitized, no-store,
     res = await request('{"identifier":"PRIVATE_IDENTIFIER","password":"PRIVATE_PASSWORD"}');
     assert.equal(res.status, 503); assert.deepEqual(await res.json(), { code: "AUTH_UNAVAILABLE", message: "Authentication temporarily unavailable." });
     assert.deepEqual(logs, []);
-    for (let i = 0; i < 10; i++) assert.equal((await request("{}")).status, 401);
+    for (let i = 0; i < 48; i++) assert.equal((await request("{}")).status, 401);
     res = await request("{}"); assert.equal(res.status, 429);
     assert.match((await res.json()).message, /Too many authentication attempts/);
   } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); User.findOne = original; console.error = originalError; }

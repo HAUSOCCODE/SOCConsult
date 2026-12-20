@@ -58,7 +58,8 @@ export default function RouteDocumentTitle() {
   useEffect(() => {
     const normalizedPath =
       pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-    document.title = titles[normalizedPath] || "Page Not Found | SOCConsult";
+    document.title = titles[normalizedPath] ||
+      (/^\/dean\/attendance-review\/[^/]+$/.test(normalizedPath) ? titles["/dean/attendance-review"] : "Page Not Found | SOCConsult");
   }, [pathname]);
 
   return null;

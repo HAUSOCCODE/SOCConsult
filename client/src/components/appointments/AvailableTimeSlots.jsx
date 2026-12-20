@@ -14,11 +14,11 @@ export default function AvailableTimeSlots({ value, onChange, errors = [], disab
           {index > 0 && <button type="button" className="inline-flex min-h-9 items-center rounded-md px-2 text-sm font-semibold text-red-700 hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-maroon-700 max-md:min-h-11 [@media(pointer:coarse)]:min-h-11" onClick={() => remove(index)}>Remove</button>}
         </div>
         <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
-          <label htmlFor={`${idPrefix}-${index}-start`} className="min-w-0 text-sm font-semibold text-ink">From
+          <label htmlFor={`${idPrefix}-${index}-start`} className="min-w-0 text-sm font-semibold text-ink"><span className="required-label">From</span>
             <input id={`${idPrefix}-${index}-start`} type="time" className="field mt-1 w-full" required value={slot.startTime} onChange={event => update(index, "startTime", event.target.value)} aria-invalid={Boolean(errors[index]?.startTime)} aria-describedby={errors[index]?.startTime ? `${idPrefix}-${index}-start-error` : undefined} />
             {errors[index]?.startTime && <span id={`${idPrefix}-${index}-start-error`} className="mt-1 block text-xs font-medium text-red-700">{errors[index].startTime}</span>}
           </label>
-          <label htmlFor={`${idPrefix}-${index}-end`} className="min-w-0 text-sm font-semibold text-ink">To
+          <label htmlFor={`${idPrefix}-${index}-end`} className="min-w-0 text-sm font-semibold text-ink"><span className="required-label">To</span>
             <input id={`${idPrefix}-${index}-end`} type="time" className="field mt-1 w-full" required value={slot.endTime} onChange={event => update(index, "endTime", event.target.value)} aria-invalid={Boolean(errors[index]?.endTime)} aria-describedby={errors[index]?.endTime ? `${idPrefix}-${index}-end-error` : undefined} />
             {errors[index]?.endTime && <span id={`${idPrefix}-${index}-end-error`} className="mt-1 block text-xs font-medium text-red-700">{errors[index].endTime}</span>}
           </label>

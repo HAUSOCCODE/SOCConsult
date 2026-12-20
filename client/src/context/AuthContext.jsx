@@ -4,13 +4,21 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [recommendPasswordChange, setRecommendPasswordChange] = useState(false);
+  const clearPasswordRecommendation = () => {
+    sessionStorage.removeItem("socconsult_password_recommendation");
+    setRecommendPasswordChange(false);
+  };
   const [sessionUnchecked, setSessionUnchecked] = useState(false);
   const [sessionAttempt, setSessionAttempt] = useState(0);
+  // A chosen logout leads to the landing page and forgets the page it came from.
+  const [loggedOut, setLoggedOut] = useState(false);
   useEffect(() => {
     // Remove the legacy persistent ConsultIO token without touching unrelated storage.
     localStorage.removeItem("consultio_token");
     const token = sessionStorage.getItem("consultio_token");
     if (!token) {
+      clearPasswordRecommendation();
       setUser(null);
       setLoading(false);
       return;
@@ -23,6 +31,7 @@ export function AuthProvider({ children }) {
       .then(({ user }) => {
         if (!current()) return;
         setUser(user);
+        setRecommendPasswordChange(user.role === "faculty" && sessionStorage.getItem("socconsult_password_recommendation") === user.id);
       })
       .catch((error) => {
         // The API client has already ended the session after a 401. A refused account cannot
@@ -36,7 +45,7 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false));
   }, [sessionAttempt]);
   useEffect(() => {
-    const expire = () => setUser(null);
+    const expire = () => { clearPasswordRecommendation(); setUser(null); };
     window.addEventListener("auth:session-expired", expire);
     return () => window.removeEventListener("auth:session-expired", expire);
   }, []);
@@ -70,13 +79,20 @@ export function AuthProvider({ children }) {
     });
     sessionStorage.setItem("consultio_token", data.token);
     sessionStorage.setItem("consultio_user", JSON.stringify(data.user));
+    clearPasswordRecommendation();
+    if (data.user.role === "faculty" && data.recommendPasswordChange === true) {
+      sessionStorage.setItem("socconsult_password_recommendation", data.user.id);
+      setRecommendPasswordChange(true);
+    }
     setSessionUnchecked(false);
+    setLoggedOut(false);
     setUser(data.user);
     return data.user;
   };
   const clearSession = () => {
     sessionStorage.removeItem("consultio_token");
     sessionStorage.removeItem("consultio_user");
+    clearPasswordRecommendation();
     setUser(null);
   };
   const logout = async () => {
@@ -85,8 +101,9 @@ export function AuthProvider({ children }) {
     try {
       // The request takes its token as it starts, so this device is signed out right away
       // instead of staying signed in until the server answers. keepalive lets the request
-      // finish even if the tab is closed, so the server still ends this sign-in.
+      // finish even if the tab is closed, so the server still records the logout.
       const request = api("/auth/logout", { method: "POST", signal: controller.signal, keepalive: true });
+      setLoggedOut(true);
       clearSession();
       await request;
     } catch {
@@ -101,7 +118,7 @@ export function AuthProvider({ children }) {
     setUser(nextUser);
   };
   return (
-    <AuthContext.Provider value={{ user, loading, sessionUnchecked, retrySession: () => setSessionAttempt((value) => value + 1), login, logout, clearSession, updateUser }}>
+    <AuthContext.Provider value={{ user, loading, loggedOut, sessionUnchecked, retrySession: () => setSessionAttempt((value) => value + 1), login, logout, clearSession, updateUser, recommendPasswordChange, clearPasswordRecommendation }}>
       {children}
     </AuthContext.Provider>
   );

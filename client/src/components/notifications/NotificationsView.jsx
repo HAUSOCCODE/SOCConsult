@@ -20,7 +20,7 @@ import {
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { api } from "../../api/apiClient";
-import { EmptyState, ErrorState, StatusBadge } from "../UI";
+import { EmptyState, ErrorState, Loading, StatusBadge } from "../UI";
 import Pagination from "../Pagination";
 import { useToast } from "../../context/ToastContext";
 import ConfirmDialog from "../ConfirmDialog";
@@ -48,6 +48,14 @@ const iconFor = (notification) => {
 };
 
 const NotificationPageContext = createContext(null);
+// Read notices on every page, not only the ones on screen. The unread count covers all notices,
+// so with a category or the Unread filter the number is unknown and the actions stay available.
+const countRead = (total, unreadCount, filter, category) =>
+  category || filter === "Unread" ? null : filter === "Read" ? total : Math.max(0, total - unreadCount);
+const hasAnyRead = (pagination, notifications) =>
+  pagination?.readCount === null || Number(pagination?.readCount) > 0 || notifications.some((notification) => notification.isRead);
+const nothingToManage = (pagination, notifications, unreadCount) =>
+  notifications.length === 0 && !(unreadCount > 0) && !hasAnyRead(pagination, notifications);
 export default function NotificationsPage(props) {
   const [pagination, setPagination] = useState({ total: 0, totalPages: 0 });
   const [category, setCategory] = useState("");
@@ -89,12 +97,14 @@ function NotificationsPageContent({
     return api(`/notifications?${new URLSearchParams({ page: String(currentPage), limit: String(ITEMS_PER_PAGE), readState: filter.toLowerCase(), ...(category && { category }) })}`)
       .then((data) => {
         if (request !== requestVersion.current) return;
-        setPagination(data.pagination);
+        setPagination({ ...data.pagination, readCount: countRead(data.pagination.total, Number(data?.unreadCount) || 0, filter, category) });
         if (currentPage > Math.max(1, data.pagination.totalPages)) setCurrentPage(Math.max(1, data.pagination.totalPages));
         setNotifications(
           Array.isArray(data?.notifications) ? data.notifications : [],
         );
         setUnreadCount(Number(data?.unreadCount) || 0);
+        // The sidebar badge takes its number from this page instead of asking the server again.
+        refreshBadge(Number(data?.unreadCount) || 0);
       })
       .catch((requestError) => {
         if (request !== requestVersion.current) return;
@@ -129,6 +139,7 @@ function NotificationsPageContent({
     if (!startAction()) return false;
     try {
       await api(`/notifications/${id}/read`, { method: "PUT" });
+      refreshBadge();
       if (!mounted.current) return false;
       setNotifications((current) =>
         current.map((item) =>
@@ -144,7 +155,6 @@ function NotificationsPageContent({
       );
       setUnreadCount((current) => Math.max(0, current - 1));
       toast.success("Notifications updated.");
-      refreshBadge();
       if (mounted.current) await latestLoad.current(true);
       return true;
     } catch {
@@ -251,17 +261,19 @@ function NotificationsPageContent({
   };
 
   if (error && notifications.length === 0)
-    return <ErrorState message={error} onRetry={() => load()} retryable={errorRetryable} />;
+    return (
+      <div className="space-y-5">
+        <header className="min-w-0">
+          <p className="eyebrow">{dean ? "Dean" : faculty ? "Faculty" : "Student"} · Notifications</p>
+          <h1 className="page-title mt-2">Notifications</h1>
+        </header>
+        <ErrorState message={error} onRetry={() => load()} retryable={errorRetryable} />
+      </div>
+    );
   if (compact)
     return (
       <>
-        {actionBusy && <p role="status" className="mb-2 text-sm text-stone-600">Updating notifications...</p>}
-        <label className="mb-3 flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">Category
-          <select aria-label="Notification category" className="field h-11 w-auto min-w-[12rem] py-2" value={category} onChange={event => { setCategory(event.target.value); setCurrentPage(1); }}>
-            <option value="">All categories</option>
-            {["Management", "Consultation", "Attendance", "Report"].map(value => <option key={value}>{value}</option>)}
-          </select>
-        </label>
+        {actionBusy && <p role="status" className="sr-only">Updating notifications...</p>}
         {student || faculty ? (
           <StudentNotificationsContent
             notifications={notifications}
@@ -337,9 +349,7 @@ function NotificationsPageContent({
         </p>
       )}
       {loading ? (
-        <p role="status" className="py-12 text-center text-sm font-medium text-stone-600">
-          Loading notifications...
-        </p>
+        <Loading message="Loading notifications..." />
       ) : notifications.length === 0 ? (
         <EmptyState
           title="No notifications yet."
@@ -418,6 +428,18 @@ function NotificationsPageContent({
   );
 }
 
+function CategoryFilter({ setCurrentPage }) {
+  const { category, setCategory } = useContext(NotificationPageContext);
+  return (
+    <label className="flex w-full min-w-0 items-center gap-2 text-sm font-semibold text-ink sm:w-auto">Category
+      <select aria-label="Notification category" className="field h-11 min-w-0 flex-1 sm:w-auto sm:min-w-[12rem] md:h-9" value={category} onChange={event => { setCategory(event.target.value); setCurrentPage(1); }}>
+        <option value="">All categories</option>
+        {["Management", "Consultation", "Attendance", "Report"].map(value => <option key={value}>{value}</option>)}
+      </select>
+    </label>
+  );
+}
+
 function StudentNotificationsContent({
   notifications,
   unreadCount,
@@ -464,8 +486,9 @@ function StudentNotificationsContent({
     }
   }, [expandedNotificationId, pageNotifications]);
 
-  const open = async (notification) => {
-    if (!notification.isRead && !(await read(notification._id))) return;
+  const open = (notification) => {
+    // The notice opens even when marking it as read fails.
+    if (!notification.isRead) void read(notification._id);
     const facultyDestination = facultyNotificationDestination(notification);
     const safeStudentPath = /^\/student\/(?:consultations|history)\?appointment=[a-f\d]{24}$/i;
     const safeFacultyPath = /^\/(?:faculty|dean\/faculty)\/(?:consultations|requests|history)\?appointment=[a-f\d]{24}$/i;
@@ -510,8 +533,9 @@ function StudentNotificationsContent({
     setExpandedNotificationId(null);
     setCurrentPage(page);
   };
-  const emptyCopy =
-    filter === "Unread"
+  const emptyCopy = category
+    ? { title: "No notifications match these filters.", text: "Choose another category or read status." }
+    : filter === "Unread"
       ? { title: "You're all caught up.", text: "No unread notifications." }
       : filter === "Read"
         ? {
@@ -551,8 +575,8 @@ function StudentNotificationsContent({
         </h1>
       </header>}
 
-      <div className={`${faculty ? "flex flex-wrap items-center justify-between gap-3" : ""}`}>
-      <div className="flex w-auto min-w-0 gap-2">
+      <div className="flex flex-wrap items-center gap-3">
+      <div className={faculty ? "flex w-auto min-w-0 gap-2" : "flex w-full min-w-0 gap-2 md:w-auto"}>
         {["All", "Unread", "Read"].map((name) => (
           <button
             key={name}
@@ -569,6 +593,7 @@ function StudentNotificationsContent({
           </button>
         ))}
       </div>
+      <CategoryFilter setCurrentPage={setCurrentPage} />
       {faculty && <StudentNotificationActions
           notifications={notifications}
           unreadCount={unreadCount}
@@ -587,26 +612,22 @@ function StudentNotificationsContent({
       )}
 
       {loading ? (
-        <div className="surface-card grid min-h-48 place-items-center">
-          <p className="text-sm font-medium text-stone-600">
-            Loading notifications...
-          </p>
-        </div>
+        <Loading message="Loading notifications..." />
       ) : shown.length === 0 ? (
         <EmptyState title={emptyCopy.title} text={emptyCopy.text} />
       ) : (
         <div className="surface-card overflow-hidden">
           <div className={`${faculty ? "hidden md:block" : "student-notifications-table"} min-w-0`}>
-            <table className={faculty ? "w-full table-fixed text-left text-xs min-[1450px]:text-[13px]" : "w-full table-fixed text-left text-xs min-[1450px]:text-[13px]"}>
+            <table className="w-full table-fixed text-left text-sm">
               <thead className="border-b border-line bg-cream text-xs font-semibold uppercase tracking-[0.1em] text-stone-600">
                 <tr>
-                  <th scope="col" className="w-[13%] px-2 py-3 min-[1200px]:px-3">
+                  <th scope="col" className="w-[16%] px-2 py-3 min-[1200px]:px-3">
                     Type
                   </th>
                   <th scope="col" className="w-[29%] px-2 py-3 min-[1200px]:px-3">
                     Notification
                   </th>
-                  <th scope="col" className="w-[18%] px-2 py-3 min-[1200px]:px-3">
+                  <th scope="col" className="w-[15%] px-2 py-3 min-[1200px]:px-3">
                     Date &amp; Time
                   </th>
                   <th scope="col" className="w-[11%] px-2 py-3 text-center min-[1200px]:px-3">
@@ -629,7 +650,7 @@ function StudentNotificationsContent({
                       <span className="flex min-w-0 items-center gap-2">
                         <CalendarDays
                           size={16}
-                          className="shrink-0 text-maroon-800"
+                          className={`shrink-0 text-maroon-800 ${faculty ? "hidden min-[1200px]:block" : ""}`}
                           aria-hidden="true"
                         />
                         <span className="min-w-0 break-words">
@@ -643,14 +664,17 @@ function StudentNotificationsContent({
                           className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${notification.isRead ? "bg-stone-300" : "bg-gold-deep"}`}
                           aria-hidden="true"
                         />
-                        <p
-                          className={`min-w-0 break-words leading-5 text-ink ${notification.isRead ? "font-medium" : "font-semibold"}`}
-                        >
-                          {notification.title || "SOCConsult Notification"}
-                        </p>
+                        <div className="min-w-0">
+                          <p
+                            className={`min-w-0 break-words leading-5 text-ink ${notification.isRead ? "font-medium" : "font-semibold"}`}
+                          >
+                            {notification.title || "SOCConsult Notification"}
+                          </p>
+                          <NotificationMessage notification={notification} />
+                        </div>
                       </div>
                     </td>
-                    <td className="break-words px-2 py-2.5 leading-4 text-stone-600 min-[1200px]:px-3">
+                    <td className="break-words px-2 py-2.5 leading-5 text-stone-600 min-[1200px]:px-3">
                       {date(notification.createdAt)}
                     </td>
                     <td className="px-2 py-2.5 text-center min-[1200px]:px-3">
@@ -749,6 +773,7 @@ function StudentNotificationsContent({
                           {notification.title || "SOCConsult Notification"}
                         </p>
                       </div>
+                      <NotificationMessage notification={notification} className="line-clamp-3" />
                       <p className="mt-1 break-words text-xs leading-4 text-stone-500">
                         <span className="font-semibold text-maroon-800">
                           {typeLabel(notification)}
@@ -756,12 +781,14 @@ function StudentNotificationsContent({
                         <span aria-hidden="true"> · </span>
                         {date(notification.createdAt)}
                       </p>
+                      <div className="mt-1.5">
+                        <StatusBadge
+                          status={notification.isRead ? "Read" : "Unread"}
+                          compact
+                        />
+                      </div>
                     </div>
-                    <div className="flex shrink-0 items-center gap-0.5 self-center">
-                      <StatusBadge
-                        status={notification.isRead ? "Read" : "Unread"}
-                        compact
-                      />
+                    <div className="flex shrink-0 items-center self-center">
                       <button
                         type="button"
                         onClick={() =>
@@ -795,7 +822,7 @@ function StudentNotificationsContent({
                           <dt className="text-xs font-medium uppercase tracking-[0.12em] text-stone-500">
                             Date
                           </dt>
-                          <dd className="mt-1 break-words text-xs leading-5 text-ink">
+                          <dd className="mt-1 break-words text-sm leading-5 text-ink">
                             {date(notification.createdAt)}
                           </dd>
                         </div>
@@ -803,7 +830,7 @@ function StudentNotificationsContent({
                           <dt className="text-xs font-medium uppercase tracking-[0.12em] text-stone-500">
                             Read status
                           </dt>
-                          <dd className="mt-1 text-xs leading-5 text-ink">
+                          <dd className="mt-1 text-sm leading-5 text-ink">
                             {notification.isRead ? "Read" : "Unread"}
                           </dd>
                         </div>
@@ -811,16 +838,16 @@ function StudentNotificationsContent({
                           <dt className="text-xs font-medium uppercase tracking-[0.12em] text-stone-500">
                             Type
                           </dt>
-                          <dd className="mt-1 break-words text-xs leading-5 text-ink">
+                          <dd className="mt-1 break-words text-sm leading-5 text-ink">
                             {typeLabel(notification)}
                           </dd>
                         </div>
-                        <div className="min-w-0">
+                        <div className="min-w-0 min-[360px]:col-span-2">
                           <dt className="text-xs font-medium uppercase tracking-[0.12em] text-stone-500">
-                            Notification
+                            Message
                           </dt>
-                          <dd className="mt-1 break-words text-xs leading-5 text-ink">
-                            {notification.title || "SOCConsult Notification"}
+                          <dd className="mt-1 break-words text-sm leading-5 text-ink">
+                            {formatPersonNameInNotification(notification.message) || notification.title || "A SOCConsult activity was updated."}
                           </dd>
                         </div>
                       </dl>
@@ -879,6 +906,13 @@ function StudentNotificationsContent({
   );
 }
 
+function NotificationMessage({ notification, className = "line-clamp-4" }) {
+  const message = formatPersonNameInNotification(notification.message);
+  return message ? (
+    <p className={`mt-1 min-w-0 break-words text-sm font-normal leading-5 text-stone-600 ${className}`}>{message}</p>
+  ) : null;
+}
+
 function FacultyNotificationCard({
   notification,
   isExpanded,
@@ -901,7 +935,7 @@ function FacultyNotificationCard({
           <CalendarDays size={15} aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <p className="break-words text-xs font-bold text-maroon-800">
+          <p className="break-words text-sm font-bold text-maroon-800">
             {typeLabel(notification)}
           </p>
           <div className="mt-1 flex min-w-0 items-start gap-1.5">
@@ -909,7 +943,7 @@ function FacultyNotificationCard({
               className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${notification.isRead ? "bg-stone-300" : "bg-gold-deep"}`}
               aria-hidden="true"
             />
-            <p className={`min-w-0 break-words text-xs leading-4 text-ink ${notification.isRead ? "font-semibold" : "font-bold"}`}>
+            <p className={`min-w-0 break-words text-sm leading-5 text-ink ${notification.isRead ? "font-semibold" : "font-bold"}`}>
               {title}
             </p>
           </div>
@@ -944,19 +978,19 @@ function FacultyNotificationCard({
           <dl className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-3">
             <div className="min-w-0">
               <dt className="text-xs font-medium uppercase tracking-[0.12em] text-stone-500">Type</dt>
-              <dd className="mt-1 break-words text-xs text-ink">{typeLabel(notification)}</dd>
+              <dd className="mt-1 break-words text-sm text-ink">{typeLabel(notification)}</dd>
             </div>
             <div className="min-w-0">
               <dt className="text-xs font-medium uppercase tracking-[0.12em] text-stone-500">Date &amp; Time</dt>
-              <dd className="mt-1 break-words text-xs text-ink">{date(notification.createdAt)}</dd>
+              <dd className="mt-1 break-words text-sm text-ink">{date(notification.createdAt)}</dd>
             </div>
             <div className="min-w-0">
               <dt className="text-xs font-medium uppercase tracking-[0.12em] text-stone-500">Status</dt>
-              <dd className="mt-1 text-xs text-ink">{notification.isRead ? "Read" : "Unread"}</dd>
+              <dd className="mt-1 text-sm text-ink">{notification.isRead ? "Read" : "Unread"}</dd>
             </div>
             <div className="col-span-2 min-w-0">
               <dt className="text-xs font-medium uppercase tracking-[0.12em] text-stone-500">Message</dt>
-              <dd className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-ink">
+              <dd className="mt-1 whitespace-pre-wrap break-words text-sm leading-5 text-ink">
                 {formatPersonNameInNotification(notification.message) ||
                   "A SOCConsult activity was updated."}
               </dd>
@@ -990,9 +1024,9 @@ function StudentNotificationActions({
   onClear,
   faculty = false,
 }) {
-  const { actionBusy } = useContext(NotificationPageContext);
-  if (notifications.length === 0) return null;
-  const hasRead = notifications.some((notification) => notification.isRead);
+  const { actionBusy, pagination } = useContext(NotificationPageContext);
+  if (nothingToManage(pagination, notifications, unreadCount)) return null;
+  const hasRead = hasAnyRead(pagination, notifications);
   const actions = [
     {
       label: markingUnread ? "Marking Unread..." : "Mark All as Unread",
@@ -1153,6 +1187,7 @@ function CompactNotifications({
             {name}
           </button>
         ))}
+        <CategoryFilter setCurrentPage={setCurrentPage} />
       </div>
       {error && (
         <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">
@@ -1160,9 +1195,7 @@ function CompactNotifications({
         </p>
       )}
       {loading ? (
-        <p role="status" className="py-12 text-center text-sm font-medium text-stone-600">
-          Loading notifications...
-        </p>
+        <Loading message="Loading notifications..." />
       ) : shown.length === 0 ? (
         <NotificationEmptyState filter={filter} />
       ) : (
@@ -1307,7 +1340,7 @@ function CompactNotifications({
       )}
       {selected && (
         <NotificationDetailsModal
-          notification={{ ...selected, isRead: true }}
+          notification={selected}
           date={date}
           typeLabel={typeLabel}
           onClose={() => setSelected(null)}
@@ -1371,7 +1404,7 @@ function DeanNotificationsContent({
       </header>
 
       <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div className="order-2 flex min-w-0 gap-2 md:order-1">
+        <div className="order-2 flex min-w-0 flex-wrap gap-2 md:order-1">
           {["All", "Unread", "Read"].map((name) => (
             <button
               key={name}
@@ -1386,6 +1419,7 @@ function DeanNotificationsContent({
               {name}
             </button>
           ))}
+          <CategoryFilter setCurrentPage={setCurrentPage} />
         </div>
         <div className="order-1 w-full min-w-0 md:order-2 md:w-auto">
           <DeanNotificationActions
@@ -1405,9 +1439,7 @@ function DeanNotificationsContent({
         </p>
       )}
       {loading ? (
-        <p role="status" className="py-12 text-center text-sm font-medium text-stone-600">
-          Loading notifications...
-        </p>
+        <Loading message="Loading notifications..." />
       ) : shown.length === 0 ? (
         <EmptyState
           title={filter !== "All" || category ? "No notifications match these filters." : "No notifications yet."}
@@ -1449,7 +1481,7 @@ function DeanNotificationsContent({
 
       {selected && (
         <NotificationDetailsModal
-          notification={{ ...selected, isRead: true }}
+          notification={selected}
           date={date}
           typeLabel={typeLabel}
           onClose={() => setSelected(null)}
@@ -1482,14 +1514,14 @@ function DeanNotificationRow({
           <UserRound size={16} aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <p className="break-words text-xs font-display font-semibold tracking-[-0.02em] text-ink sm:text-sm">
+          <p className="break-words text-sm font-display font-semibold tracking-[-0.02em] text-ink">
             {typeLabel(notification)}
           </p>
           <div className="mt-1 flex min-w-0 items-start gap-1.5 md:hidden">
             {!notification.isRead && (
               <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gold-deep" />
             )}
-            <p className="min-w-0 break-words text-xs font-semibold leading-4 text-ink">
+            <p className="min-w-0 break-words text-sm font-semibold leading-5 text-ink">
               {title}
             </p>
           </div>
@@ -1504,11 +1536,11 @@ function DeanNotificationRow({
           {!notification.isRead && (
             <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gold-deep" />
           )}
-          <p className="min-w-0 break-words text-xs font-semibold leading-5 text-ink lg:text-sm">
+          <p className="min-w-0 break-words text-sm font-semibold leading-5 text-ink">
             {title}
           </p>
         </div>
-        <p className="hidden min-w-0 break-words text-xs leading-4 text-stone-500 md:block lg:text-xs">
+        <p className="hidden min-w-0 break-words text-xs leading-4 text-stone-500 md:block">
           {date(notification.createdAt)}
         </p>
         <span className="hidden md:block">
@@ -1570,7 +1602,7 @@ function NotificationDetail({ label, value, className = "" }) {
       <dt className="text-xs font-medium uppercase tracking-[0.12em] text-stone-500">
         {label}
       </dt>
-      <dd className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-ink">
+      <dd className="mt-1 whitespace-pre-wrap break-words text-sm leading-5 text-ink">
         {value || "Not available"}
       </dd>
     </div>
@@ -1585,9 +1617,9 @@ function DeanNotificationActions({
   markingUnread,
   onClear,
 }) {
-  const { actionBusy } = useContext(NotificationPageContext);
-  if (notifications.length === 0) return null;
-  const hasRead = notifications.some((notification) => notification.isRead);
+  const { actionBusy, pagination } = useContext(NotificationPageContext);
+  if (nothingToManage(pagination, notifications, unreadCount)) return null;
+  const hasRead = hasAnyRead(pagination, notifications);
   const actions = [
     {
       label: markingUnread ? "Marking Unread..." : "Mark All as Unread",
@@ -1640,9 +1672,9 @@ function NotificationActions({
   onClear,
   compact = false,
 }) {
-  const { actionBusy } = useContext(NotificationPageContext);
-  if (notifications.length === 0) return null;
-  const hasRead = notifications.some((notification) => notification.isRead);
+  const { actionBusy, pagination } = useContext(NotificationPageContext);
+  if (nothingToManage(pagination, notifications, unreadCount)) return null;
+  const hasRead = hasAnyRead(pagination, notifications);
   return (
     <div className="grid w-full grid-cols-1 gap-2 min-[430px]:grid-cols-2 sm:flex sm:w-auto sm:flex-wrap sm:justify-end">
       <button
@@ -1826,7 +1858,7 @@ function NotificationDetailsModal({ notification, date, typeLabel, onClose }) {
               <dt className="text-xs font-medium uppercase tracking-[0.12em] text-stone-500">
                 Status
               </dt>
-              <dd className="mt-1 text-sm text-ink">Read</dd>
+              <dd className="mt-1 text-sm text-ink">{notification.isRead ? "Read" : "Unread"}</dd>
             </div>
           </dl>
         </div>

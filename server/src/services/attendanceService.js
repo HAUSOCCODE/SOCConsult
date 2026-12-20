@@ -31,22 +31,6 @@ export function attendanceDecision(responses, deadlinePassed) {
   const missingRoles = ["student", "faculty"].filter(role => !responses.some(r => r.participantRole === role));
   return { status: "Attendance Review", reviewReason: missingRoles.length === 2 ? "both_responses_missing" : `${missingRoles[0]}_response_missing`, missingRoles };
 }
-// What is due for this consultation at this time, or null while nothing is.
-const dueDecision = (reporter, responses, deadlinePassed) => reporter
-  ? deadlinePassed ? { status: "Attendance Review", reviewReason: `${reporter}_response_missing`, missingRoles: [reporter] } : null
-  : attendanceDecision(responses, deadlinePassed);
-const pendingReporters = (reporter, responses) => (reporter ? [reporter] : ["student", "faculty"])
-  .filter(role => !responses.some(response => response.participantRole === role));
-// Read-only answer to what processAttendance would do, for the dry run.
-export function attendanceChange(row, responses, now) {
-  if (!validAttendance(row) || now < new Date(row.endAt)) return null;
-  const reporter = initiatorReportingRole(row, { hasResponses: responses.length > 0 });
-  const deadlinePassed = now >= new Date(row.attendance.responseDeadlineAt);
-  const decision = dueDecision(reporter, responses, deadlinePassed);
-  const opened = row.status === "Confirmed" && !deadlinePassed ? pendingReporters(reporter, responses).length : 0;
-  if (decision) return { to: decision.status, emails: opened + 2 };
-  return row.status === "Confirmed" ? { to: "Awaiting Attendance Update", emails: opened } : null;
-}
 async function audit(row, actor, action, session, now, before, after) {
   await AuditLog.create([{ subjectUser: row.student, subjectRole: "student", subjectUsers: [row.student, row.faculty],
     actorUser: actor.id || undefined, actorRole: actor.role, action, category: "Appointment",
@@ -112,7 +96,7 @@ export async function disputeInitiatorOutcome({ id, actor, reason, now = new Dat
       studentId = row.student; facultyId = row.faculty;
       const originalStatus = row.status;
       Object.assign(row.attendance, { finalOutcome: null, finalizedAt: undefined, finalizationSource: undefined,
-        reviewReason: "initiator_report_disputed", missingRoles: [], reviewStartedAt: now, disputeReason: safeReason(reason) });
+        reviewReason: "initiator_report_disputed", missingRoles: [], reviewStartedAt: now });
       const events = await transition(row, "Attendance Review", session, now);
       await audit(row, actor, "attendance_outcome_disputed", session, now);
       const updated = await Appointment.findOneAndUpdate({ _id: row._id, status: originalStatus, __v: row.__v,
@@ -227,7 +211,8 @@ export async function processAttendance({ id, actor, input, now = new Date() }) 
       const originalStatus = row.status;
       if (row.status === "Confirmed") {
         const reporter = initiatorReportingRole(row, { hasResponses: responses.length > 0 });
-        const recipients = deadlinePassed ? [] : pendingReporters(reporter, responses);
+        const eligibleRoles = reporter ? [reporter] : ["student", "faculty"];
+        const recipients = deadlinePassed ? [] : eligibleRoles.filter(role => !responses.some(response => response.participantRole === role));
         const events = await transition(row, "Awaiting Attendance Update", session, now, recipients);
         studentEmailEvents.add(events.studentEvent); facultyEmailEvents.add(events.facultyEvent);
       }
@@ -251,7 +236,10 @@ export async function processAttendance({ id, actor, input, now = new Date() }) 
         row.attendance.policyVersion = INITIATOR_ATTENDANCE_POLICY;
         row.attendance.initiatorRole = effectiveInitiator;
       }
-      const decision = dueDecision(effectiveInitiator, responses, deadlinePassed);
+      const decision = effectiveInitiator
+        ? deadlinePassed ? { status: "Attendance Review", reviewReason: `${effectiveInitiator}_response_missing`,
+          missingRoles: [effectiveInitiator] } : null
+        : attendanceDecision(responses, deadlinePassed);
       if (decision) {
         if (decision.status === "Completed") Object.assign(row.attendance, { finalOutcome: decision.finalOutcome, finalizedAt: now, finalizationSource: "participant_agreement" });
         else Object.assign(row.attendance, { finalOutcome: null, reviewReason: decision.reviewReason, missingRoles: decision.missingRoles, reviewStartedAt: now });

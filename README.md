@@ -99,11 +99,6 @@ EMAIL_FROM=
 
 # AI-assisted report summaries
 GROQ_API_KEY=
-
-# Scheduled jobs (deployed API only). CRON_SECRET is a random value of at least 16 characters.
-# Runs only report what they would do until JOBS_LIVE is true.
-CRON_SECRET=
-JOBS_LIVE=false
 ```
 
 The frontend connects to `http://localhost:5000/api` by default. If your API uses a different address, set `VITE_API_URL` in `client/.env`.
@@ -172,7 +167,7 @@ Run these commands from the repository root:
 | `npm test --prefix server` | Run backend automated tests |
 | `npm run build --prefix client` | Build the frontend for production |
 
-**Operational note:** `server/vercel.json` runs reminders, appointment expiration and attendance processing on Vercel: every 15 minutes through Vercel Schedules, and once a day through Vercel Cron as a fallback. Both call `/api/jobs/run`, which needs `CRON_SECRET`. See [DEPLOY-01](server/CORE02.md) for the dry run and the switch that turns the jobs on.
+**Operational note:** The backend provides scripts for attendance processing, appointment expiration, and reminders. These need scheduled execution in a deployment environment; the repository does not currently configure a scheduler.
 
 See [Integration Verification](docs/INTEGRATION_VERIFICATION.md) for local test commands and the staging checklist.
 

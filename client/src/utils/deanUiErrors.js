@@ -31,7 +31,6 @@ const messages = {
  CSV_STRUCTURE_MISMATCH: 'The selected file changed. Upload it again.',
  PASSWORD_INPUT_INVALID: 'Check your current password and the new password requirements.',
  PASSWORD_SAME: 'Choose a new password different from your current password.',
- PASSWORD_IS_SCHOOL_ID: 'Choose a password that is not your school ID.',
  PASSWORD_CHANGE_UNCERTAIN: 'Password change could not be confirmed. Check whether you can sign in before trying again.',
  PASSWORD_CHANGE_UNAVAILABLE: 'Password change is temporarily unavailable. Please try again later.',
  USERNAME_INPUT_INVALID: 'Enter a new username and your current password.',
@@ -77,10 +76,7 @@ export function deanUiError(error, context) {
  if (Object.hasOwn(messages, error?.code)) return messages[error.code];
  if (error?.status === 401) return 'Your session is unavailable. Please sign in again.';
  if (error?.status === 403) return 'You do not have access to this record or action.';
- if (error?.status === 429 && context === 'csv') return 'Too many import requests. Wait before trying again.';
- if (error?.status === 429 && context === 'password') return 'Too many password attempts. Wait 15 minutes before trying again.';
- if (error?.status === 429 && context === 'username') return 'Too many username attempts. Wait before trying again.';
- if (error?.status === 429 && context === 'transfer') return 'Too many transfer requests. Wait before trying again.';
+ if (error?.status === 429) return 'Too many attempts. Please try again later.';
  if (error?.status === 409 && context === 'transfer') return messages.TRANSFER_CONFLICT;
  if (error?.status === 409 && context === 'username') return messages.USERNAME_CONFLICT;
  if (error?.status === 404) return context === 'csv' || context === 'import' ? messages.PREVIEW_UNAVAILABLE : 'This record is no longer available. Refresh the list.';

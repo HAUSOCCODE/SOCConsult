@@ -1,6 +1,7 @@
 import { startTransition, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../../api/apiClient";
+import Pagination from "../../components/Pagination";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { deanUiError, isAbortError } from "../../utils/deanUiErrors";
@@ -133,13 +134,9 @@ export default function DeanPrivilegeTransfer() {
             </li>
           ))}
         </ul>
-        {directory.pagination.totalPages > 1 && <div className="flex flex-wrap items-center gap-2 text-sm text-stone-600">
-          <button type="button" className="btn-secondary" disabled={submitting || uncertain || directory.pagination.page <= 1}
-            onClick={() => findFaculty(query.search, directory.pagination.page - 1)}>Previous</button>
-          <span>Page {directory.pagination.page} of {directory.pagination.totalPages}</span>
-          <button type="button" className="btn-secondary" disabled={submitting || uncertain || directory.pagination.page >= directory.pagination.totalPages}
-            onClick={() => findFaculty(query.search, directory.pagination.page + 1)}>Next</button>
-        </div>}
+        {directory.pagination.totalPages > 1 && <Pagination card disabled={submitting || uncertain} currentPage={directory.pagination.page}
+          totalItems={directory.pagination.total} itemsPerPage={directory.pagination.limit || 8} itemLabel="Faculty accounts"
+          onPageChange={page => findFaculty(query.search, page)} />}
       </div>}
       {selection && !preview && !errorMessage && <p role="status" className="text-sm text-stone-600">Checking successor eligibility…</p>}
       {successor && <div className="rounded-md border border-line bg-cream/60 p-3 text-sm">
@@ -150,10 +147,10 @@ export default function DeanPrivilegeTransfer() {
       {successor && !preview.successorIssue && <form className="space-y-4" aria-label="Confirm Dean privilege transfer" aria-busy={submitting} onSubmit={submit}>
         <fieldset disabled={submitting || uncertain} className="space-y-2 text-sm">
           <legend className="mb-2 font-semibold text-ink">What should happen to your account?</legend>
-          <label className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-md border border-line bg-white p-3 hover:border-maroon-200"><input className="mt-1 h-4 w-4 accent-maroon-800" type="radio" name="dean-disposition" value="Active" required
+          <label className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-md border border-line bg-white p-3 hover:border-maroon-200 focus-within:border-maroon-700 focus-within:ring-2 focus-within:ring-maroon-200"><input className="mt-1 h-4 w-4 accent-maroon-800" type="radio" name="dean-disposition" value="Active" required
             disabled={!preview.canRemainFaculty} checked={disposition === "Active"} onChange={event => setDisposition(event.target.value)} />Continue as Faculty</label>
           {!preview.canRemainFaculty && <p className="text-stone-600">{feedback("OUTGOING_FACULTY_INELIGIBLE")}</p>}
-          <label className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-md border border-line bg-white p-3 hover:border-maroon-200"><input className="mt-1 h-4 w-4 accent-maroon-800" type="radio" name="dean-disposition" value="Inactive" required
+          <label className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-md border border-line bg-white p-3 hover:border-maroon-200 focus-within:border-maroon-700 focus-within:ring-2 focus-within:ring-maroon-200"><input className="mt-1 h-4 w-4 accent-maroon-800" type="radio" name="dean-disposition" value="Inactive" required
             checked={disposition === "Inactive"} onChange={event => setDisposition(event.target.value)} />Deactivate my former account</label>
         </fieldset>
         {disposition && <div className="space-y-1 rounded-md border border-gold-200 bg-gold-50 p-3 text-sm text-ink">

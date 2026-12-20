@@ -1,11 +1,12 @@
 import { formatManilaDisplay } from "../../utils/formatDateTime";
 import { deanUiError } from "../../utils/deanUiErrors";
+import useAddressFilters, { dateFromAddress, pageFromAddress, pageInAddress } from "../../hooks/useAddressFilters";
+import Pagination from "../../components/Pagination";
 import ManagementAuditFeed from "./ManagementAuditFeed";
 import {
   ArrowLeft,
   CalendarClock,
   CheckCircle2,
-  ChevronLeft,
   ChevronRight,
   Clock3,
   Download,
@@ -16,9 +17,11 @@ import {
   UserRound,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { api } from "../../api/apiClient";
-import { StatusBadge } from "../../components/UI";
+import { Loading, StatusBadge } from "../../components/UI";
 import { formatPersonName } from "../../utils/formatPersonName";
+import { actionTitle, recordTypeLabels } from "../../utils/auditDetails";
 
 const categories = [
   "All Activities",
@@ -40,6 +43,8 @@ const categoryIcons = {
   Tasks: CheckCircle2,
 };
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+// The server puts at most this many records in one file.
+const EXPORT_LIMIT = 5000;
 const formatDate = (value) =>
   value
     ? formatManilaDisplay(new Date(value), {
@@ -66,10 +71,11 @@ const initials = (name = "") =>
     .toUpperCase() || "U";
 
 export default function AuditLogs() {
-  const [role, setRole] = useState("student");
-  const [searchInput, setSearchInput] = useState("");
-  const [search, setSearch] = useState("");
-  const [userPage, setUserPage] = useState(1);
+  const [params] = useSearchParams();
+  const [role, setRole] = useState(params.get("role") === "faculty" ? "faculty" : "student");
+  const [searchInput, setSearchInput] = useState(params.get("search") || "");
+  const [search, setSearch] = useState(params.get("search") || "");
+  const [userPage, setUserPage] = useState(pageFromAddress(params, "users"));
   const [usersState, setUsersState] = useState({
     users: [],
     counts: {},
@@ -77,12 +83,12 @@ export default function AuditLogs() {
   });
   const [usersLoading, setUsersLoading] = useState(true);
   const [usersError, setUsersError] = useState("");
-  const [selectedId, setSelectedId] = useState(null);
+  const [selectedId, setSelectedId] = useState(/^[a-f\d]{24}$/i.test(params.get("user") || "") ? params.get("user") : null);
   const [mobileDetails, setMobileDetails] = useState(false);
-  const [category, setCategory] = useState("All Activities");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
-  const [logPage, setLogPage] = useState(1);
+  const [category, setCategory] = useState(categories.includes(params.get("category")) ? params.get("category") : "All Activities");
+  const [startDate, setStartDate] = useState(dateFromAddress(params, "start"));
+  const [endDate, setEndDate] = useState(dateFromAddress(params, "end"));
+  const [logPage, setLogPage] = useState(pageFromAddress(params));
   const [details, setDetails] = useState(null);
   const [logsLoading, setLogsLoading] = useState(false);
   const [logsError, setLogsError] = useState("");
@@ -102,13 +108,25 @@ export default function AuditLogs() {
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => () => exportController.current?.abort(), [selectedId, category, startDate, endDate]);
 
+  useAddressFilters({
+    role: role === "faculty" ? role : "",
+    search,
+    users: pageInAddress(userPage),
+    // The first person is picked automatically, so only a different choice is kept.
+    user: usersLoading || selectedId !== usersState.users[0]?.id ? selectedId : "",
+    category: category === "All Activities" ? "" : category,
+    start: startDate,
+    end: endDate,
+    page: pageInAddress(logPage),
+  });
   useEffect(() => {
+    if (searchInput.trim() === search) return undefined;
     const timer = window.setTimeout(() => {
       setSearch(searchInput.trim());
       setUserPage(1);
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [searchInput]);
+  }, [searchInput, search]);
 
   const loadUsers = useCallback(async () => {
     const request = ++userRequest.current;
@@ -223,7 +241,10 @@ export default function AuditLogs() {
       anchor.href = url;
       anchor.download = filename;
       anchor.click();
-      setExportMessage("Audit export generated; download started.");
+      // The list uses the same filters, so its total shows whether the file was cut short.
+      setExportMessage(details?.pagination?.total > EXPORT_LIMIT
+        ? `Download started. Only the newest ${EXPORT_LIMIT.toLocaleString("en-US")} records are in the file. Choose a shorter date range to export the older ones.`
+        : "Audit export generated; download started.");
       URL.revokeObjectURL(url);
     } catch (error) {
       if (!controller.signal.aborted) setExportError("Unable to generate the audit export. Check the filters and try again.");
@@ -275,7 +296,7 @@ export default function AuditLogs() {
             </button>
           ))}
         </div>
-        <div role="group" aria-label="Activity filters" aria-describedby={logsError ? "audit-filter-error" : exportError ? "audit-export-error" : undefined} className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(15rem,1fr)_12rem_12rem_13rem_auto] xl:items-end">
+        <div role="group" aria-label="Activity filters" aria-describedby={logsError ? "audit-filter-error" : exportError ? "audit-export-error" : undefined} className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_12rem_12rem_13rem] xl:items-end min-[1440px]:grid-cols-[minmax(15rem,1fr)_12rem_12rem_13rem_auto]">
           <label className="min-w-0 text-sm font-semibold text-ink">
             Search registered users
             <span className="relative mt-1.5 block">
@@ -320,7 +341,7 @@ export default function AuditLogs() {
             type="button"
             onClick={exportLogs}
             disabled={!selectedId || exporting}
-            className="btn-primary gap-2 px-4 disabled:opacity-50 sm:col-span-2 xl:col-span-1"
+            className="btn-primary gap-2 whitespace-nowrap px-4 disabled:opacity-50 sm:col-span-2 xl:col-span-4 xl:justify-self-start min-[1440px]:col-span-1"
           >
             <Download aria-hidden="true" size={16} /> {exporting ? "Exporting…" : "Export Logs"}
           </button>
@@ -352,7 +373,7 @@ export default function AuditLogs() {
           </div>
           <div className="p-2">
             {usersLoading ? (
-              <UserListSkeleton />
+              <Loading message="Loading registered users…" />
             ) : usersError ? (
               <InlineError message={usersError} retry={loadUsers} />
             ) : usersState.users.length === 0 ? (
@@ -382,7 +403,7 @@ export default function AuditLogs() {
                     <p className="mt-0.5 break-all text-xs text-stone-600">
                       {user.email}
                     </p>
-                    <p className="mt-1 text-xs text-stone-500">
+                    <p className="mt-1 text-xs text-stone-600">
                       {user.studentId || user.employeeId || "ID unavailable"}
                       {user.role === "student" && user.yearLevel
                         ? ` · ${user.yearLevel}`
@@ -390,7 +411,7 @@ export default function AuditLogs() {
                           ? ` · ${user.position}`
                           : ""}
                     </p>
-                    <p className="mt-1.5 flex items-center gap-1 text-xs text-stone-500">
+                    <p className="mt-1.5 flex items-center gap-1 text-xs text-stone-600">
                       <Clock3 aria-hidden="true" size={12} /> Last activity:{" "}
                       {formatDate(user.lastActivity)}
                     </p>
@@ -403,7 +424,8 @@ export default function AuditLogs() {
               ))
             )}
           </div>
-          <Pager pagination={usersState.pagination} onPage={setUserPage} />
+          {usersState.pagination?.pages > 1 && <Pagination currentPage={usersState.pagination.page} totalItems={usersState.pagination.total}
+            itemsPerPage={usersState.pagination.limit || 8} itemLabel={role === "student" ? "students" : "faculty"} onPageChange={setUserPage} />}
         </section>
 
         <section ref={mobilePanel} tabIndex={-1} aria-label="Selected user activity" className="audit-details-panel surface-card overflow-hidden">
@@ -419,7 +441,7 @@ export default function AuditLogs() {
               Select a registered user to review activity.
             </div>
           ) : logsLoading && !details ? (
-            <DetailsSkeleton />
+            <Loading message="Loading activity…" />
           ) : logsError ? (
             <InlineError id="audit-filter-error" message={logsError} retry={loadLogs} />
           ) : details ? (
@@ -459,11 +481,8 @@ export default function AuditLogs() {
                   </div>
                 )}
               </div>
-              <Pager
-                pagination={details.pagination}
-                onPage={setLogPage}
-                label="activity page"
-              />
+              {details.pagination?.pages > 1 && <Pagination currentPage={details.pagination.page} totalItems={details.pagination.total}
+                itemsPerPage={details.pagination.limit || 12} itemLabel="activities" onPageChange={setLogPage} />}
             </>
           ) : null}
         </section>
@@ -523,7 +542,7 @@ function UserSummary({ user, summary }) {
           <strong className="stat-value block">
             {summary?.totalEvents ?? 0}
           </strong>
-          <span className="text-xs text-stone-500">Recorded events</span>
+          <span className="text-xs text-stone-600">Recorded events</span>
         </div>
       </div>
       <dl className="mt-5 grid gap-3 rounded-[10px] border border-line bg-cream/60 p-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -583,7 +602,7 @@ function TimelineEntry({ log, last }) {
       <div className="min-w-0 rounded-[10px] border border-line bg-white p-3.5 sm:p-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h3 className="font-display font-semibold tracking-[-0.02em] text-ink">{log.title}</h3>
+            <h3 className="font-display font-semibold tracking-[-0.02em] text-ink">{actionTitle(log)}</h3>
             <span className="mt-1 inline-block rounded-full border border-gold-200 bg-gold-50 px-2 py-0.5 text-xs font-semibold text-gold-700">
               {log.category}
             </span>
@@ -593,7 +612,7 @@ function TimelineEntry({ log, last }) {
           </time>
         </div>
         <p className="mt-3 break-words text-sm leading-6 text-stone-600">
-          {log.description}
+          {actionTitle(log)}
         </p>
         {before && after && (
           <p className="mt-2 rounded-md border border-line bg-cream/60 px-3 py-2 text-xs text-stone-600">
@@ -626,7 +645,7 @@ function TimelineEntry({ log, last }) {
           </span>
           {log.relatedRecord && (
             <span className="break-all">
-              {log.relatedRecord.type}: {log.relatedRecord.id}
+              {recordTypeLabels[log.relatedRecord.type] || "Record"}: {log.relatedRecord.id}
             </span>
           )}
         </div>
@@ -644,36 +663,6 @@ function AuditDetail({ label, value, wide = false }) {
     </div>
   );
 }
-function Pager({ pagination, onPage, label = "page" }) {
-  if (!pagination || pagination.pages <= 1) return null;
-  return (
-    <div className="flex items-center justify-between border-t border-line px-4 py-3 text-xs text-stone-500">
-      <span>
-        Page {pagination.page} of {pagination.pages}
-      </span>
-      <div className="flex gap-2">
-        <button
-          type="button"
-          aria-label={`Previous ${label}`}
-          disabled={pagination.page <= 1}
-          onClick={() => onPage(pagination.page - 1)}
-          className="grid h-9 w-9 place-items-center rounded-md border border-line bg-white text-ink hover:border-maroon-200 hover:text-maroon-800 disabled:opacity-40 max-md:h-11 max-md:w-11"
-        >
-          <ChevronLeft aria-hidden="true" size={15} />
-        </button>
-        <button
-          type="button"
-          aria-label={`Next ${label}`}
-          disabled={pagination.page >= pagination.pages}
-          onClick={() => onPage(pagination.page + 1)}
-          className="grid h-9 w-9 place-items-center rounded-md border border-line bg-white text-ink hover:border-maroon-200 hover:text-maroon-800 disabled:opacity-40 max-md:h-11 max-md:w-11"
-        >
-          <ChevronRight aria-hidden="true" size={15} />
-        </button>
-      </div>
-    </div>
-  );
-}
 function InlineError({ message, retry, id }) {
   return (
     <div id={id} className="m-4 rounded-md border border-red-200 bg-red-50 p-5 text-center text-sm text-red-700">
@@ -685,27 +674,6 @@ function InlineError({ message, retry, id }) {
       >
         Retry
       </button>
-    </div>
-  );
-}
-function UserListSkeleton() {
-  return (
-    <div className="space-y-2 p-2" role="status" aria-label="Loading registered users">
-      {Array.from({ length: 5 }, (_, index) => (
-        <div
-          key={index}
-          className="h-24 animate-pulse rounded-md bg-line/50"
-        />
-      ))}
-    </div>
-  );
-}
-function DetailsSkeleton() {
-  return (
-    <div className="space-y-4 p-6" role="status" aria-label="Loading audit details">
-      <div className="h-24 animate-pulse rounded-md bg-line/50" />
-      <div className="h-36 animate-pulse rounded-md bg-line/50" />
-      <div className="h-36 animate-pulse rounded-md bg-line/50" />
     </div>
   );
 }

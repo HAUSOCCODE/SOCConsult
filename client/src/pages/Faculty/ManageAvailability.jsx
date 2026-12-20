@@ -415,10 +415,11 @@ export default function ManageAvailability({ routeBase = "/faculty", consultatio
         )}
         <form aria-describedby={formError ? "availability-form-error" : undefined} onSubmit={save} className="mt-4 min-w-0 max-w-full space-y-3.5">
           <div className="grid min-w-0 grid-cols-1 gap-3 min-[1200px]:grid-cols-3">
-            <Field label="Start Date">
+            <Field label="Start Date" required>
               <input
                 className="field mt-1.5 h-11 min-h-0 box-border px-3 py-2 text-sm"
                 type="date"
+                min={localParts(new Date()).date}
                 required
                 value={form.date}
                 onChange={(event) =>
@@ -426,11 +427,11 @@ export default function ManageAvailability({ routeBase = "/faculty", consultatio
                 }
               />
             </Field>
-            <Field label="End Date">
+            <Field label="End Date" required>
               <input className="field mt-1.5 h-11 min-h-0 box-border px-3 py-2 text-sm" type="date" required
-                min={form.date || undefined} value={form.endDate || form.date} onChange={event => setForm({ ...form, endDate: event.target.value })} />
+                min={form.date || localParts(new Date()).date} value={form.endDate || form.date} onChange={event => setForm({ ...form, endDate: event.target.value })} />
             </Field>
-            <Field label="Start Time">
+            <Field label="Start Time" required>
               <input
                 className="field mt-1.5 h-11 min-h-0 box-border px-3 py-2 text-sm"
                 type="time"
@@ -442,7 +443,7 @@ export default function ManageAvailability({ routeBase = "/faculty", consultatio
                 }
               />
             </Field>
-            <Field label="End Time">
+            <Field label="End Time" required>
               <input
                 className="field mt-1.5 h-11 min-h-0 box-border px-3 py-2 text-sm"
                 type="time"
@@ -461,7 +462,7 @@ export default function ManageAvailability({ routeBase = "/faculty", consultatio
             </p>
           )}
           <div className="grid min-w-0 grid-cols-1 gap-3 min-[1200px]:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-            <Field label="Consultation Mode">
+            <Field label="Consultation Mode" required>
               <select
                 className="field mt-1.5 h-11 min-h-0 box-border px-3 py-2 text-sm"
                 value={form.mode}
@@ -487,7 +488,7 @@ export default function ManageAvailability({ routeBase = "/faculty", consultatio
               </select>
             </Field>
             {form.mode === "Face-to-Face" ? (
-              <Field label="Location">
+              <Field label="Location" required>
                 <input
                   className="field mt-1.5 h-11 min-h-0 box-border px-3 py-2 text-sm"
                   required
@@ -500,7 +501,7 @@ export default function ManageAvailability({ routeBase = "/faculty", consultatio
               </Field>
             ) : (
               <>
-                <Field label="Meeting Platform">
+                <Field label="Meeting Platform" required>
                   <select
                     className="field mt-1.5 h-11 min-h-0 box-border px-3 py-2 text-sm"
                     required
@@ -525,7 +526,7 @@ export default function ManageAvailability({ routeBase = "/faculty", consultatio
                   </select>
                 </Field>
                 {form.meetingPlatform === "Other" && (
-                  <Field label="Platform Name">
+                  <Field label="Platform Name" required>
                     <input
                       className="field mt-1.5 h-11 min-h-0 box-border px-3 py-2 text-sm"
                       required
@@ -540,7 +541,7 @@ export default function ManageAvailability({ routeBase = "/faculty", consultatio
                     />
                   </Field>
                 )}
-                <Field label="Meeting Link">
+                <Field label="Meeting Link (optional)">
                   <input
                     className="field mt-1.5 h-11 min-h-0 box-border px-3 py-2 text-sm"
                     type="url"
@@ -796,10 +797,10 @@ function ScheduleDetail({ icon: Icon, label, className = "", children }) {
   );
 }
 
-function Field({ label, children }) {
+function Field({ label, required = false, children }) {
   return (
     <label className="block w-full min-w-0 max-w-full text-sm font-semibold text-ink">
-      {label}
+      <span className={required ? "required-label" : undefined}>{label}</span>
       {children}
     </label>
   );

@@ -12,7 +12,7 @@ import { provisionedUser } from '../src/services/accountProvisioningService.js';
 const chain = value => ({ select() { return this; }, then(resolve, reject) { return Promise.resolve(value).then(resolve, reject); } });
 const response = () => ({ statusCode: 200, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } });
 
-test('Faculty provisioned credentials, required first password change, equivalent denials and safe audits', async () => {
+test('Faculty provisioned credentials, conservative recommendation, equivalent denials and safe audits', async () => {
   const originals = [User.findOne, User.findById, AuditLog.create];
   let user, queries = [], events = [];
   User.findOne = query => { queries.push(query); return chain(user); };
@@ -24,10 +24,10 @@ test('Faculty provisioned credentials, required first password change, equivalen
       user = (await provisionedUser({ valid: true, role: 'faculty', institutional_id: '123-abc', first_name: 'Ana', last_name: 'Reyes', middle_name: '', official_email: 'faculty@hau.edu.ph' }, { source, creator: new mongoose.Types.ObjectId() })).toObject();
       user.id = String(user._id);
       const success = await attempt('123-abc');
-      assert.equal(success.statusCode, 200); assert.equal(success.body.user.passwordChangeRequired, true);
+      assert.equal(success.statusCode, 200); assert.equal(success.body.recommendPasswordChange, true);
       assert.deepEqual(queries.at(-1), { email: 'faculty@hau.edu.ph' });
       const payload = jwt.verify(success.body.token, env.jwtSecret);
-      assert.equal(payload.exp - payload.iat, 8 * 60 * 60); assert.deepEqual(Object.keys(payload).sort(), ['authRevision', 'exp', 'iat', 'jti', 'passwordChangeRequired', 'sub']);
+      assert.equal(payload.exp - payload.iat, 8 * 60 * 60); assert.deepEqual(Object.keys(payload).sort(), ['authRevision', 'exp', 'iat', 'sub']);
       assert.equal(payload.authRevision, 0);
       assert.equal(events.at(-1).action, 'login');
       assert.equal(success.body.user.institutionalId, undefined); assert.equal(success.body.user.password, undefined);
@@ -44,9 +44,12 @@ test('Faculty provisioned credentials, required first password change, equivalen
     for (const status of ['Inactive', 'Disabled', undefined]) { user.accountStatus = status; await denied('123-abc'); } user.accountStatus = 'Active';
     for (const state of ['Pending', 'Rejected', 'unknown']) { user.registrationStatus = state; await denied('123-abc'); }
     for (const state of [null, undefined, 'Approved']) { user.registrationStatus = state; assert.equal((await attempt('123-abc')).statusCode, 200); }
-    user.accountSource = 'self_registration'; assert.equal((await attempt('123-abc')).body.user.passwordChangeRequired, true);
-    user.password = await bcrypt.hash(' exact password ', 4);
-    assert.equal((await attempt(' exact password ')).body.user.passwordChangeRequired, undefined); await denied('exact password');
+    user.accountSource = 'self_registration'; assert.equal((await attempt('123-abc')).body.recommendPasswordChange, false);
+    user.passwordResetAt = new Date(); user.passwordChangedAt = user.passwordResetAt;
+    assert.equal((await attempt('123-abc')).body.recommendPasswordChange, true);
+    user.institutionalId = ' invalid '; assert.equal((await attempt('123-abc')).body.recommendPasswordChange, false);
+    user.institutionalId = '123-abc'; user.password = await bcrypt.hash(' exact password ', 4);
+    assert.equal((await attempt(' exact password ')).body.recommendPasswordChange, false); await denied('exact password');
     user = null; await denied('wrong'); await denied({});
   } finally { [User.findOne, User.findById, AuditLog.create] = originals; }
 });
@@ -72,9 +75,9 @@ test('Faculty HTTP safety, refresh without bcrypt, logout and generic Student er
     res = await request('/login/student', 'POST', '{"identifier":"x","password":"x"}'); assert.equal(res.status, 401); assert.deepEqual(await res.json(), { message: "Invalid email or password." });
     bcrypt.compare = () => { throw new Error("Unexpected refresh comparison"); };
     const token = jwt.sign({ sub: String(id) }, env.jwtSecret);
-    res = await request('/me', 'GET', undefined, token); assert.equal(res.status, 200); assert.equal((await res.json()).user.passwordChangeRequired, undefined);
+    res = await request('/me', 'GET', undefined, token); assert.equal(res.status, 200); assert.equal((await res.json()).recommendPasswordChange, undefined);
     res = await request('/logout', 'POST', '{}', token); assert.equal(res.status, 200); assert.equal(res.headers.get('cache-control'), 'no-store'); assert.equal(events.at(-1).action, 'logout');
-    for (let i = 0; i < 10; i++) await request('/login/faculty');
+    for (let i = 0; i < 46; i++) await request('/login/faculty');
     res = await request('/login/faculty'); assert.equal(res.status, 429); assert.equal(res.headers.get('cache-control'), 'no-store');
   } finally { await new Promise(resolve => server.close(resolve)); [User.findOne, User.findById, AuditLog.create, bcrypt.compare] = originals; }
 });

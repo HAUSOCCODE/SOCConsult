@@ -174,7 +174,7 @@ test("forced booking-first interleaving blocks edit, deactivation and deletion; 
   } finally { await h.close(); }
 });
 
-test("all appointment changes people make lock both participants, expiry leaves accounts alone; retries preserve single committed reservations", async () => {
+test("all appointment transition paths lock both participants; retries preserve single committed reservations", async () => {
   const h = await appointmentHttp(), faculty = h.users.faculty, student = h.users.student;
   try {
     const record = fixture({ faculty: faculty.id, student: student.id, reservationToken: undefined }); addSlot(h, record);
@@ -196,7 +196,7 @@ test("all appointment changes people make lock both participants, expiry leaves 
       const pending = fixture({ faculty: faculty.id, student: student.id }); h.state.appointments.push(pending); addSlot(h, pending);
       await transitionAppointment({ id: pending._id, actor: action === "expire" ? { role: "system" } : faculty, action, reason: "Unavailable",
         ...(action === "expire" && { now: pending.startAt }) });
-      if (action === "expire") assert.equal(h.lockCalls.length, expected); else assertLocks();
+      assertLocks();
     }
     const request = fixture({ faculty: faculty.id, student: student.id, availability: undefined, startAt: undefined, endAt: undefined,
       reservationToken: undefined, bookingMethod: "schedule_request" });

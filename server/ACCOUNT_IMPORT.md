@@ -143,7 +143,7 @@ even after preview expiry. All endpoints prohibit caching.
 
 Confirmation is enabled only for valid, unexpired, validated previews with canConfirm
 and no request processing. The existing dialog explains counts, roles, email login,
-ID initial password, required change at first sign-in, and password-free results. A synchronous
+ID initial password, optional later change, and password-free results. A synchronous
 guard prevents repeat clicks. After an uncertain response, retrieve GET and poll
 processing state. Safe results link to User Management and Start New Import. There
 is no password export.

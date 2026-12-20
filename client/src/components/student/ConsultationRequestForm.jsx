@@ -16,8 +16,7 @@ const formatSize = (bytes) =>
 // A conflict has several causes, and only some of them mean that the slot was taken.
 const conflictMessages = {
   DUPLICATE_REQUEST: "You already have an active request for this schedule. Open Consultations / Requests to see it.",
-  DUPLICATE_SCHEDULE_REQUEST: "You already have an active request with this Faculty member. Open Consultations / Requests to see it.",
-  STUDENT_SCHEDULE_CONFLICT: "You already have a consultation at this time. Please choose another time.",
+  SCHEDULE_CONFLICT: "You or the Faculty member already has a consultation at this time. Please choose another time.",
   OUTSIDE_STUDENT_AVAILABILITY: "This time is outside your saved availability. Please choose another time, or update your availability first.",
 };
 const time = (value) =>
@@ -149,12 +148,12 @@ export default function ConsultationRequestForm({
 
         <>
             <label className="block min-w-0 text-sm font-semibold text-ink">
-              Subject or Course
+              <span className="required-label">Subject or Course</span>
               <input className="field mt-2" required maxLength="150" value={subject} onChange={(event) => setSubject(event.target.value)} />
               <span className="mt-1 block text-right text-xs font-normal text-stone-500">{subject.length} / 150</span>
             </label>
             <label className="block min-w-0 text-sm font-semibold text-ink">
-              Consultation Concern
+              <span className="required-label">Consultation Concern</span>
               <textarea className="field mt-2 min-h-[110px] resize-y" required maxLength="1000" value={concern} onChange={(event) => setConcern(event.target.value)} />
               <span className="mt-1 block text-right text-xs font-normal text-stone-500">{concern.length} / 1000</span>
             </label>

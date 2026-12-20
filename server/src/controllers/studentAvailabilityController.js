@@ -7,7 +7,7 @@ import { parseScheduleInstant } from "../services/availableTimeSlotService.js";
 const endedMessage = "This availability period has already ended. Please create a new schedule.";
 const overlapMessage = "This availability overlaps another active preferred period.";
 const notFoundMessage = "Availability not found.";
-const fail = (statusCode, message, code) => { throw Object.assign(new Error(message), { statusCode, code }); };
+const fail = (statusCode, message) => { throw Object.assign(new Error(message), { statusCode }); };
 
 const parsePeriod = (startValue, endValue) => ({
   startAt: startValue instanceof Date ? startValue : parseScheduleInstant(startValue),
@@ -64,7 +64,7 @@ export const createStudentAvailability = async (req, res) => {
     const validationError = validatePeriod(period);
     if (validationError) fail(400, validationError);
     if (isActive && await overlapsActivePeriod({ student, ...period }, session))
-      fail(409, overlapMessage, "AVAILABILITY_OVERLAP");
+      fail(409, overlapMessage);
     const [created] = await StudentAvailability.create([{ student, ...period, isActive }], { session });
     return created;
   });
@@ -82,7 +82,7 @@ export const updateStudentAvailability = async (req, res) => {
   const result = await mutatePeriod(student, async (session) => {
     const current = await StudentAvailability.findOne(filter).session(session);
     if (!current) fail(404, notFoundMessage);
-    if (availabilityStatus(current) === "expired") fail(409, endedMessage, "AVAILABILITY_ENDED");
+    if (availabilityStatus(current) === "expired") fail(409, endedMessage);
 
     const changesPeriod = req.body.startAt !== undefined || req.body.endAt !== undefined;
     const nextActive = typeof req.body.isActive === "boolean" ? req.body.isActive : current.isActive;
@@ -95,7 +95,7 @@ export const updateStudentAvailability = async (req, res) => {
       if (validationError) fail(400, validationError);
     }
     if (nextActive && await overlapsActivePeriod({ student, ...period, excludeId: current._id }, session))
-      fail(409, overlapMessage, "AVAILABILITY_OVERLAP");
+      fail(409, overlapMessage);
 
     const availability = await StudentAvailability.findOneAndUpdate(filter,
       { $set: { ...(changesPeriod && period), isActive: nextActive } }, { new: true, runValidators: true, session });

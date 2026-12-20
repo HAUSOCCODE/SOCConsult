@@ -37,6 +37,12 @@ export default class PageErrorBoundary extends Component {
             <button type="button" className="btn-secondary" onClick={() => window.location.reload()}>
               Reload Page
             </button>
+            {this.props.dashboard && (
+              // A plain link, so the dashboard starts fresh even if it is the page that failed.
+              <a className="btn-secondary" href={this.props.dashboard}>
+                Go to Dashboard
+              </a>
+            )}
           </div>
         </section>
       );

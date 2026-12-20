@@ -277,6 +277,9 @@ export default function CsvImport({ onImported, onClose } = {}) {
             "Check the names, email addresses, and account types before continuing.",
             finished ? "Here is what happened with this import." : "Check the totals before creating accounts.",
           ][step]}</p>
+          <p className="mt-3 rounded-md border border-line bg-cream/60 p-3 text-sm leading-6 text-stone-600">
+            New users sign in with their official email. Their first password is their institutional ID, which they can change later in Account Settings.
+          </p>
         </div>
         {working && <p className="flex items-center gap-2.5 text-sm text-stone-600" role="status"><span aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-line border-t-maroon-800" />{activity}</p>}
         {error && <p id="csv-upload-error" role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}

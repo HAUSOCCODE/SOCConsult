@@ -1,14 +1,13 @@
-import crypto from "node:crypto";
+import { recommendInitialPasswordChange } from "../services/facultyPasswordRecommendation.js";
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 import AuditLog from "../models/AuditLog.js";
-import RevokedSession from "../models/RevokedSession.js";
 import { env } from "../config/env.js";
 import { eligibleAccount, eligibleAccountFilter, eligibleRegistrationState } from "../services/accountEligibility.js";
 import { normalizeUsername, validDeanUsername } from "../services/deanUsername.js";
-import { isSchoolIdPassword, passwordValidationError, schoolIdPasswordMessage } from "../services/passwordPolicy.js";
+import { passwordValidationError } from "../services/passwordPolicy.js";
 import {
   formatFullName,
   validatePersonName,
@@ -59,13 +58,8 @@ const publicUser = (user) => ({
       ? user.profilePicture
       : user.profilePicture?.url,
 });
-// The ID lets a logout end this sign-in alone. The password flag travels in the token, so
-// nothing is stored on the account.
-const tokenFor = (user, { passwordChangeRequired = false } = {}) =>
-  jwt.sign({ sub: user.id, authRevision: user.authRevision ?? 0, ...(passwordChangeRequired && { passwordChangeRequired }) },
-    env.jwtSecret, { expiresIn: "8h", jwtid: crypto.randomUUID() });
-const signedInUser = (user, passwordChangeRequired) =>
-  ({ ...publicUser(user), ...(passwordChangeRequired && { passwordChangeRequired: true }) });
+const tokenFor = (user) =>
+  jwt.sign({ sub: user.id, authRevision: user.authRevision ?? 0 }, env.jwtSecret, { expiresIn: "8h" });
 
 export async function login(req, res) {
   const requestedRole = req.params.role;
@@ -122,15 +116,13 @@ export async function login(req, res) {
     });
   if (user.role === "dean") { try { await recordAuthenticationAudit(user, "login"); } catch { return res.status(503).json({ message: "Sign-in temporarily unavailable." }); }
   } else await logActivity("login", user.id, "User", user.id, { role: user.role });
-  const passwordChangeRequired = isSchoolIdPassword(user, password);
-  res.json({ token: tokenFor(user, { passwordChangeRequired }), user: signedInUser(user, passwordChangeRequired) });
+  res.json({ token: tokenFor(user), user: publicUser(user),
+    ...(user.role === "faculty" && { recommendPasswordChange: await recommendInitialPasswordChange(user) }),
+  });
 }
 
-// Ends only the sign-in this request came from. Tokens issued before they had an ID
-// cannot be ended early and simply expire.
+// Logout records activity; JWT expiry remains the existing session boundary.
 export async function logout(req, res) {
-  if (req.session?.id)
-    await RevokedSession.updateOne({ _id: req.session.id }, { $setOnInsert: { expiresAt: req.session.expiresAt } }, { upsert: true });
   if (req.user.role === "dean") { try { await recordAuthenticationAudit(req.user, "logout"); } catch { return res.status(503).json({ message: "Unable to record sign-out." }); }
   } else await logActivity("logout", req.user.id, "User", req.user.id, { role: req.user.role });
   res.json({ message: "Signed out successfully." });
@@ -140,7 +132,7 @@ export async function me(req, res) {
   const user = await User.findById(req.user.id).select("+profilePicture");
   if (!user || (user.authRevision ?? 0) !== (req.user.authRevision ?? 0))
     return res.status(401).json({ message: "Authentication required." });
-  res.json({ user: signedInUser(user, req.passwordChangeRequired) });
+  res.json({ user: publicUser(user) });
 }
 
 export async function updateProfile(req, res) {
@@ -292,12 +284,9 @@ export async function changePassword(req, res) {
   const validationError = passwordValidationError(newPassword);
   if (validationError)
     return res.status(400).json({ code: "PASSWORD_INPUT_INVALID", message: validationError });
-  if (isSchoolIdPassword(req.user, newPassword))
-    return res.status(400).json({ code: "PASSWORD_IS_SCHOOL_ID", message: schoolIdPasswordMessage });
   let session;
   try {
     session = await mongoose.startSession();
-    let authRevision;
     await session.withTransaction(async () => {
       const user = await User.findById(req.user.id).select("+password").session(session);
       if (!user || user.accountStatus !== "Active" || user.role !== req.user.role ||
@@ -310,10 +299,8 @@ export async function changePassword(req, res) {
         error.statusCode = 400; error.code = "PASSWORD_SAME"; throw error;
       }
       const timestamp = new Date();
-      // A new revision refuses every token issued before this change.
-      authRevision = (user.authRevision ?? 0) + 1;
-      const updated = await User.updateOne({ _id: user._id, password: user.password, accountStatus: "Active", role: user.role, authRevision: user.authRevision ?? null },
-        { $set: { password: await bcrypt.hash(newPassword, 12), passwordChangedAt: timestamp, authRevision } }, { session, runValidators: true });
+      const updated = await User.updateOne({ _id: user._id, password: user.password, accountStatus: "Active", role: user.role },
+        { $set: { password: await bcrypt.hash(newPassword, 12), passwordChangedAt: timestamp } }, { session, runValidators: true });
       if (updated.modifiedCount !== 1) throw new Error("Concurrent password update");
       await AuditLog.create([{
         subjectUser: user._id, subjectRole: user.role, actorUser: user._id, actorRole: user.role,
@@ -321,8 +308,7 @@ export async function changePassword(req, res) {
         relatedEntityType: "User", relatedEntityId: user._id,
       }], { session });
     }, { readConcern: { level: "snapshot" }, writeConcern: { w: "majority" }, maxCommitTimeMS: 30000 });
-    // The person who changed it stays signed in here, with a token for the new revision.
-    res.json({ message: "Password changed successfully.", token: tokenFor({ id: req.user.id, authRevision }) });
+    res.json({ message: "Password changed successfully." });
   } catch (error) {
     const uncertain = error.hasErrorLabel?.("UnknownTransactionCommitResult");
     res.status(error.statusCode === 400 ? 400 : 503).json({ code: error.statusCode === 400 ? error.code : uncertain ? "PASSWORD_CHANGE_UNCERTAIN" : "PASSWORD_CHANGE_UNAVAILABLE", message: error.statusCode === 400 ? error.message :

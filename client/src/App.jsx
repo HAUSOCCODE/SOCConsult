@@ -37,6 +37,7 @@ import DeanNotifications from "./pages/Dean/DeanNotifications";
 import AuditLogs from "./pages/Dean/AuditLogs";
 import NotFoundPage from "./pages/Public/NotFoundPage";
 import RouteDocumentTitle from "./components/RouteDocumentTitle";
+import ScrollManager from "./components/ScrollManager";
 function DeanRouteRedirect({ to, fallbackHash = "" }) {
   const location = useLocation();
   return <Navigate to={to + location.search + (location.hash || fallbackHash)} replace />;
@@ -49,6 +50,7 @@ export default function App() {
   return (
     <>
       <RouteDocumentTitle />
+      <ScrollManager />
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/get-started" element={<RoleSelectionPage />} />
@@ -66,8 +68,8 @@ export default function App() {
             <Route path="history" element={<StudentHistory />} />
             <Route path="notifications" element={<StudentNotifications />} />
             <Route path="account" element={<StudentAccountSettings />} />
-            <Route path="book" element={<Navigate to="/student/faculty" replace />} />
-            <Route path="appointments" element={<Navigate to="/student/consultations" replace />} />
+            <Route path="book" element={<DeanRouteRedirect to="/student/faculty" />} />
+            <Route path="appointments" element={<DeanRouteRedirect to="/student/consultations" />} />
             <Route path="profile" element={<Navigate to="/student/account" replace />} />
             <Route path="security" element={<Navigate to="/student/account" replace />} />
             <Route

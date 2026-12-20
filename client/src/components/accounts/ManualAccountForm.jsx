@@ -77,7 +77,7 @@ export default function ManualAccountForm({ onClose, onSuccess }) {
           </div>
           <p className="mt-3 rounded-md border border-line bg-cream/60 p-3 text-sm leading-6 text-stone-600">
             The official email will be the username. The institutional ID will be the initial password.
-            The account will be active immediately. The user must choose a new password at the first sign-in.
+            The account will be active immediately. The user can change the password later.
           </p>
           {error && <p role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
           {errors.name && <p role="alert" className="mt-3 text-sm text-red-700">{errors.name}</p>}
@@ -85,7 +85,7 @@ export default function ManualAccountForm({ onClose, onSuccess }) {
             <fieldset disabled={busy || confirming} className="mt-5 grid min-w-0 gap-4 sm:grid-cols-2">
               {fields.map(([field, label]) => (
                 <label key={field} className="min-w-0 text-sm font-semibold text-ink">
-                  {label}
+                  <span className={field === "middle_name" ? undefined : "required-label"}>{label}</span>
                   <input className="field mt-2 w-full" type={field === "official_email" ? "email" : "text"}
                     required={field !== "middle_name"} value={form[field]}
                     maxLength={field.includes("name") ? 80 : field === "official_email" ? 254 : undefined}
@@ -94,7 +94,7 @@ export default function ManualAccountForm({ onClose, onSuccess }) {
                   {errors[field] && <span id={`${titleId}-${field}-error`} className="mt-1 block text-xs text-red-700">{errors[field]}</span>}
                 </label>
               ))}
-              <label className="min-w-0 text-sm font-semibold text-ink">Role
+              <label className="min-w-0 text-sm font-semibold text-ink"><span className="required-label">Role</span>
                 <select className="field mt-2 w-full" value={form.role}
                   aria-invalid={Boolean(errors.role)} aria-describedby={errors.role ? `${titleId}-role-error` : undefined}
                   onChange={(event) => { setForm({ ...form, role: event.target.value }); setErrors({ ...errors, role: undefined }); }}>
@@ -112,7 +112,7 @@ export default function ManualAccountForm({ onClose, onSuccess }) {
       </div>
       <ConfirmDialog open={confirming} title="Create this account?" variant="primary" confirmLabel="Create Account"
         message="Create one active account with the entered information?"
-        supportingText="The official email is the username. The institutional ID is the initial password. The account is activated immediately, and the user must choose a new password at the first sign-in."
+        supportingText="The official email is the username. The institutional ID is the initial password. The account is activated immediately and the user can change the password later."
         loading={busy} loadingLabel="Creating..." onConfirm={create} onCancel={() => { if (!inFlight.current) setConfirming(false); }} />
     </>, document.body,
   );
