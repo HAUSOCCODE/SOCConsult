@@ -102,7 +102,9 @@ test("review routing, private detail and document delivery remain isolated from 
   const [app, layout, details, form, confirmation] = await Promise.all([read("App.jsx"), read("layouts/DeanLayout.jsx"), read("components/attendance/AttendanceReviewDetails.jsx"), read("components/attendance/AttendanceResolutionForm.jsx"), read("components/ConfirmDialog.jsx")]);
   assert.match(app, /element={<AttendanceReview \/>}/); assert.match(layout, /path: "\/dean\/attendance-review"/);
   assert.match(details, /ConsultationDocumentViewer/); assert.match(details, /Private reason/); assert.match(details, /No response was submitted/);
-  assert.ok(details.indexOf("Original attendance responses") < details.indexOf("Dean resolution"));
+  assert.match(details, /data\.dispute && /); assert.match(details, /data\.dispute\.reason \|\| "The reason was not saved for this dispute\."/);
+  assert.ok(details.indexOf("Original attendance responses") < details.indexOf("<Heading>Dispute</Heading>"));
+  assert.ok(details.indexOf("<Heading>Dispute</Heading>") < details.indexOf("Dean resolution"));
   assert.ok(details.indexOf("Dean resolution") < details.indexOf("Additional information"));
   assert.match(details, /max-h-\[92dvh\]/); assert.match(details, /overflow-y-auto/); assert.match(details, /View consultation proof/);
   assert.match(form, /portalTarget={form.current\?\.closest\("dialog"\)}/); assert.match(confirmation, /portalTarget \|\| document.body/);

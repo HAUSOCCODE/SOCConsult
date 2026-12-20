@@ -167,8 +167,13 @@ export default function AuthPageContent({ role: fixedRole }) {
               >
                 {busy ? "Please wait..." : "Log In"}
               </button>
-              <p className="mt-5 text-center text-sm text-slate-500">
-                Accounts are provided by the School of Computing. Contact the Dean for access assistance.
+              {role !== "dean" && (
+                <p className="mt-5 text-center text-sm text-stone-600">
+                  <span className="font-semibold text-ink">Forgot your password?</span> Contact the Dean&apos;s office.
+                </p>
+              )}
+              <p className={`${role === "dean" ? "mt-5" : "mt-2"} text-center text-sm text-slate-500`}>
+                Accounts are provided by the School of Computing.
               </p>
             </form>
           </section>

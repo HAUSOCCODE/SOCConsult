@@ -164,8 +164,11 @@ test("supporting-document middleware enforces count, file, total, and type limit
   try {
     assert.equal((await request([{ size: 1, name: "run.exe", type: "application/octet-stream" }])).status, 400);
     assert.equal((await request(Array.from({ length: 6 }, (_, index) => ({ size: 1, name: `${index}.txt`, type: "text/plain" })))).status, 400);
-    assert.equal((await request([{ size: 10 * 1024 * 1024 + 1, name: "large.pdf", type: "application/pdf" }])).status, 400);
-    assert.equal((await request(Array.from({ length: 3 }, (_, index) => ({ size: 9 * 1024 * 1024, name: `${index}.pdf`, type: "application/pdf" })))).status, 400);
+    for (const files of [[4 * 1024 * 1024 + 1], [2 * 1024 * 1024, 2 * 1024 * 1024, 1]]) {
+      const response = await request(files.map((size, index) => ({ size, name: `${index}.txt`, type: "text/plain" })));
+      assert.equal(response.status, 400);
+      assert.deepEqual(await response.json(), { message: "Supporting documents must not exceed 4 MB in total." });
+    }
   } finally {
     await new Promise((resolve) => server.close(resolve));
     restores.reverse().forEach((restore) => restore());

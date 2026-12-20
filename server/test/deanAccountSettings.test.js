@@ -92,7 +92,8 @@ test("transactional password changes hash at cost 12, timestamp, sanitized audit
     const h = await harness(role);
     try {
       const res = response(); await changePassword({ user: h.user, body: passwordBody() }, res);
-      assert.equal(res.statusCode, 200); assert.deepEqual(res.body, { message: "Password changed successfully." }); assert.equal(bcrypt.getRounds(h.user.password), 12);
+      assert.equal(res.statusCode, 200); assert.deepEqual(Object.keys(res.body), ["message", "token"]); assert.equal(res.body.message, "Password changed successfully."); assert.equal(bcrypt.getRounds(h.user.password), 12);
+      assert.equal(h.user.authRevision, 1); assert.equal(jwt.verify(res.body.token, env.jwtSecret).authRevision, 1);
       assert.ok(await bcrypt.compare("NewPassword2", h.user.password)); assert.ok(h.user.passwordChangedAt instanceof Date);
       assert.equal(h.audits.length, 1); assert.equal(h.audits[0].action, "password_changed");
       assert.equal(h.audits[0].subjectRole, role); assert.equal(h.ended, 1);
@@ -165,6 +166,21 @@ test("HTTP no-store, authentication, inactive access, parser sanitization, alter
   }); } finally { h.restore(); }
 });
 
+test("a password change ends other sessions and continues the current one with a new token", async () => {
+  for (const role of ["student", "faculty", "dean"]) {
+    const h = await harness(role);
+    try { await http(h, async (request, oldToken) => {
+      assert.equal((await request("/auth/me", "GET", undefined, oldToken)).status, 200);
+      const failed = await request("/auth/change-password", "PUT", passwordBody({ currentPassword: "wrong" }));
+      assert.equal(failed.status, 400); assert.equal((await failed.json()).token, undefined);
+      assert.equal((await request("/auth/me", "GET", undefined, oldToken)).status, 200);
+      const { token } = await (await request("/auth/change-password", "PUT", passwordBody())).json();
+      assert.equal((await request("/auth/me", "GET", undefined, oldToken)).status, 401);
+      assert.equal((await request("/auth/me", "GET", undefined, token)).status, 200);
+    }); } finally { h.restore(); }
+  }
+});
+
 test("avatar signature, size, type, replacement, cleanup failure and rollback cleanup", async () => {
   const h = await harness(); const destroyed = [];
   h.patch(cloudinary.uploader, "upload_stream", (options, callback) => {
@@ -191,7 +207,7 @@ test("avatar signature, size, type, replacement, cleanup failure and rollback cl
   }); } finally { h.restore(); }
 });
 
-test("parallel password submissions are blocked and issued JWT still authenticates after change", async () => {
+test("parallel password submissions are blocked and the first one continues the session", async () => {
   const h = await harness(); let release, entered;
   const ready = new Promise(resolve => { entered = resolve; }); const wait = new Promise(resolve => { release = resolve; });
   const original = User.updateOne;
@@ -199,8 +215,8 @@ test("parallel password submissions are blocked and issued JWT still authenticat
   try { await http(h, async request => {
     const first = request("/auth/change-password", "PUT", passwordBody()); await ready;
     assert.equal((await request("/auth/change-password", "PUT", passwordBody())).status, 409);
-    release(); assert.equal((await first).status, 200); assert.equal(h.audits.length, 1);
-    assert.equal((await request("/auth/me")).status, 200);
+    release(); const changed = await first; assert.equal(changed.status, 200); assert.equal(h.audits.length, 1);
+    assert.equal((await request("/auth/me", "GET", undefined, (await changed.json()).token)).status, 200);
   }); } finally { release(); h.restore(); }
 });
 

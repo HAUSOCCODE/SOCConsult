@@ -59,7 +59,7 @@ test("Dean credentials, equivalent failures, and safe authentication audit", asy
   } finally { User.findOne = originals.findOne; User.findById = originals.findById; AuditLog.create = originals.create; }
 });
 
-test("HTTP logout authentication, audit and existing Dean login limiter", async () => {
+test("HTTP logout authentication, audit and Dean login limiter", async () => {
   const originalFind = User.findById, originalOne = User.findOne, originalCreate = AuditLog.create;
   const id = new mongoose.Types.ObjectId();
   const user = { _id: id, id: String(id), role: "dean", accountStatus: "Active" };
@@ -81,15 +81,15 @@ test("HTTP logout authentication, audit and existing Dean login limiter", async 
     assert.ok(!JSON.stringify(events[0]).includes(token));
     assert.equal((await request("/register/dean")).status, 404);
     // Removed registration requests do not consume the login-only budget.
-    for (let i = 0; i < 50; i++) assert.equal((await request("/login/dean", { username: "unknown", password: "wrong" })).status, 401);
-    assert.equal(queries, 50);
-    for (const username of ["unknown", "management"]) {
+    for (let i = 0; i < 10; i++) assert.equal((await request("/login/dean", { username: "unknown", password: "wrong" })).status, 401);
+    assert.equal(queries, 10);
+    for (const username of ["unknown", "Unknown "]) {
       const limited = await request("/login/dean", { username, password: "wrong" });
       assert.equal(limited.status, 429);
       assert.deepEqual(await limited.json(), { message: "Too many authentication attempts. Please try again later." });
       assert.ok(Number(limited.headers.get("Retry-After")) > 0);
     }
-    assert.equal(queries, 50);
+    assert.equal(queries, 10);
   } finally { await new Promise(resolve => server.close(resolve)); User.findById = originalFind; User.findOne = originalOne; AuditLog.create = originalCreate; }
 });
 

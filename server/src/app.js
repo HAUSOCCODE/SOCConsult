@@ -20,6 +20,8 @@ import { errorHandler, notFound } from "./middleware/errorHandler.js";
 import { accountNoStore } from "./middleware/accountSecurity.js";
 
 const app = express();
+// Vercel puts the visitor's address in X-Forwarded-For. Without this, everyone looks like one visitor.
+app.set("trust proxy", 1);
 app.use(accountNoStore);
 app.use(helmet());
 app.use(cors({ origin: env.clientUrl }));

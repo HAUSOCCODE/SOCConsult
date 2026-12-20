@@ -221,7 +221,7 @@ export default function DeanAccountSettings() {
           ["Last password change (Asia/Manila)", user.passwordChangedAt ? formatManilaDisplay(new Date(user.passwordChangedAt), undefined, "timestamp") : "No password change recorded"],
         ]} /></div>
         <p className="mt-4 border-t border-line pt-4 text-xs leading-5 text-stone-500">
-          Password changes do not sign out existing sessions. Sessions remain valid until their normal eight-hour expiration.
+          For security, you are signed out eight hours after signing in.
         </p>
       </section>
       {deanWorkspace(pathname, search) === "management" && <DeanPrivilegeTransfer />}

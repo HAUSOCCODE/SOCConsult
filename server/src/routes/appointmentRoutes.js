@@ -13,13 +13,11 @@ import { authenticate, authorize } from "../middleware/auth.js";
 import { classifyStudentAppointments } from "../services/appointmentClassificationService.js";
 import { monitoringAttendance } from "../services/attendancePrivacyService.js";
 import { supportingDocumentUpload } from "../middleware/supportingDocumentUpload.js";
-import { logActivity } from "../services/activityService.js";
 import {
   transitionAppointment,
   createAppointmentRequest,
 } from "../services/appointmentTransitionService.js";
 import { sanitizeAppointmentDocuments, uploadAppointmentDocuments } from "../services/appointmentDocumentService.js";
-import { destroyAsset } from "../services/cloudinaryStorage.js";
 import {
   canExportCalendar,
   consultationIcsFilename,
@@ -439,61 +437,6 @@ appointmentDocumentRoutes.get(
           : `data:${document.mimeType};base64,${document.data.toString("base64")}`,
       },
     });
-  },
-);
-appointmentDocumentRoutes.delete(
-  "/:id/documents/:documentId",
-  authorize("student", "faculty", "dean"),
-  async (req, res) => {
-    if (req.deanManagementAccess) return res.status(403).json({ message: "Dean management access is read-only." });
-    const appointment = await Appointment.findById(req.params.id).select(
-      "student faculty supportingDocuments",
-    );
-    if (!appointment)
-      return res.status(404).json({ message: "Appointment not found." });
-    const allowed = canReadAppointmentDocument(appointment, req.user, req.deanManagementAccess);
-    if (!allowed)
-      return res
-        .status(403)
-        .json({ message: "Unauthorized for this document." });
-    const entry = appointment.supportingDocuments.find(
-      (document) => String(document?._id || document) === req.params.documentId,
-    );
-    if (!entry)
-      return res
-        .status(404)
-        .json({ message: "Supporting document not found." });
-    if (entry?.cloudinaryPublicId) {
-      await destroyAsset({
-        publicId: entry.cloudinaryPublicId,
-        resourceType: entry.resourceType,
-      }).catch(() => {});
-    } else {
-      const legacy = await SupportingDocument.findById(
-        req.params.documentId,
-      ).select("+publicId +resourceType");
-      if (legacy?.publicId)
-        await destroyAsset({
-          publicId: legacy.publicId,
-          resourceType: legacy.resourceType,
-        }).catch(() => {});
-      await SupportingDocument.deleteOne({
-        _id: req.params.documentId,
-        appointment: appointment.id,
-      });
-    }
-    appointment.supportingDocuments = appointment.supportingDocuments.filter(
-      (document) => String(document?._id || document) !== req.params.documentId,
-    );
-    await appointment.save();
-    await logActivity(
-      "supporting_document_removed",
-      req.user.id,
-      "Appointment",
-      appointment.id,
-      { documentCount: 1 },
-    );
-    res.json({ message: "Supporting document removed." });
   },
 );
 appointmentDocumentRoutes.get(

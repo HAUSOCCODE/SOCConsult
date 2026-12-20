@@ -61,6 +61,10 @@ export async function reviewDetails(id, actor) {
       return [role, response ? { responseId: String(response._id), outcome: response.outcome, reason: response.reason || "", submittedAt: response.submittedAt,
         proofAvailable: Boolean(response.proof?.mimeType) } : null];
     })),
+    dispute: row.attendance?.reviewReason === "initiator_report_disputed" ? {
+      role: row.attendance.initiatorRole === "student" ? "faculty" : "student",
+      reason: row.attendance.disputeReason || "", submittedAt: row.attendance.reviewStartedAt,
+    } : null,
     actions: actions.map(action => ({ reviewId: String(action._id), deanId: String(action.dean), action: action.action, reason: action.reason,
       reviewedAt: action.reviewedAt, previousStatus: action.previousStatus, resultingStatus: action.resultingStatus,
       finalOutcome: action.finalOutcome, isFinal: action.isFinal })),

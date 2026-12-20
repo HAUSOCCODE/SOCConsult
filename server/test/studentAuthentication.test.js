@@ -83,7 +83,7 @@ test("Student HTTP failures, parser and database errors are sanitized, no-store,
     res = await request('{"identifier":"PRIVATE_IDENTIFIER","password":"PRIVATE_PASSWORD"}');
     assert.equal(res.status, 503); assert.deepEqual(await res.json(), { code: "AUTH_UNAVAILABLE", message: "Authentication temporarily unavailable." });
     assert.deepEqual(logs, []);
-    for (let i = 0; i < 48; i++) assert.equal((await request("{}")).status, 401);
+    for (let i = 0; i < 10; i++) assert.equal((await request("{}")).status, 401);
     res = await request("{}"); assert.equal(res.status, 429);
     assert.match((await res.json()).message, /Too many authentication attempts/);
   } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); User.findOne = original; console.error = originalError; }

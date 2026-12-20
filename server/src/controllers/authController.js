@@ -287,6 +287,7 @@ export async function changePassword(req, res) {
   let session;
   try {
     session = await mongoose.startSession();
+    let authRevision;
     await session.withTransaction(async () => {
       const user = await User.findById(req.user.id).select("+password").session(session);
       if (!user || user.accountStatus !== "Active" || user.role !== req.user.role ||
@@ -299,8 +300,10 @@ export async function changePassword(req, res) {
         error.statusCode = 400; error.code = "PASSWORD_SAME"; throw error;
       }
       const timestamp = new Date();
-      const updated = await User.updateOne({ _id: user._id, password: user.password, accountStatus: "Active", role: user.role },
-        { $set: { password: await bcrypt.hash(newPassword, 12), passwordChangedAt: timestamp } }, { session, runValidators: true });
+      // A new revision refuses every token issued before this change.
+      authRevision = (user.authRevision ?? 0) + 1;
+      const updated = await User.updateOne({ _id: user._id, password: user.password, accountStatus: "Active", role: user.role, authRevision: user.authRevision ?? null },
+        { $set: { password: await bcrypt.hash(newPassword, 12), passwordChangedAt: timestamp, authRevision } }, { session, runValidators: true });
       if (updated.modifiedCount !== 1) throw new Error("Concurrent password update");
       await AuditLog.create([{
         subjectUser: user._id, subjectRole: user.role, actorUser: user._id, actorRole: user.role,
@@ -308,7 +311,8 @@ export async function changePassword(req, res) {
         relatedEntityType: "User", relatedEntityId: user._id,
       }], { session });
     }, { readConcern: { level: "snapshot" }, writeConcern: { w: "majority" }, maxCommitTimeMS: 30000 });
-    res.json({ message: "Password changed successfully." });
+    // The person who changed it stays signed in here, with a token for the new revision.
+    res.json({ message: "Password changed successfully.", token: tokenFor({ id: req.user.id, authRevision }) });
   } catch (error) {
     const uncertain = error.hasErrorLabel?.("UnknownTransactionCommitResult");
     res.status(error.statusCode === 400 ? 400 : 503).json({ code: error.statusCode === 400 ? error.code : uncertain ? "PASSWORD_CHANGE_UNCERTAIN" : "PASSWORD_CHANGE_UNAVAILABLE", message: error.statusCode === 400 ? error.message :

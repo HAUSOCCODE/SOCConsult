@@ -1,5 +1,12 @@
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+// A password change replaces this session's token, and the server then refuses the old one.
+// Requests already on their way wait for the new token before they can end the session.
+let renewal = null;
 const expireSession = (token) => {
+  if (renewal) {
+    renewal.then(() => expireSession(token));
+    return;
+  }
   if (!token || sessionStorage.getItem("consultio_token") !== token) return;
   // The login page explains this once, whichever role was signed in.
   sessionStorage.setItem("socconsult_session_ended", "session");
@@ -7,7 +14,18 @@ const expireSession = (token) => {
   sessionStorage.removeItem("consultio_user");
   window.dispatchEvent(new Event("auth:session-expired"));
 };
-export async function api(path, options = {}) {
+export async function api(path, { renewsSession = false, ...options } = {}) {
+  if (renewsSession) {
+    const token = sessionStorage.getItem("consultio_token");
+    const request = api(path, options).then((data) => {
+      if (data.token && sessionStorage.getItem("consultio_token") === token)
+        sessionStorage.setItem("consultio_token", data.token);
+      return data;
+    });
+    const done = () => { renewal = null; };
+    renewal = request.then(done, done);
+    return request;
+  }
   const token = sessionStorage.getItem("consultio_token");
   const isFormData = options.body instanceof FormData;
   const response = await fetch(`${API_URL}${path}`, {

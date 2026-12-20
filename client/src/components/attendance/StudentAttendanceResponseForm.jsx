@@ -32,9 +32,9 @@ export default function StudentAttendanceResponseForm({ onSubmit, allowProof = f
   }, [proof]);
   const chooseProof = event => {
     const file = event.target.files?.[0] || null;
-    if (file && (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024)) {
+    if (file && (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 4 * 1024 * 1024)) {
       event.target.value = ""; setProof(null);
-      return setError("Choose a JPEG, PNG, or WebP image no larger than 5 MB.");
+      return setError("Choose a JPEG, PNG, or WebP image no larger than 4 MB.");
     }
     setProof(file); setError("");
   };

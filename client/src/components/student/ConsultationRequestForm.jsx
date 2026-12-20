@@ -4,8 +4,7 @@ import { api } from "../../api/apiClient";
 import { formatPersonName } from "../../utils/formatPersonName";
 import { safeStudentError } from "../../utils/studentUiErrors";
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024;
-const MAX_TOTAL_SIZE = 25 * 1024 * 1024;
+const MAX_TOTAL_SIZE = 4 * 1024 * 1024;
 const allowedExtensions = new Set([
   "jpg", "jpeg", "png", "webp", "gif", "pdf", "doc", "docx", "xls",
   "xlsx", "ppt", "pptx", "txt", "csv", "mp4", "webm",
@@ -54,8 +53,6 @@ export default function ConsultationRequestForm({
     const combined = [...documents, ...incoming];
     if (combined.length > 5)
       return setError("You can upload up to 5 supporting files.");
-    if (incoming.some((file) => file.size > MAX_FILE_SIZE))
-      return setError("Each supporting file must be 10 MB or smaller.");
     if (
       incoming.some(
         (file) =>
@@ -64,7 +61,7 @@ export default function ConsultationRequestForm({
     )
       return setError("This file type is not supported.");
     if (combined.reduce((total, file) => total + file.size, 0) > MAX_TOTAL_SIZE)
-      return setError("Supporting documents must not exceed 25 MB in total.");
+      return setError("Supporting documents must not exceed 4 MB in total.");
     setError("");
     setDocuments(combined);
   };
@@ -164,7 +161,7 @@ export default function ConsultationRequestForm({
             <label className="block min-w-0 text-sm font-semibold text-ink">
               Supporting Documents
               <span className="mt-1 block text-xs font-normal leading-5 text-stone-500">
-                Optional · Up to 5 files · 10 MB each · 25 MB total
+                Optional · Up to 5 files · 4 MB in total
               </span>
               <input className="field mt-2 w-full min-w-0" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.mp4,.webm" onChange={(event) => { attach(event.target.files); event.target.value = ""; }} />
             </label>

@@ -76,13 +76,14 @@ export async function verifyDeanTransfer({ database, uri, serverRoot, coldStart,
         body: { currentPassword: `FIX-${number}`, newPassword: password, confirmNewPassword: password } });
       assert.equal(changed.status, 200, JSON.stringify(changed.body));
       assert.equal((await signIn("faculty", email, `FIX-${number}`)).status, 401);
+      assert.equal((await request("/auth/me", { token: initialLogin.body.token })).status, 401);
       const account = await users.findOne({ _id: new mongoose.Types.ObjectId(id) });
       const appointment = await appointments.insertOne({ faculty: account._id, student: studentId, status: "Confirmed",
         startAt: now, endAt: end, attendance: { studentResponded: true },
         supportingDocuments: [{ storageKey: `fixture-${number}`, uploadedBy: studentId }] });
       const slot = await database.collection("availabilities").insertOne({ faculty: account._id, startAt: now, endAt: end, isActive: true });
       const record = await database.collection("consultationrecords").insertOne({ appointment: appointment.insertedId, facultyAuthor: account._id });
-      candidates.push({ account, token: initialLogin.body.token, appointment: appointment.insertedId, slot: slot.insertedId, record: record.insertedId });
+      candidates.push({ account, token: changed.body.token, appointment: appointment.insertedId, slot: slot.insertedId, record: record.insertedId });
     }
 
     const firstPreview = (await preview(originalToken, candidates[0].account._id)).body;
@@ -159,7 +160,7 @@ export async function verifyDeanTransfer({ database, uri, serverRoot, coldStart,
     const newLogin = await signIn("dean", firstDean.username, password);
     assert.equal(newLogin.status, 200);
     const newToken = newLogin.body.token;
-    assert.equal(jwt.decode(newToken).authRevision, 1);
+    assert.equal(jwt.decode(newToken).authRevision, 2); // Password change, then transfer.
     assert.equal(newLogin.body.user.id, String(firstDean._id));
     if (String(firstDean._id) === workflow.faculty.id) await workflow.verifyReport(newToken);
     assert.equal((await provision(3, newToken)).status, 201);

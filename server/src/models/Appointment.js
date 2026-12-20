@@ -230,6 +230,8 @@ const appointmentSchema = new mongoose.Schema(
       finalizedAt: Date, finalizationSource: { type: String, enum: ["participant_agreement", "initiator_report", "dean_review"] },
       reviewReason: { type: String, enum: ["student_response_missing", "faculty_response_missing", "both_responses_missing", "responses_conflict", "initiator_report_disputed"] },
       missingRoles: [{ type: String, enum: ["student", "faculty"] }], reviewStartedAt: Date,
+      // Written by the participant who disputes a report; only the Dean's review returns it.
+      disputeReason: { type: String, maxlength: 500 },
     }, { _id: false }), select: false, default: undefined },
     responseNote: { type: String, trim: true, maxlength: 500 },
     statusMigration: {

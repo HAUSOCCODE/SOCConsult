@@ -96,7 +96,7 @@ export async function disputeInitiatorOutcome({ id, actor, reason, now = new Dat
       studentId = row.student; facultyId = row.faculty;
       const originalStatus = row.status;
       Object.assign(row.attendance, { finalOutcome: null, finalizedAt: undefined, finalizationSource: undefined,
-        reviewReason: "initiator_report_disputed", missingRoles: [], reviewStartedAt: now });
+        reviewReason: "initiator_report_disputed", missingRoles: [], reviewStartedAt: now, disputeReason: safeReason(reason) });
       const events = await transition(row, "Attendance Review", session, now);
       await audit(row, actor, "attendance_outcome_disputed", session, now);
       const updated = await Appointment.findOneAndUpdate({ _id: row._id, status: originalStatus, __v: row.__v,

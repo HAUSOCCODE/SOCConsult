@@ -57,6 +57,7 @@ test('every role learns once why its session ended', async () => {
       const h = await load('components/auth/AuthPageContent.jsx', 'AuthPageContent', { useParams: () => ({}), useLocation: () => ({ state: null }), useNavigate: () => () => {}, useAuth: () => ({ loading: false }), Link: 'link', Navigate: 'navigate', Brand: 'brand', ArrowLeft: 'icon', Eye: 'icon', EyeOff: 'icon' });
       h.render({ role }); h.effects.forEach(effect => effect());
       const text = JSON.stringify(h.render({ role }));
+      assert.equal(/Forgot your password\?.*Contact the Dean's office\./.test(text), role !== 'dean');
       if (title) { assert.ok(text.includes(title) && text.includes(uiErrorMessages[reason]), `${role} ${reason}`); assert.equal(storage.size, 0); }
       else assert.doesNotMatch(text, /Session Expired|Account Inactive/);
     }

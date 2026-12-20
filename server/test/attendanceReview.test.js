@@ -160,6 +160,17 @@ test("review details retain authorized originals and safe documents, including r
     for (const role of ["student", "faculty"]) await assert.rejects(reviewDetails(row._id, { ...actor, role }), { statusCode: 403 });
   } finally { h.restore(); }
 });
+test("review details return the dispute reason only for disputed reports", async () => {
+  const h = appointmentHarness(), { row, actor } = seed(h);
+  try {
+    assert.equal((await reviewDetails(row._id, actor)).review.dispute, null);
+    const reviewStartedAt = row.attendance.reviewStartedAt;
+    Object.assign(h.state.appointments[0].attendance, { reviewReason: "initiator_report_disputed", initiatorRole: "student", disputeReason: "I was there" });
+    assert.deepEqual((await reviewDetails(row._id, actor)).review.dispute, { role: "faculty", reason: "I was there", submittedAt: reviewStartedAt });
+    Object.assign(h.state.appointments[0].attendance, { initiatorRole: "faculty", disputeReason: undefined });
+    assert.deepEqual((await reviewDetails(row._id, actor)).review.dispute, { role: "student", reason: "", submittedAt: reviewStartedAt });
+  } finally { h.restore(); }
+});
 test("HTTP active Dean authorization and personal Faculty separation", async () => {
   const h = await appointmentHttp(), { row, input } = seed(h, h.users);
   try {

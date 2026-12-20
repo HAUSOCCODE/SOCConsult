@@ -358,6 +358,7 @@ export function SecuritySettings({ onPasswordChanged, compact = false } = {}) {
     try {
       const data = await api("/auth/change-password", {
         method: "PUT",
+        renewsSession: true,
         body: JSON.stringify({
           currentPassword: passwords.currentPassword,
           newPassword: passwords.newPassword,
@@ -397,6 +398,9 @@ export function SecuritySettings({ onPasswordChanged, compact = false } = {}) {
         <p id={compact ? "password-requirements" : undefined} className="mt-1 text-sm text-stone-500">
           Use at least 8 characters, one uppercase letter, and one number.
           Spaces are not allowed. Maximum 72 UTF-8 bytes.
+        </p>
+        <p className="mt-1 text-sm text-stone-500">
+          Changing it keeps you signed in here and signs you out on your other devices.
         </p>
         {submitting && <p role="status">Changing password...</p>}
         {validationError && (

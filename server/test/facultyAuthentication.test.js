@@ -77,7 +77,7 @@ test('Faculty HTTP safety, refresh without bcrypt, logout and generic Student er
     const token = jwt.sign({ sub: String(id) }, env.jwtSecret);
     res = await request('/me', 'GET', undefined, token); assert.equal(res.status, 200); assert.equal((await res.json()).recommendPasswordChange, undefined);
     res = await request('/logout', 'POST', '{}', token); assert.equal(res.status, 200); assert.equal(res.headers.get('cache-control'), 'no-store'); assert.equal(events.at(-1).action, 'logout');
-    for (let i = 0; i < 46; i++) await request('/login/faculty');
+    for (let i = 0; i < 10; i++) await request('/login/faculty');
     res = await request('/login/faculty'); assert.equal(res.status, 429); assert.equal(res.headers.get('cache-control'), 'no-store');
   } finally { await new Promise(resolve => server.close(resolve)); [User.findOne, User.findById, AuditLog.create, bcrypt.compare] = originals; }
 });

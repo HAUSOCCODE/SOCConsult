@@ -20,6 +20,9 @@ const types = {
   ".mp4": ["video/mp4"],
   ".webm": ["video/webm"],
 };
+// Vercel refuses requests over 4.5 MB, so all files together must stay below that.
+const MAX_TOTAL_SIZE = 4 * 1024 * 1024;
+const tooLarge = { message: "Supporting documents must not exceed 4 MB in total." };
 const extensionOf = file => path.extname(file.originalname).toLowerCase();
 
 function matchesSignature(file) {
@@ -37,7 +40,7 @@ function matchesSignature(file) {
 const upload = multer({
   storage: multer.memoryStorage(),
   preservePath: true,
-  limits: { files: 5, fileSize: 10 * 1024 * 1024 },
+  limits: { files: 5, fileSize: MAX_TOTAL_SIZE },
   fileFilter: (_req, file, callback) => {
     if (/[/\\:\x00-\x1f\x7f]/.test(file.originalname))
       return callback(new Error("UNSAFE_FILE_NAME"));
@@ -58,7 +61,7 @@ export const supportingDocumentUpload = (req, res, next) => {
     if (error?.code === "LIMIT_FILE_SIZE")
       return res
         .status(400)
-        .json({ message: "Each supporting file must be 10 MB or smaller." });
+        .json(tooLarge);
     if (["LIMIT_FILE_COUNT", "LIMIT_UNEXPECTED_FILE"].includes(error?.code))
       return res
         .status(400)
@@ -71,10 +74,8 @@ export const supportingDocumentUpload = (req, res, next) => {
       (total, file) => total + file.size,
       0,
     );
-    if (totalSize > 25 * 1024 * 1024)
-      return res.status(400).json({
-        message: "Supporting documents must not exceed 25 MB in total.",
-      });
+    if (totalSize > MAX_TOTAL_SIZE)
+      return res.status(400).json(tooLarge);
     if (files.some(file => !file.buffer.length))
       return res.status(400).json({ message: "Supporting files cannot be empty." });
     if (files.some(file => !matchesSignature(file)))
