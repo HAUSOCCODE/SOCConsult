@@ -1,17 +1,19 @@
-import { Component } from "react";
+import { Component, Suspense } from "react";
+import { Loading } from "./UI";
 
 export default class PageErrorBoundary extends Component {
-  state = { failed: false };
+  state = { failed: false, notDownloaded: false };
 
-  static getDerivedStateFromError() {
-    return { failed: true };
+  static getDerivedStateFromError(error) {
+    return { failed: true, notDownloaded: Boolean(error?.pageNotDownloaded) };
   }
 
   componentDidCatch(error) {
     console.error("SOCConsult page render failed:", error);
   }
 
-  retry = () => this.setState({ failed: false });
+  // A page that could not be downloaded is asked for again only by a reload.
+  retry = () => this.state.notDownloaded ? window.location.reload() : this.setState({ failed: false });
 
   render() {
     if (this.state.failed) {
@@ -24,7 +26,7 @@ export default class PageErrorBoundary extends Component {
             Unable to display this page.
           </h1>
           <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-stone-600 sm:text-[15px]">
-            A page error occurred. Reload the page or return to the dashboard.
+            {this.state.notDownloaded ? "This page could not be downloaded. Check your connection and try again." : "A page error occurred. Reload the page or return to the dashboard."}
           </p>
           <div className="mt-6 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
             <button
@@ -34,9 +36,9 @@ export default class PageErrorBoundary extends Component {
             >
               Try Again
             </button>
-            <button type="button" className="btn-secondary" onClick={() => window.location.reload()}>
+            {!this.state.notDownloaded && <button type="button" className="btn-secondary" onClick={() => window.location.reload()}>
               Reload Page
-            </button>
+            </button>}
             {this.props.dashboard && (
               // A plain link, so the dashboard starts fresh even if it is the page that failed.
               <a className="btn-secondary" href={this.props.dashboard}>
@@ -47,6 +49,6 @@ export default class PageErrorBoundary extends Component {
         </section>
       );
     }
-    return this.props.children;
+    return <Suspense fallback={<Loading message="Loading page…" />}>{this.props.children}</Suspense>;
   }
 }

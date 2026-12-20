@@ -52,6 +52,15 @@ const titles = {
   "/dean/settings": "Account Settings | SOCConsult",
 };
 
+// Search results show these for the public pages. Every other page keeps the one from index.html.
+const descriptions = {
+  "/get-started": "Choose how you use SOCConsult: sign in as a Student, Faculty member, or the Dean of the HAU School of Computing.",
+  "/student/login": "Students of the HAU School of Computing sign in here to find faculty, request consultations, and follow their requests.",
+  "/faculty/login": "Faculty of the HAU School of Computing sign in here to share their availability and answer consultation requests.",
+  "/dean/login": "The Dean of the HAU School of Computing signs in here to manage accounts, consultations, and reports.",
+};
+let homeDescription;
+
 export default function RouteDocumentTitle() {
   const { pathname } = useLocation();
 
@@ -60,6 +69,9 @@ export default function RouteDocumentTitle() {
       pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
     document.title = titles[normalizedPath] ||
       (/^\/dean\/attendance-review\/[^/]+$/.test(normalizedPath) ? titles["/dean/attendance-review"] : "Page Not Found | SOCConsult");
+    const description = document.querySelector('meta[name="description"]');
+    homeDescription ??= description.content;
+    description.content = descriptions[normalizedPath] || homeDescription;
   }, [pathname]);
 
   return null;

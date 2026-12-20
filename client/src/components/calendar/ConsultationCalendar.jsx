@@ -18,6 +18,8 @@ import "./consultation-calendar.css";
 
 const TIMEZONE = "Asia/Manila";
 const PLUGINS = [themePlugin, dayGridPlugin, timeGridPlugin, listPlugin];
+// A month grid is too narrow to read on a phone, so phones open on List. The other views stay one tap away.
+const firstView = () => window.matchMedia?.("(max-width: 639px)").matches ? "listMonth" : "dayGridMonth";
 // Hooks for consultation-calendar.css; FullCalendar 7 adds these to its own classes.
 const CALENDAR_CLASSES = {
   toolbarClass: "soc-calendar-toolbar", toolbarSectionClass: "soc-calendar-toolbar-section",
@@ -192,7 +194,7 @@ export default function ConsultationCalendar({ apiPath = "/faculty/calendar", in
         {loading && <div className="mb-3 flex items-center gap-2.5 rounded-md border border-line bg-cream/60 px-3 py-2 text-sm font-medium text-stone-600" role="status"><span aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-line border-t-maroon-800" />Loading consultation calendar…</div>}
         {stale && <div className="mb-3"><StaleNotice /></div>}
         {holidayWarning && <div className="mb-3 rounded-md border border-gold-200 bg-gold-50 px-3 py-2 text-sm text-gold-700" role="status">{holidayWarning}</div>}
-        <div className="socconsult-fullcalendar"><FullCalendar plugins={PLUGINS} {...CALENDAR_CLASSES} initialView="dayGridMonth" timeZone={TIMEZONE} events={calendarEvents} datesSet={handleDatesSet} eventClick={openEvent} eventContent={renderEventContent} eventOrder={calendarEventOrder} eventOrderStrict editable={false} eventStartEditable={false} eventDurationEditable={false} selectable={false} nowIndicator dayMaxEvents={4} height="auto" expandRows headerToolbar={{ left: "prev,next today", center: "title", right: "dayGridMonth,timeGridWeek,timeGridDay,listMonth" }} views={{ timeGridWeek: { dayHeaderFormat: { weekday: "short", month: "numeric", day: "numeric" } }, listMonth: { noEventsContent: error ? "Consultations for this view could not be loaded." : emptyMessage || "No consultations are scheduled in this period." } }} slotMinTime="06:00:00" slotMaxTime="22:00:00" eventTimeFormat={{ hour: "numeric", minute: "2-digit", meridiem: "short" }} /></div>
+        <div className="socconsult-fullcalendar"><FullCalendar plugins={PLUGINS} {...CALENDAR_CLASSES} initialView={firstView()} timeZone={TIMEZONE} events={calendarEvents} datesSet={handleDatesSet} eventClick={openEvent} eventContent={renderEventContent} eventOrder={calendarEventOrder} eventOrderStrict editable={false} eventStartEditable={false} eventDurationEditable={false} selectable={false} nowIndicator dayMaxEvents={4} height="auto" expandRows headerToolbar={{ left: "prev,next today", center: "title", right: "dayGridMonth,timeGridWeek,timeGridDay,listMonth" }} views={{ timeGridWeek: { dayHeaderFormat: { weekday: "short", month: "numeric", day: "numeric" } }, listMonth: { noEventsContent: error ? "Consultations for this view could not be loaded." : emptyMessage || "No consultations are scheduled in this period." } }} slotMinTime="06:00:00" slotMaxTime="22:00:00" eventTimeFormat={{ hour: "numeric", minute: "2-digit", meridiem: "short" }} /></div>
         {!loading && !error && events.length === 0 && <p className="mt-3 rounded-md border border-dashed border-stone-300 bg-cream/60 px-4 py-3 text-center text-sm text-stone-500">{emptyMessage || "No consultations are scheduled in this period."}</p>}
         <CalendarLegend includeAvailability={includeAvailability} showFinalized={includeFinalized} showHolidays={showHolidays} />
       </section>

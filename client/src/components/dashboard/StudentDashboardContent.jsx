@@ -1,4 +1,5 @@
 import AttendanceSummary from "../appointments/AttendanceSummary";
+import NeedsResponse from "./NeedsResponse";
 import {
   Bell,
   CalendarCheck2,
@@ -175,6 +176,7 @@ export default function StudentDashboardContent() {
         </div>
       </section>
 
+      <NeedsResponse role="student" dashboard={data} consultationsPath="/student/consultations" />
       <AttendanceSummary counts={data.attendanceSummary} />
       <NextConsultation consultation={data.nextConsultation} />
       <div className="grid min-w-0 gap-5 lg:grid-cols-2">

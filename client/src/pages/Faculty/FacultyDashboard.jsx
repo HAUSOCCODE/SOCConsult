@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../api/apiClient";
 import { Loading, ErrorState, EmptyState, StaleNotice, StatusBadge } from "../../components/UI";
+import NeedsResponse from "../../components/dashboard/NeedsResponse";
 import { useAuth } from "../../context/AuthContext";
 import { formatPersonName } from "../../utils/formatPersonName";
 import { formatManilaDateTime } from "../../utils/formatDateTime";
@@ -56,6 +57,7 @@ export default function FacultyDashboard({ routeBase = "/faculty", consultations
       ["Attendance responses required", data.attendanceRequiredCount, `${consultationsPath}?tab=attendance`],
     ].map(([label, count, to]) => <Link key={label} to={to} className="-mx-2 flex min-h-11 min-w-0 flex-col rounded-md px-2 py-2 transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-300"><strong className={`block font-display text-[2rem] font-semibold leading-none tracking-[-0.03em] ${label === "Pending requests" ? "text-gold-300" : "text-white"}`}>{count}</strong><span className="mt-3 text-sm font-semibold text-white/80">{label}</span></Link>)}</div>
     </section>
+    <NeedsResponse role="faculty" dashboard={data} consultationsPath={consultationsPath} />
     <section className="surface-card p-4 sm:p-6"><h2 className="section-title mb-4">Next Confirmed consultation</h2>{rows(data.nextConsultation ? [data.nextConsultation] : [], "No upcoming Confirmed consultation")}<Link className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-maroon-800 underline hover:text-maroon-700" to={consultationsPath}>View consultations</Link></section>
     <section className="surface-card p-4 sm:p-6"><h2 className="section-title mb-4">Today’s consultations ({data.todayTotal})</h2><p className="mb-4 text-sm text-stone-500">Asia/Manila · Scheduled to start today</p>{rows(data.todayConsultations, "No consultations today")}{data.todayTotal > data.todayConsultations.length && <p className="mt-3 text-sm text-stone-600">Showing {data.todayConsultations.length} of {data.todayTotal}. View consultations for more.</p>}</section>
     <section className="surface-card p-4 sm:p-6"><h2 className="section-title mb-4">Recent Pending requests</h2>{rows(data.recentRequests, "No Pending requests")}</section>

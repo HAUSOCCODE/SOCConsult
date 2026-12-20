@@ -6,6 +6,8 @@ import { formatManilaDate, formatManilaDateTime } from "../../utils/formatDateTi
 import Pagination from "../../components/Pagination";
 import { ErrorState, Loading } from "../../components/UI";
 import AttendanceReviewDetails from "../../components/attendance/AttendanceReviewDetails";
+import ResolvedReviews from "../../components/attendance/ResolvedReviews";
+import { moveBetweenTabs } from "../../utils/tabKeys";
 
 export const reviewTriggers = {
   responses_conflict: "Responses differ",
@@ -35,7 +37,7 @@ function ParticipantFilter({ role, value, onChange }) {
 
 export default function AttendanceReview() {
   const { reviewId } = useParams(), navigate = useNavigate();
-  const [params, setParams] = useSearchParams(), query = params.toString();
+  const [params, setParams] = useSearchParams(), query = params.toString(), resolved = params.get("tab") === "resolved";
   const [search, setSearch] = useState(""), [term, setTerm] = useState("");
   const [dates, setDates] = useState({ start: params.get("start") || "", end: params.get("end") || "" }), [dateError, setDateError] = useState("");
   const [data, setData] = useState(null), [error, setError] = useState(""), [retry, setRetry] = useState(0), [details, setDetails] = useState(null);
@@ -43,6 +45,7 @@ export default function AttendanceReview() {
   useEffect(() => { const timer = setTimeout(() => setTerm(search.trim().toLocaleLowerCase()), 300); return () => clearTimeout(timer); }, [search]);
   useEffect(() => { setDates({ start: params.get("start") || "", end: params.get("end") || "" }); }, [query]);
   useEffect(() => {
+    if (resolved) return undefined;
     const controller = new AbortController(); setData(null); setError("");
     api(`/dean/attendance-review${query ? `?${query}` : ""}`, { signal: controller.signal }).then(result => { if (!controller.signal.aborted) setData(result); })
       .catch(err => { if (!controller.signal.aborted) setError(err.status === 400 ? "Invalid filters. Check the review dates and filter values." : "Unable to load attendance reviews."); });
@@ -67,7 +70,9 @@ export default function AttendanceReview() {
   const paginate = next => { const updated = new URLSearchParams(params); updated.set("page", String(next)); setParams(updated); };
   const review = row => <button type="button" className="btn-action-sm whitespace-nowrap" aria-label={`Review ${row.subject || "consultation"} for ${row.studentName || "student"}`} onClick={() => setDetails(row.recordId)}>Review</button>;
   return <div className="w-full min-w-0 space-y-5 pb-16">
-    <header className="min-w-0"><p className="eyebrow">Dean · Attendance</p><h1 className="page-title mt-2">Attendance Review</h1><p className="mt-2 text-sm leading-6 text-stone-600 sm:text-[15px]">Unresolved attendance records. Times are shown in Asia/Manila.</p></header>
+    <header className="min-w-0"><p className="eyebrow">Dean · Attendance</p><h1 className="page-title mt-2">Attendance Review</h1><p className="mt-2 text-sm leading-6 text-stone-600 sm:text-[15px]">{resolved ? "Decisions already recorded by the Dean." : "Unresolved attendance records."} Times are shown in Asia/Manila.</p></header>
+    <div role="tablist" aria-label="Attendance review groups" className="flex border-b border-line" onKeyDown={moveBetweenTabs}>{[["Unresolved", false], ["Resolved", true]].map(([label, value]) => <button key={label} type="button" role="tab" aria-selected={resolved === value} tabIndex={resolved === value ? 0 : -1} onClick={() => { if (resolved !== value) setParams(value ? { tab: "resolved" } : {}); }} className={`min-h-11 border-b-2 px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon-700 ${resolved === value ? "border-maroon-800 text-maroon-800" : "border-transparent text-stone-500 hover:text-maroon-800"}`}>{label}</button>)}</div>
+    {resolved ? <ResolvedReviews onOpen={setDetails} /> : <>
     <section aria-label="Attendance review filters" className="surface-card p-4 sm:p-5">
       <label className="block max-w-xl text-sm font-semibold text-ink">Search this page<input type="search" maxLength={150} className="field mt-2" placeholder="Student, faculty, subject, or reason" value={search} onChange={event => setSearch(event.target.value)} /></label>
       <p className="mt-1 text-xs text-stone-500">Searches the current page of reviews. Use More filters to narrow the full queue.</p>
@@ -90,6 +95,7 @@ export default function AttendanceReview() {
         {data.pagination.total > 0 && <div className="mt-4"><Pagination card currentPage={page} totalItems={data.pagination.total} itemsPerPage={data.pagination.limit || 20} itemLabel="reviews" onPageChange={paginate} /></div>}
       </>}
     </section>
+    </>}
     {details && <AttendanceReviewDetails key={details} recordId={details} onClose={() => { setDetails(null); if (reviewId) navigate("/dean/attendance-review", { replace: true }); }} onChanged={() => setRetry(n => n + 1)} />}
   </div>;
 }

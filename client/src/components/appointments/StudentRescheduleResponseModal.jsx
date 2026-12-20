@@ -108,7 +108,7 @@ export default function StudentRescheduleResponseModal({ appointment, onClose, o
           <button type="button" disabled={Boolean(submitting)} onClick={() => setConfirmDecision("reject")} className="inline-flex min-h-11 items-center justify-center rounded-md border border-gold-300 bg-white px-5 text-sm font-semibold text-gold-700 shadow-sm transition-colors hover:bg-gold-50 disabled:opacity-50">Reject Proposal</button>
           <button type="button" disabled={Boolean(submitting) || acceptUnavailable} onClick={() => respond("accept")} className="btn-primary disabled:cursor-not-allowed disabled:opacity-50">{submitting === "accept" ? "Accepting..." : "Accept Proposal"}</button>
         </footer>
-        <ConfirmDialog open={confirmDecision === "reject"} title="Reject Proposal" message="Reject this schedule proposal and return the consultation to Pending for Faculty action?" confirmLabel="Reject Proposal" loadingLabel="Saving..." loading={Boolean(submitting)} onCancel={() => !submitting && setConfirmDecision("")} onConfirm={() => respond("reject")} />
+        <ConfirmDialog open={confirmDecision === "reject"} title="Reject Proposal" message="Reject this schedule proposal and return the consultation to Pending for Faculty action?" supportingText="The consultation goes back to Pending, even if it was confirmed before." confirmLabel="Reject Proposal" loadingLabel="Saving..." loading={Boolean(submitting)} onCancel={() => !submitting && setConfirmDecision("")} onConfirm={() => respond("reject")} />
       </section>
     </div>,
     document.body,

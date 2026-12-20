@@ -1,44 +1,49 @@
-import AttendanceReview from "./pages/Dean/AttendanceReview";
+import { Suspense } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import ProtectedRoute from "./components/ProtectedRoute";
 import LandingPage from "./pages/Public/LandingPage";
-import RoleSelectionPage from "./pages/Public/RoleSelectionPage";
-import StudentLogin from "./pages/Auth/StudentLogin";
-import FacultyLogin from "./pages/Auth/FacultyLogin";
-import DeanLogin from "./pages/Auth/DeanLogin";
 import StudentLayout from "./layouts/StudentLayout";
-import StudentDashboard from "./pages/Student/StudentDashboard";
-import FindFaculty from "./pages/Student/FindFaculty";
-import StudentAppointments from "./pages/Student/StudentAppointments";
-import StudentHistory from "./pages/Student/StudentConsultationHistory";
-import StudentNotifications from "./pages/Student/StudentNotifications";
-import StudentAvailability from "./pages/Student/StudentAvailability";
-import StudentCalendar from "./pages/Student/StudentCalendar";
-import StudentAccountSettings from "./pages/Student/StudentAccountSettings";
 import FacultyLayout from "./layouts/FacultyLayout";
-import FacultyDashboard from "./pages/Faculty/FacultyDashboard";
-import FacultyAppointments from "./pages/Faculty/FacultyAppointments";
-import FacultyConsultationCalendar from "./pages/Faculty/FacultyConsultationCalendar";
-import FacultyHistory from "./pages/Faculty/FacultyConsultationHistory";
-import FacultyReports from "./pages/Faculty/FacultyReports";
-import FacultyNotifications from "./pages/Faculty/FacultyNotifications";
-import FacultyAccountSettings from "./pages/Faculty/FacultyAccountSettings";
-import FacultyAvailabilityCalendar from "./pages/Faculty/FacultyAvailabilityCalendar";
-import FindStudent from "./pages/Faculty/FindStudent";
-import DeferredFeaturePage from "./pages/Dean/DeferredFeaturePage";
 import DeanLayout from "./layouts/DeanLayout";
-import DeanDashboard from "./pages/Dean/DeanDashboard";
-import UserManagement from "./pages/Dean/UserManagement";
-import ConsultationMonitoring from "./pages/Dean/ConsultationMonitoring";
 import { monitoringQuery } from "./utils/deanWorkspace";
-import ReportsAnalytics from "./pages/Dean/ReportsAnalytics";
-import DeanAccountSettings from "./pages/Dean/DeanAccountSettings";
-import DeanNotifications from "./pages/Dean/DeanNotifications";
-import AuditLogs from "./pages/Dean/AuditLogs";
 import NotFoundPage from "./pages/Public/NotFoundPage";
 import RouteDocumentTitle from "./components/RouteDocumentTitle";
 import ScrollManager from "./components/ScrollManager";
 import UnsavedChangesGuard from "./components/UnsavedChangesGuard";
+import { Loading } from "./components/UI";
+import lazyPage from "./utils/lazyPage";
+
+const AttendanceReview = lazyPage(() => import("./pages/Dean/AttendanceReview"));
+const RoleSelectionPage = lazyPage(() => import("./pages/Public/RoleSelectionPage"));
+const StudentLogin = lazyPage(() => import("./pages/Auth/StudentLogin"));
+const FacultyLogin = lazyPage(() => import("./pages/Auth/FacultyLogin"));
+const DeanLogin = lazyPage(() => import("./pages/Auth/DeanLogin"));
+const StudentDashboard = lazyPage(() => import("./pages/Student/StudentDashboard"));
+const FindFaculty = lazyPage(() => import("./pages/Student/FindFaculty"));
+const StudentAppointments = lazyPage(() => import("./pages/Student/StudentAppointments"));
+const StudentHistory = lazyPage(() => import("./pages/Student/StudentConsultationHistory"));
+const StudentNotifications = lazyPage(() => import("./pages/Student/StudentNotifications"));
+const StudentAvailability = lazyPage(() => import("./pages/Student/StudentAvailability"));
+const StudentCalendar = lazyPage(() => import("./pages/Student/StudentCalendar"));
+const StudentAccountSettings = lazyPage(() => import("./pages/Student/StudentAccountSettings"));
+const FacultyDashboard = lazyPage(() => import("./pages/Faculty/FacultyDashboard"));
+const FacultyAppointments = lazyPage(() => import("./pages/Faculty/FacultyAppointments"));
+const FacultyConsultationCalendar = lazyPage(() => import("./pages/Faculty/FacultyConsultationCalendar"));
+const FacultyHistory = lazyPage(() => import("./pages/Faculty/FacultyConsultationHistory"));
+const FacultyReports = lazyPage(() => import("./pages/Faculty/FacultyReports"));
+const FacultyNotifications = lazyPage(() => import("./pages/Faculty/FacultyNotifications"));
+const FacultyAccountSettings = lazyPage(() => import("./pages/Faculty/FacultyAccountSettings"));
+const FacultyAvailabilityCalendar = lazyPage(() => import("./pages/Faculty/FacultyAvailabilityCalendar"));
+const FindStudent = lazyPage(() => import("./pages/Faculty/FindStudent"));
+const DeferredFeaturePage = lazyPage(() => import("./pages/Dean/DeferredFeaturePage"));
+const DeanDashboard = lazyPage(() => import("./pages/Dean/DeanDashboard"));
+const UserManagement = lazyPage(() => import("./pages/Dean/UserManagement"));
+const ConsultationMonitoring = lazyPage(() => import("./pages/Dean/ConsultationMonitoring"));
+const ReportsAnalytics = lazyPage(() => import("./pages/Dean/ReportsAnalytics"));
+const DeanAccountSettings = lazyPage(() => import("./pages/Dean/DeanAccountSettings"));
+const DeanNotifications = lazyPage(() => import("./pages/Dean/DeanNotifications"));
+const AuditLogs = lazyPage(() => import("./pages/Dean/AuditLogs"));
+
 function DeanRouteRedirect({ to, fallbackHash = "" }) {
   const location = useLocation();
   return <Navigate to={to + location.search + (location.hash || fallbackHash)} replace />;
@@ -53,6 +58,8 @@ export default function App() {
       <RouteDocumentTitle />
       <ScrollManager />
       <UnsavedChangesGuard />
+      {/* Signed-in pages show their own loading message inside the layout (PageErrorBoundary). */}
+      <Suspense fallback={<div className="grid min-h-screen place-items-center bg-cream"><Loading message="Loading SOCConsult…" /></div>}>
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/get-started" element={<RoleSelectionPage />} />
@@ -171,6 +178,7 @@ export default function App() {
         </Route>
         <Route path="*" element={<NotFoundPage dashboard="/" />} />
       </Routes>
+      </Suspense>
     </>
   );
 }

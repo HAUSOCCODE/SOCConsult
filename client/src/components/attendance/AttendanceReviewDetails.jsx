@@ -32,12 +32,13 @@ export default function AttendanceReviewDetails({ recordId, onClose, onChanged }
     return () => controller.abort();
   }, [recordId, retry]);
   const changeBusy = value => { busyRef.current = value; setBusy(value); };
+  const decision = data?.actions.find(entry => entry.isFinal);
   const proofAvailable = data && Object.values(data.responses).some(response => response?.proofAvailable);
   return <dialog tabIndex={-1} ref={dialog} onCancel={event => { event.preventDefault(); if (!busyRef.current) onClose(); }} aria-labelledby="attendance-review-title" className="max-h-[92dvh] w-[96vw] max-w-5xl overflow-hidden rounded-[10px] border border-line bg-white p-0 shadow-[0_30px_70px_-30px_rgba(26,7,9,0.45)] backdrop:bg-ink/55">
     <div className="flex max-h-[92dvh] flex-col">
       <div aria-hidden="true" className="pixel-divider shrink-0" />
       <header className="flex shrink-0 items-center justify-between gap-3 border-b border-line bg-white px-4 py-3 sm:px-6">
-        <div><h2 id="attendance-review-title" className="font-display text-xl font-semibold tracking-[-0.03em] text-ink">Attendance review</h2><p className="text-xs text-stone-500">Review participant evidence and record a decision.</p></div>
+        <div><h2 id="attendance-review-title" className="font-display text-xl font-semibold tracking-[-0.03em] text-ink">Attendance review</h2><p className="text-xs text-stone-500">{data?.state === "Resolved" ? "The participants' evidence and the recorded decision." : "Review participant evidence and record a decision."}</p></div>
         <button autoFocus type="button" className="btn-secondary shrink-0" disabled={busy} onClick={() => { if (!busyRef.current) onClose(); }}>Close</button>
       </header>
       <div className="min-h-0 overflow-y-auto px-4 py-5 sm:px-6">
@@ -60,7 +61,7 @@ export default function AttendanceReviewDetails({ recordId, onClose, onChanged }
             {proofAvailable && <ProofPreview path={`/dean/attendance-review/${recordId}/proof`} label="View consultation proof" disabled={busy} />}
           </section>
           <section className="space-y-3"><Heading>Dean resolution</Heading>
-            {data.state === "Unresolved" ? <AttendanceResolutionForm key={`${recordId}:${data.version}`} recordId={recordId} version={data.version} onBusy={changeBusy} onStale={() => setRetry(n => n + 1)} onSaved={result => { setSuccess(result.state === "Resolved" ? `Attendance record reviewed. Recorded outcome: ${result.finalOutcome}.` : "Review action saved. The case remains under review."); onChanged(); setRetry(n => n + 1); }} /> : <p role="status" className="text-sm text-stone-700">This record is already resolved. The final attendance decision cannot be changed.</p>}
+            {data.state === "Unresolved" ? <AttendanceResolutionForm key={`${recordId}:${data.version}`} recordId={recordId} version={data.version} onBusy={changeBusy} onStale={() => setRetry(n => n + 1)} onSaved={result => { setSuccess(result.state === "Resolved" ? `Attendance record reviewed. Recorded outcome: ${result.finalOutcome}.` : "Review action saved. The case remains under review."); onChanged(); setRetry(n => n + 1); }} /> : <>{decision && <Fields fields={[["Decision", decision.finalOutcome], ["Decided · Asia/Manila", date(decision.reviewedAt)], ["Reason", decision.reason]]} />}<p role="status" className="text-sm text-stone-700">This record is already resolved. The final attendance decision cannot be changed.</p></>}
           </section>
           <details className="border-t border-line pt-4"><summary className="flex min-h-11 cursor-pointer items-center font-semibold text-maroon-800 hover:text-maroon-700">Additional information</summary>
             <div className="mt-5 space-y-6">

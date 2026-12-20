@@ -13,8 +13,17 @@ export default function ScrollManager() {
     previous.current = pathname;
     if (type === "POP" && !first) return;
     const section = hash && document.getElementById(hash.slice(1));
-    if (section) section.scrollIntoView();
-    else if (changed && !first) window.scrollTo({ top: 0, behavior: "instant" });
+    if (section) { section.scrollIntoView(); return; }
+    if (changed && !first) window.scrollTo({ top: 0, behavior: "instant" });
+    if (!hash) return;
+    // The page may still be downloading, so look for its section again for a short while.
+    let tries = 0;
+    const timer = setInterval(() => {
+      const late = document.getElementById(hash.slice(1));
+      late?.scrollIntoView();
+      if (late || ++tries === 50) clearInterval(timer);
+    }, 100);
+    return () => clearInterval(timer);
   }, [key]);
   return null;
 }
