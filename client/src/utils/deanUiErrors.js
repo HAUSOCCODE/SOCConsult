@@ -76,9 +76,7 @@ export function deanUiError(error, context) {
  if (Object.hasOwn(messages, error?.code)) return messages[error.code];
  if (error?.status === 401) return 'Your session is unavailable. Please sign in again.';
  if (error?.status === 403) return 'You do not have access to this record or action.';
- if (error?.status === 429 && context === 'csv') return 'Too many import requests. Wait before trying again.';
- if (error?.status === 429 && context === 'username') return 'Too many username attempts. Wait before trying again.';
- if (error?.status === 429 && context === 'transfer') return 'Too many transfer requests. Wait before trying again.';
+ if (error?.status === 429) return 'Too many attempts. Please try again later.';
  if (error?.status === 409 && context === 'transfer') return messages.TRANSFER_CONFLICT;
  if (error?.status === 409 && context === 'username') return messages.USERNAME_CONFLICT;
  if (error?.status === 404) return context === 'csv' || context === 'import' ? messages.PREVIEW_UNAVAILABLE : 'This record is no longer available. Refresh the list.';

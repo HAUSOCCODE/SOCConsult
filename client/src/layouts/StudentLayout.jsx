@@ -2,6 +2,7 @@ import {
   Bell,
   CalendarClock,
   CalendarDays,
+  ClipboardList,
   Clock3,
   LayoutDashboard,
   Search,
@@ -14,7 +15,7 @@ const navigation = [
   { icon: CalendarClock, label: "Availability", path: "/student/availability" },
   { icon: CalendarDays, label: "Calendar", path: "/student/calendar" },
   {
-    icon: CalendarDays,
+    icon: ClipboardList,
     label: "Consultations / Requests",
     path: "/student/consultations",
   },

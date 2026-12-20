@@ -1,4 +1,5 @@
 import useDialogFocus from "../hooks/useDialogFocus";
+import { leaveForm } from "../hooks/useUnsavedChanges";
 import {
   Bell,
   LogOut,
@@ -44,7 +45,7 @@ function SidebarTooltip({ label, enabled, children, className = "" }) {
         createPortal(
           <div
             role="tooltip"
-            className="pointer-events-none fixed z-[100] -translate-y-1/2 whitespace-nowrap rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white shadow-xl"
+            className="pointer-events-none fixed z-[100] -translate-y-1/2 whitespace-nowrap rounded-md bg-ink px-3 py-2 text-xs font-semibold text-white shadow-xl"
             style={{ left: position.left, top: position.top }}
           >
             {label}
@@ -89,7 +90,10 @@ export default function RoleLayout({ role, navigation, workspaceLabel, notificat
   const navigate = useNavigate();
   const currentPage =
     navigation.find(({ path, activePaths = [] }) => location.pathname === path.split("?")[0] || activePaths.includes(location.pathname))?.label ||
-    ({ "/dean/appointments": "Appointments Management", "/dean/audit-logs": "Audit Logs", "/dean/faculty/calendar": "Consultation Calendar" }[location.pathname] || "Dashboard");
+    ({ "/dean/appointments": "Appointments Management", "/dean/audit-logs": "Audit Logs", "/dean/faculty/calendar": "Consultation Calendar" }[location.pathname] ||
+      (location.pathname.startsWith("/dean/attendance-review/") ? "Attendance Review" : "Dashboard"));
+  // The Notifications page refreshes itself and reports the unread count, so it is not asked twice.
+  const onNotifications = location.pathname === (notificationsPath || `/${role}/notifications`).split("?")[0];
   const displayName = formatPersonName(user);
   useEffect(() => setOpen(false), [location.pathname]);
   useEffect(() => {
@@ -112,13 +116,16 @@ export default function RoleLayout({ role, navigation, workspaceLabel, notificat
       if (Number.isFinite(nextUnreadCount)) setUnread(nextUnreadCount);
       else load();
     };
-    load();
     window.addEventListener(
       "notifications:updated",
       handleNotificationsUpdated,
     );
-    window.addEventListener("focus", load);
-    const timer = setInterval(load, 15000);
+    let timer;
+    if (!onNotifications) {
+      load();
+      window.addEventListener("focus", load);
+      timer = setInterval(load, 15000);
+    }
     return () => {
       clearInterval(timer);
       window.removeEventListener(
@@ -127,35 +134,51 @@ export default function RoleLayout({ role, navigation, workspaceLabel, notificat
       );
       window.removeEventListener("focus", load);
     };
-  }, []);
-  const signOut = async () => {
-    await logout();
+  }, [onNotifications]);
+  const signOut = () => leaveForm(() => {
+    void logout();
     navigate("/", { replace: true });
-  };
+  });
   return (
-    <div className="flex min-h-screen w-full min-w-0 max-w-full bg-slate-50">
+    <div className="flex min-h-screen w-full min-w-0 max-w-full bg-cream text-ink">
+      <button
+        type="button"
+        onClick={() => document.getElementById("main-content")?.focus()}
+        className="btn-primary sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60]"
+      >
+        Skip to content
+      </button>
       <button
         aria-label="Close navigation"
         tabIndex={-1}
         aria-hidden="true"
         onClick={() => setOpen(false)}
-        className={`fixed inset-0 z-40 bg-slate-950/70 transition-opacity duration-200 lg:hidden ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
+        className={`fixed inset-0 z-40 bg-ink/60 transition-opacity duration-200 lg:hidden ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
       />
       <aside ref={drawerRef} id="workspace-navigation" tabIndex={-1}
         inert={!desktop && !open}
         role={!desktop && open ? "dialog" : undefined}
         aria-modal={!desktop && open ? true : undefined}
         aria-label="Workspace navigation"
-        className={`fixed inset-y-0 left-0 z-50 flex w-[min(18rem,calc(100vw-2rem))] max-w-full flex-col overflow-hidden bg-[#6E1423] text-white shadow-2xl transition-[width,transform] duration-200 lg:translate-x-0 ${sidebarCollapsed ? "lg:w-20" : "lg:w-72"} ${open ? "translate-x-0" : "-translate-x-full"}`}
+        className={`fixed inset-y-0 left-0 z-50 flex w-[min(18rem,calc(100vw-2rem))] max-w-full flex-col overflow-hidden bg-white text-ink transition-[width,transform] duration-200 lg:translate-x-0 lg:shadow-[inset_-1px_0_0_#e8ddd3] ${sidebarCollapsed ? "lg:w-20" : "lg:w-72"} ${open ? "translate-x-0 shadow-2xl" : "-translate-x-full"}`}
       >
+        <div aria-hidden="true" className="pixel-divider shrink-0" />
         <div
-          className={`relative flex h-20 shrink-0 items-center justify-between border-b border-[#8A2436] px-6 ${sidebarCollapsed ? "lg:justify-center lg:px-2" : ""}`}
+          className={`relative flex h-20 shrink-0 items-center justify-between border-b border-line px-5 ${sidebarCollapsed ? "lg:justify-center lg:px-2" : ""}`}
         >
-          <div className={sidebarCollapsed ? "lg:hidden" : ""}>
-            <Brand light />
+          <div
+            className={`flex min-w-0 items-center gap-2.5 ${sidebarCollapsed ? "lg:hidden" : ""}`}
+          >
+            <span
+              aria-hidden="true"
+              className="grid h-7 w-7 shrink-0 place-items-center rounded-[4px] bg-maroon-800 font-display text-xs font-bold text-gold-300"
+            >
+              S
+            </span>
+            <Brand />
           </div>
           <button
-            className="lg:hidden"
+            className="-mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-md text-stone-600 transition-colors hover:bg-cream hover:text-ink lg:hidden"
             onClick={() => setOpen(false)}
             aria-label="Close navigation"
           >
@@ -172,7 +195,7 @@ export default function RoleLayout({ role, navigation, workspaceLabel, notificat
               aria-label={
                 sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"
               }
-              className="grid h-9 w-9 place-items-center rounded-lg border border-white/20 bg-transparent text-white transition-colors duration-150 hover:border-white/30 hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#6E1423]"
+              className="grid h-9 w-9 place-items-center rounded-md border border-line bg-white text-stone-600 transition-colors duration-150 hover:border-maroon-200 hover:bg-cream hover:text-maroon-800 focus-visible:ring-2 focus-visible:ring-maroon-200 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
             >
               {sidebarCollapsed ? (
                 <PanelLeftOpen aria-hidden="true" size={18} />
@@ -187,22 +210,22 @@ export default function RoleLayout({ role, navigation, workspaceLabel, notificat
           enabled={sidebarCollapsed}
         >
           <div
-            className={`border-b border-[#8A2436] px-5 py-5 ${sidebarCollapsed ? "lg:px-2" : ""}`}
+            className={`border-b border-line px-5 py-4 ${sidebarCollapsed ? "lg:px-2" : ""}`}
           >
             <div
               className={`flex items-center gap-3 ${sidebarCollapsed ? "lg:justify-center" : ""}`}
             >
               <ProfileImagePreview
                 user={user}
-                className="h-11 w-11 shrink-0 rounded-xl bg-gold-400 font-extrabold text-maroon-900 shadow-md"
+                className="h-11 w-11 shrink-0 rounded-md bg-gold-300 font-display font-bold text-maroon-900"
               />
               <div
                 className={`min-w-0 flex-1 ${sidebarCollapsed ? "lg:hidden" : ""}`}
               >
-                <p className="whitespace-normal break-normal text-sm font-semibold leading-5">
+                <p className="whitespace-normal break-normal text-sm font-semibold leading-5 text-ink">
                   {formatPersonName(displayName)}
                 </p>
-                <p className="mt-0.5 text-sm font-medium text-white">
+                <p className="mt-0.5 text-xs font-medium uppercase tracking-[0.12em] text-stone-500">
                   {role === "dean"
                     ? "Dean Portal"
                     : `${role[0].toUpperCase()}${role.slice(1)} Portal`}
@@ -211,7 +234,8 @@ export default function RoleLayout({ role, navigation, workspaceLabel, notificat
             </div>
           </div>
         </SidebarTooltip>
-        <nav className="scrollbar-hide min-h-0 flex-1 space-y-1 overflow-y-auto p-4">
+        {role === "dean" && <div className="border-b border-line px-5 py-3 sm:hidden"><WorkspaceSwitcher /></div>}
+        <nav className="scrollbar-hide scroll-shade mr-px min-h-0 flex-1 space-y-1 overflow-y-auto p-3">
           {navigation.map(({ icon: Icon, label, path, activePaths = [] }) => (
             <SidebarTooltip key={path} label={label} enabled={sidebarCollapsed}>
               <NavLink
@@ -219,7 +243,7 @@ export default function RoleLayout({ role, navigation, workspaceLabel, notificat
                 aria-current={activePaths.includes(location.pathname) ? "page" : undefined}
                 aria-label={label === "Notifications" ? `${label}, ${unread} unread` : label}
                 className={({ isActive }) =>
-                  `relative flex min-h-12 items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-gold-400 ${sidebarCollapsed ? "lg:justify-center lg:px-0" : ""} ${isActive || activePaths.includes(location.pathname) ? "bg-[#FFF9F7] text-[#6E1423] shadow-sm" : "text-white hover:bg-[#8A2436]"}`
+                  `relative flex min-h-11 items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-maroon-200 ${sidebarCollapsed ? "lg:justify-center lg:px-0" : ""} ${isActive || activePaths.includes(location.pathname) ? "bg-maroon-50 font-semibold text-maroon-800" : "font-medium text-stone-600 hover:bg-cream hover:text-ink"}`
                 }
               >
                 <Icon size={19} aria-hidden="true" className="shrink-0" />
@@ -228,7 +252,7 @@ export default function RoleLayout({ role, navigation, workspaceLabel, notificat
                 </span>
                 {label === "Notifications" && unread > 0 && (
                   <span
-                    className={`ml-auto rounded-full bg-gold-400 px-2 py-0.5 text-xs font-bold text-maroon-900 ${sidebarCollapsed ? "lg:absolute lg:right-1 lg:top-1 lg:h-2 lg:w-2 lg:p-0 lg:text-transparent" : ""}`}
+                    className={`ml-auto rounded-full bg-gold-300 px-2 py-0.5 text-xs font-bold text-ink ${sidebarCollapsed ? "lg:absolute lg:right-1 lg:top-1 lg:h-2 lg:w-2 lg:p-0 lg:text-transparent" : ""}`}
                   >
                     {unread}<span className="sr-only"> unread notifications</span>
                   </span>
@@ -237,16 +261,16 @@ export default function RoleLayout({ role, navigation, workspaceLabel, notificat
             </SidebarTooltip>
           ))}
         </nav>
-        <div className="mt-auto border-t border-[#8A2436] p-4">
-          <SidebarTooltip label="Logout" enabled={sidebarCollapsed}>
+        <div className="mt-auto border-t border-line p-3">
+          <SidebarTooltip label="Sign Out" enabled={sidebarCollapsed}>
             <button
               onClick={signOut}
-              aria-label="Logout"
-              className={`flex min-h-12 w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-white transition-colors duration-200 hover:bg-[#8A2436] focus-visible:ring-2 focus-visible:ring-gold-400 ${sidebarCollapsed ? "lg:justify-center lg:px-0" : ""}`}
+              aria-label="Sign Out"
+              className={`flex min-h-11 w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-stone-600 transition-colors duration-200 hover:bg-maroon-50 hover:text-maroon-800 focus-visible:ring-2 focus-visible:ring-maroon-200 ${sidebarCollapsed ? "lg:justify-center lg:px-0" : ""}`}
             >
               <LogOut aria-hidden="true" size={19} />
               <span className={sidebarCollapsed ? "lg:hidden" : ""}>
-                Logout
+                Sign Out
               </span>
             </button>
           </SidebarTooltip>
@@ -255,52 +279,53 @@ export default function RoleLayout({ role, navigation, workspaceLabel, notificat
       <div ref={contentRef}
         className={`box-border w-full min-w-0 max-w-full flex-1 transition-[padding] duration-200 ${sidebarCollapsed ? "lg:pl-20" : "lg:pl-72"}`}
       >
+        <div aria-hidden="true" className="pixel-divider" />
         <header
-          className={`sticky top-0 z-30 flex items-center gap-3 ${role === "dean" ? "flex-wrap" : ""} border-b border-slate-200 bg-white shadow-sm md:min-h-20 md:px-6 md:py-3 xl:px-7 ${compactStudentHeader ? "min-h-16 px-4 py-2" : "min-h-20 px-3 py-3 min-[360px]:px-4 sm:px-5"}`}
+          className={`sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-cream/95 backdrop-blur-sm md:min-h-20 md:px-6 xl:px-7 ${role === "dean" ? "md:py-1.5" : "md:py-3"} ${compactStudentHeader ? "min-h-16 px-4 py-2" : "min-h-20 px-3 py-3 min-[360px]:px-4 sm:px-5"}`}
         >
           <button
             onClick={() => setOpen(true)}
             aria-label="Open navigation"
             aria-expanded={open}
             aria-controls="workspace-navigation"
-            className={`grid shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-maroon-800 shadow-sm lg:hidden ${compactStudentHeader ? "h-10 w-10" : "h-11 w-11"}`}
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-line bg-white text-ink shadow-sm transition-colors hover:border-maroon-200 hover:text-maroon-800 lg:hidden"
           >
             <Menu aria-hidden="true" />
           </button>
           <div className="min-w-0 flex-1">
-            <p className={`truncate text-sm font-extrabold tracking-tight text-maroon-900 ${compactStudentHeader ? "md:hidden" : "sm:hidden"}`}>
-              SOCConsult
+            <p className={`truncate font-display text-base font-bold tracking-[-0.04em] text-ink ${compactStudentHeader ? "md:hidden" : "max-[359px]:hidden sm:hidden"}`}>
+              SOC<span className="text-gold-600">Consult</span>
             </p>
-            <p className="text-[0.65rem] font-extrabold uppercase tracking-[0.14em] text-gold-600 sm:text-xs sm:tracking-[0.18em]">
+            <p className="eyebrow max-[359px]:tracking-[0.1em]">
               {workspaceLabel || `${role} workspace`}
             </p>
             <p
-              className={`mt-0.5 whitespace-normal text-sm font-bold leading-5 text-slate-900 sm:text-base ${compactStudentHeader ? "hidden md:block" : ""}`}
+              className={`mt-0.5 whitespace-normal font-display text-base font-semibold leading-5 tracking-[-0.02em] text-ink sm:text-lg sm:leading-6 ${compactStudentHeader ? "hidden md:block" : ""}`}
             >
               {currentPage}
             </p>
           </div>
-          {role === "dean" && <div className="order-last w-full sm:order-none sm:w-auto sm:max-w-56"><WorkspaceSwitcher /></div>}
+          {role === "dean" && <div className="hidden sm:block sm:max-w-56"><WorkspaceSwitcher /></div>}
           <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
             <NavLink
               to={notificationsPath || `/${role}/notifications`}
               aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications, none unread"}
-              className={`relative grid place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:border-maroon-200 hover:bg-maroon-50 hover:text-maroon-800 ${compactStudentHeader ? "h-10 w-10 md:h-11 md:w-11" : "h-11 w-11"}`}
+              className="relative grid h-11 w-11 place-items-center rounded-md border border-line bg-white text-stone-600 shadow-sm transition-colors hover:border-maroon-200 hover:text-maroon-800"
             >
               <Bell size={19} aria-hidden="true" />
               {unread > 0 && (
-                <span className="absolute right-0 top-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-red-500" />
+                <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-cream bg-maroon-800" />
               )}
             </NavLink>
             <ProfileImagePreview
               user={user}
-              className={`${compactStudentHeader ? "h-10 w-10 md:h-11 md:w-11" : "h-11 w-11"} rounded-xl bg-maroon-800 font-bold text-white shadow-md ring-2 ring-maroon-100`}
+              className="h-11 w-11 rounded-md bg-maroon-800 font-display font-bold text-gold-300 shadow-sm"
             />
           </div>
         </header>
-        <main className={`box-border mx-auto w-full min-w-0 max-w-[1600px] ${compactStudentHeader ? "p-4 md:p-6 xl:p-8" : "p-3 min-[360px]:p-4 sm:p-5 md:p-6 xl:p-8"}`}>
+        <main id="main-content" tabIndex={-1} className={`box-border mx-auto w-full focus:outline-none min-w-0 max-w-[1600px] ${compactStudentHeader ? "p-4 md:p-6 xl:p-8" : "p-3 min-[360px]:p-4 sm:p-5 md:p-6 xl:p-8"}`}>
           <div className="w-full min-w-0 max-w-full">
-            <PageErrorBoundary key={location.pathname}>
+            <PageErrorBoundary key={location.pathname} dashboard={`/${role}/dashboard`}>
               <Outlet />
             </PageErrorBoundary>
           </div>

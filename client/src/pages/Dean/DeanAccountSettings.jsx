@@ -9,6 +9,8 @@ import { deanWorkspace } from "../../utils/deanWorkspace";
 import DeanPrivilegeTransfer from "./DeanPrivilegeTransfer";
 import { SecuritySettings } from "../../components/profile/ProfileForm";
 import ProfilePictureEditor from "../../components/profile/ProfilePictureEditor";
+import { StatusBadge } from "../../components/UI";
+import useUnsavedChanges from "../../hooks/useUnsavedChanges";
 import {
   formatPersonName,
   validatePersonNameFields,
@@ -22,8 +24,8 @@ function ReadOnlyDetails({ items }) {
     <dl className="grid min-w-0 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
       {items.filter(([, value]) => value != null && String(value).trim() !== "").map(([label, value]) => (
         <div key={label} className="min-w-0">
-          <dt className="text-sm text-slate-500">{label}</dt>
-          <dd className="mt-1 break-words text-sm font-medium text-slate-900">{value}</dd>
+          <dt className="text-xs font-medium uppercase tracking-[0.12em] text-stone-500">{label}</dt>
+          <dd className="mt-1 break-words text-sm font-medium text-ink">{value}</dd>
         </div>
       ))}
     </dl>
@@ -68,28 +70,28 @@ function SignInUsername() {
   };
 
   return (
-    <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-6" aria-labelledby="sign-in-username-title">
-      <h2 id="sign-in-username-title" className="text-lg font-bold text-maroon-900">Sign-in Username</h2>
+    <section className="surface-card p-4 sm:p-6" aria-labelledby="sign-in-username-title">
+      <h2 id="sign-in-username-title" className="text-lg font-display font-semibold tracking-[-0.02em] text-ink">Sign-in Username</h2>
       <div className="mt-2"><ReadOnlyDetails items={[["Current username", user.username]]} /></div>
-      <p id="username-requirements" className="mt-3 text-sm text-slate-500">
+      <p id="username-requirements" className="mt-3 text-sm text-stone-500">
         Choose 3–100 characters, such as dean.reyes or an institutional email address.
         Use the Change Password section below to update your password.
       </p>
       <form aria-labelledby="sign-in-username-title" aria-busy={submitting} onSubmit={submit} className="mt-4 space-y-4">
         <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-          <label className="min-w-0 text-sm font-semibold text-slate-700">
+          <label className="min-w-0 text-sm font-semibold text-ink">
             New username
             <input className="field mt-1.5" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false}
               aria-describedby="username-requirements" required maxLength={100} disabled={submitting}
               value={username} onChange={event => setUsername(event.target.value)} />
           </label>
-          <label className="min-w-0 text-sm font-semibold text-slate-700">
+          <label className="min-w-0 text-sm font-semibold text-ink">
             Current password
             <input className="field mt-1.5" name="currentPassword" type="password" autoComplete="current-password"
               required disabled={submitting} value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} />
           </label>
         </div>
-        {feedback && <p role={feedback.error ? "alert" : "status"} className={feedback.error ? "text-sm text-red-700" : "text-sm text-green-800"}>{feedback.message}</p>}
+        {feedback && <p role={feedback.error ? "alert" : "status"} className={feedback.error ? "rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700" : "rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800"}>{feedback.message}</p>}
         <div className="flex justify-end">
           <button type="submit" className="btn-primary w-full text-sm sm:w-auto" disabled={submitting}>
             {submitting ? "Saving username..." : "Save Username"}
@@ -105,6 +107,8 @@ export default function DeanAccountSettings() {
   const { pathname, search } = useLocation();
   const toast = useToast();
   const [form, setForm] = useState(() => profileValues(user));
+  const saved = profileValues(user);
+  useUnsavedChanges(editable.some(key => form[key] !== saved[key]));
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const pending = useRef(false);
@@ -143,7 +147,7 @@ export default function DeanAccountSettings() {
     api("/auth/me").then(data => { if (mounted.current) updateUser(data.user); }).catch(() => {});
   };
   const field = (key, label, name = false) => (
-    <label key={key} className="min-w-0 text-sm font-semibold text-slate-700">
+    <label key={key} className="min-w-0 text-sm font-semibold text-ink">
       {label}
       <input
         className="field mt-1.5"
@@ -157,20 +161,21 @@ export default function DeanAccountSettings() {
         aria-describedby={errors[key] ? `dean-profile-${key}-error` : undefined}
         onChange={event => setForm(current => ({ ...current, [key]: event.target.value }))}
       />
-      {errors[key] && <span id={`dean-profile-${key}-error`} role="alert" className="text-red-700">{errors[key]}</span>}
+      {errors[key] && <span id={`dean-profile-${key}-error`} role="alert" className="text-sm text-red-700">{errors[key]}</span>}
     </label>
   );
 
   return (
     <div className="w-full min-w-0 space-y-5">
-      <header>
-        <h1 className="text-2xl font-bold text-maroon-900">Account Settings</h1>
-        <p className="mt-1 text-sm text-slate-600">Manage your SOCConsult profile and sign-in details.</p>
+      <header className="min-w-0">
+        <p className="eyebrow">Dean · Account</p>
+        <h1 className="page-title mt-2">Account Settings</h1>
+        <p className="mt-2 text-sm leading-6 text-stone-600 sm:text-[15px]">Manage your SOCConsult profile and sign-in details.</p>
       </header>
       {(usernamePending || passwordPending) && (
-        <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6" aria-labelledby="dean-initial-setup-title">
-          <h2 id="dean-initial-setup-title" className="text-lg font-bold text-maroon-900">Set Up Your Dean Account</h2>
-          <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-slate-700">
+        <section className="rounded-[10px] border border-gold-200 bg-gold-50 p-4 sm:p-6" aria-labelledby="dean-initial-setup-title">
+          <h2 id="dean-initial-setup-title" className="text-lg font-display font-semibold tracking-[-0.02em] text-ink">Set Up Your Dean Account</h2>
+          <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-stone-700">
             <li>Update your personal information and contact details.</li>
             {usernamePending && <li>Choose your sign-in username.</li>}
             {passwordPending && <li>Change your temporary password.</li>}
@@ -178,22 +183,20 @@ export default function DeanAccountSettings() {
           </ol>
         </section>
       )}
-      <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-6" aria-labelledby="dean-profile-title">
-        <div className="flex min-w-0 flex-wrap items-center gap-5 border-b border-slate-200 pb-5">
+      <section className="surface-card p-4 sm:p-6" aria-labelledby="dean-profile-title">
+        <div className="flex min-w-0 flex-wrap items-center gap-5 border-b border-line pb-5">
           <ProfilePictureEditor compact />
           <div className="min-w-0 flex-1 basis-40">
-            <h2 id="dean-profile-title" className="break-words text-xl font-bold text-maroon-900">{formatPersonName(user)}</h2>
+            <h2 id="dean-profile-title" className="break-words text-xl font-display font-semibold tracking-[-0.02em] text-ink">{formatPersonName(user)}</h2>
             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-              <span className="font-medium text-slate-600">Dean</span>
-              <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${user.accountStatus === "Active" ? "border-gold-200 bg-gold-50 text-maroon-900" : "border-red-200 bg-red-50 text-red-800"}`}>
-                {user.accountStatus || "Status unavailable"}
-              </span>
+              <span className="font-medium text-stone-600">Dean</span>
+              <StatusBadge status={user.accountStatus || "Status unavailable"} compact />
             </div>
-            <p className="mt-2 text-xs text-slate-500">JPG, PNG, or WebP. Maximum 4 MB.</p>
+            <p className="mt-2 text-xs text-stone-500">JPG, PNG, or WebP. Maximum 4 MB.</p>
           </div>
         </div>
         <form aria-labelledby="personal-information-title" aria-busy={saving} onSubmit={save} className="mt-5 space-y-4">
-          <h3 id="personal-information-title" className="text-lg font-bold text-maroon-900">Personal Information</h3>
+          <h3 id="personal-information-title" className="text-lg font-display font-semibold tracking-[-0.02em] text-ink">Personal Information</h3>
           <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {field("firstName", "First name", true)}
             {field("middleName", "Middle name (optional)", true)}
@@ -204,15 +207,15 @@ export default function DeanAccountSettings() {
             {field("contactNumber", "Contact number")}
           </div>
           <div className="flex flex-wrap items-center justify-end gap-3">
-            {saving && <p role="status" className="text-sm text-slate-600">Saving profile...</p>}
+            {saving && <p role="status" className="text-sm text-stone-600">Saving profile...</p>}
             <button className="btn-primary w-full text-sm sm:w-auto" disabled={saving}>{saving ? "Saving..." : "Save profile"}</button>
           </div>
         </form>
       </section>
       <SignInUsername />
       <SecuritySettings compact onPasswordChanged={refreshSecurity} />
-      <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-6" aria-labelledby="account-information-title">
-        <h2 id="account-information-title" className="text-lg font-bold text-maroon-900">Account Information</h2>
+      <section className="surface-card p-4 sm:p-6" aria-labelledby="account-information-title">
+        <h2 id="account-information-title" className="text-lg font-display font-semibold tracking-[-0.02em] text-ink">Account Information</h2>
         <div className="mt-4"><ReadOnlyDetails items={[
           ["Username", user.username], ["Official email", user.email],
           ["Institutional ID", user.institutionalId], ["Employee ID", user.employeeId],
@@ -220,7 +223,7 @@ export default function DeanAccountSettings() {
           ["Program", user.program], ["Account source", user.accountSource],
           ["Last password change (Asia/Manila)", user.passwordChangedAt ? formatManilaDisplay(new Date(user.passwordChangedAt), undefined, "timestamp") : "No password change recorded"],
         ]} /></div>
-        <p className="mt-4 border-t border-slate-200 pt-4 text-xs leading-5 text-slate-500">
+        <p className="mt-4 border-t border-line pt-4 text-xs leading-5 text-stone-500">
           Password changes do not sign out existing sessions. Sessions remain valid until their normal eight-hour expiration.
         </p>
       </section>

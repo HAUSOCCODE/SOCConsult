@@ -24,11 +24,26 @@ export default {
           400: "#d7af54",
           500: "#be9135",
           600: "#9c7028",
+          // Readable gold text on gold-100 tints (5.7:1), e.g. Pending pills.
+          700: "#7a5520",
+          // Redesign accent: deep gold (#E2BD62 maps to the existing gold-300).
+          deep: "#c9a13b",
         },
+        // Redesign neutrals.
+        ink: "#1a0709", // near-black for dark sections
+        cream: "#fbf8f3", // page background
+        line: "#e8ddd3", // card borders
       },
       fontFamily: {
         sans: ["Inter", "system-ui", "sans-serif"],
-        display: ["Georgia", "serif"],
+        display: ["Inter Tight", "Inter", "system-ui", "sans-serif"],
+      },
+      // Redesign: pull the large radii into the 6-10px range app-wide
+      // (rounded-md = 6px and rounded-lg = 8px are Tailwind defaults).
+      borderRadius: {
+        xl: "0.5rem",
+        "2xl": "0.625rem",
+        "3xl": "0.75rem",
       },
       boxShadow: {
         card: "0 18px 50px rgba(75,16,28,.10)",

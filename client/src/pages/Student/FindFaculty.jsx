@@ -7,16 +7,19 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { api } from "../../api/apiClient";
-import { EmptyState, ErrorState } from "../../components/UI";
+import { EmptyState, ErrorState, Loading, StaleNotice } from "../../components/UI";
+import ConfirmDialog from "../../components/ConfirmDialog";
 import { useToast } from "../../context/ToastContext";
 import ProfileImagePreview from "../../components/profile/ProfileImagePreview";
 import FacultyCard from "../../components/student/FacultyCard";
 import ConsultationRequestForm from "../../components/student/ConsultationRequestForm";
 import AlternativeScheduleRequestForm from "../../components/student/AlternativeScheduleRequestForm";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { formatPersonName } from "../../utils/formatPersonName";
+import { getAppointmentStatusLabel } from "../../utils/appointmentStatus";
 import { isRecoverableStudentError, safeStudentError } from "../../utils/studentUiErrors";
 import useDialogFocus from "../../hooks/useDialogFocus";
+import useAddressFilters from "../../hooks/useAddressFilters";
 
 const time = (value) =>
   new Date(value).toLocaleTimeString("en-PH", {
@@ -28,9 +31,11 @@ const time = (value) =>
 export default function FindFaculty() {
   const toast = useToast();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const availabilityRequest = useRef(0);
   const availabilityDialog = useRef(null);
   const requestDialog = useRef(null);
+  const requestDraft = useRef(null);
   const scheduleCache = useRef(new Map());
   const [faculty, setFaculty] = useState(null);
   const [selected, setSelected] = useState(null);
@@ -43,17 +48,20 @@ export default function FindFaculty() {
     useState(null);
   const [availabilityOpen, setAvailabilityOpen] = useState(false);
   const [chosenSchedule, setChosenSchedule] = useState(null);
+  const [discardOpen, setDiscardOpen] = useState(false);
   const [alternativeOpen, setAlternativeOpen] = useState(false);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(params.get("search") || "");
+  const [addressSearch, setAddressSearch] = useState(search);
   const [error, setError] = useState("");
 
-  const loadFaculty = () => {
-    setError("");
+  const loadFaculty = ({ background = false } = {}) => {
+    if (!background) setError("");
     scheduleCache.current.clear();
     return api("/availability/faculty")
-      .then((data) =>
-        setFaculty(Array.isArray(data?.faculty) ? data.faculty : []),
-      )
+      .then((data) => {
+        setFaculty(Array.isArray(data?.faculty) ? data.faculty : []);
+        setError("");
+      })
       .catch((requestError) => {
         setFacultyRetryable(isRecoverableStudentError(requestError));
         setError(safeStudentError(requestError, "Unable to load consultation information. Please try again."));
@@ -61,22 +69,36 @@ export default function FindFaculty() {
   };
   useEffect(() => {
     void loadFaculty();
-    const refresh = () => void loadFaculty();
+    const refresh = () => void loadFaculty({ background: true });
     window.addEventListener("focus", refresh);
     return () => window.removeEventListener("focus", refresh);
   }, []);
+  // The list filters while typing; the address follows once the typing stops.
+  useEffect(() => {
+    const timer = setTimeout(() => setAddressSearch(search.trim()), 350);
+    return () => clearTimeout(timer);
+  }, [search]);
+  useAddressFilters({ search: addressSearch });
 
   useDialogFocus(availabilityDialog, {
     open: availabilityOpen,
     onClose: () => setAvailabilityOpen(false),
   });
+  const closeRequest = () => {
+    const { subject, concern, documents, submitting } = requestDraft.current || {};
+    if (submitting) return;
+    if (subject?.trim() || concern?.trim() || documents?.length) setDiscardOpen(true);
+    else setChosenSchedule(null);
+  };
   useDialogFocus(requestDialog, {
     open: Boolean(chosenSchedule),
-    onClose: () => setChosenSchedule(null),
+    onClose: closeRequest,
   });
 
   const viewAvailability = async (member) => {
     const requestId = ++availabilityRequest.current;
+    // A kept draft belongs to the Faculty member it was written for.
+    if (member._id !== selected?._id) requestDraft.current = null;
     setSelected(member);
     setAvailabilityOpen(true);
     setScheduleError("");
@@ -126,36 +148,32 @@ export default function FindFaculty() {
     );
   }, [faculty, search]);
 
-  if (error) return <ErrorState message={error} onRetry={loadFaculty} retryable={facultyRetryable} />;
   return (
     <div className="w-full min-w-0 max-w-full space-y-4 pb-16 sm:space-y-5 md:pb-0">
-      <section className="relative min-w-0 overflow-hidden rounded-xl border border-maroon-100 bg-white p-4 shadow-sm sm:p-5">
-        <div className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full border border-gold-300/40" />
-        <div className="pointer-events-none absolute bottom-3 right-16 hidden h-12 w-20 bg-[radial-gradient(#d3a62c_1px,transparent_1px)] [background-size:9px_9px] opacity-25 sm:block" />
-        <div className="relative flex min-w-0 items-center justify-between gap-4 sm:gap-6">
-          <div className="min-w-0">
-            <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-gold-700">
-              Student Consultation
-            </p>
-            <h1 className="mt-1.5 break-words text-xl font-bold tracking-tight text-maroon-900 sm:text-[26px]">
-              Find Faculty
-            </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-5 text-slate-600 sm:text-[15px] sm:leading-6">
-              Browse consultation providers and review their available schedules.
-            </p>
-          </div>
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-gold-300 bg-maroon-50 text-maroon-800 sm:h-14 sm:w-14">
-            <CalendarDays size={23} aria-hidden="true" />
-          </span>
+      {error && faculty && <StaleNotice />}
+      <header className="flex min-w-0 items-start justify-between gap-4 sm:gap-6">
+        <div className="min-w-0">
+          <p className="eyebrow">
+            Student Consultation
+          </p>
+          <h1 className="page-title mt-2">
+            Find Faculty
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-600 sm:text-[15px]">
+            Browse consultation providers and review their available schedules.
+          </p>
         </div>
-      </section>
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-maroon-800 text-gold-300 sm:h-12 sm:w-12">
+          <CalendarDays size={21} aria-hidden="true" />
+        </span>
+      </header>
 
       <label className="relative block w-full min-w-0 max-w-full">
         <span className="sr-only">
           Search faculty name, position, or specialization
         </span>
         <Search
-          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-stone-400"
           size={19}
           aria-hidden="true"
         />
@@ -169,24 +187,24 @@ export default function FindFaculty() {
 
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-end gap-3">
         <div className="min-w-0">
-          <h2 className="text-lg font-bold text-slate-900">
+          <h2 className="section-title">
             Consultation Providers
           </h2>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-stone-500">
             Select a provider to review published schedules.
           </p>
         </div>
         {faculty !== null && (
-          <p className="max-w-28 break-words text-right text-xs font-semibold leading-4 text-slate-500 sm:max-w-none">
+          <p className="max-w-28 break-words text-right text-xs font-semibold leading-4 text-stone-500 sm:max-w-none">
             {visibleFaculty.length}{" "}
             {visibleFaculty.length === 1 ? "Provider" : "Providers"}
           </p>
         )}
       </div>
-      {faculty === null ? (
-        <p className="rounded-2xl border border-slate-200 bg-white py-12 text-center font-semibold text-maroon-800 shadow-sm">
-          Loading faculty members...
-        </p>
+      {faculty === null ? error ? (
+        <ErrorState message={error} onRetry={() => void loadFaculty()} retryable={facultyRetryable} />
+      ) : (
+        <Loading message="Loading faculty members..." />
       ) : visibleFaculty.length === 0 ? (
         <EmptyState
           title={
@@ -210,10 +228,10 @@ export default function FindFaculty() {
               onViewAvailability={(provider) => void viewAvailability(provider)}
             />
           ))}
-          <div className="flex min-w-0 items-start gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs leading-5 text-slate-600 shadow-sm">
+          <div className="flex min-w-0 items-start gap-2.5 rounded-[10px] border border-line bg-white px-4 py-3 text-xs leading-5 text-stone-600">
             <Info
               size={16}
-              className="mt-0.5 shrink-0 text-maroon-700"
+              className="mt-0.5 shrink-0 text-maroon-800"
               aria-hidden="true"
             />
             <p className="min-w-0 break-words">
@@ -227,7 +245,7 @@ export default function FindFaculty() {
         availabilityOpen &&
         createPortal(
           <div
-            className="fixed inset-0 z-[9999] flex h-[100dvh] w-full min-w-0 items-center justify-center bg-black/50 p-3 sm:p-4"
+            className="fixed inset-0 z-[9999] flex h-[100dvh] w-full min-w-0 items-center justify-center bg-ink/55 p-3 sm:p-4"
             onMouseDown={(event) =>
               event.target === event.currentTarget && setAvailabilityOpen(false)
             }
@@ -239,26 +257,27 @@ export default function FindFaculty() {
               aria-modal="true"
               aria-labelledby="faculty-availability-title"
               onMouseDown={(event) => event.stopPropagation()}
-              className="max-h-[90dvh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-xl"
+              className="max-h-[90dvh] w-full max-w-3xl overflow-y-auto rounded-[10px] border border-line bg-white shadow-[0_30px_70px_-30px_rgba(26,7,9,0.45)]"
             >
-              <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-slate-200 bg-white px-5 py-4 sm:px-6">
+              <div aria-hidden="true" className="pixel-divider" />
+              <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-line bg-white px-4 py-4 sm:px-6">
                 <div className="flex min-w-0 items-center gap-3 sm:gap-4">
                   <ProfileImagePreview
                     user={selected}
-                    className="h-12 w-12 shrink-0 rounded-full bg-maroon-800 text-lg font-bold text-white sm:h-14 sm:w-14"
+                    className="h-12 w-12 shrink-0 rounded-full bg-maroon-800 font-display text-lg font-bold text-gold-300 ring-1 ring-gold-200 sm:h-14 sm:w-14"
                     buttonClassName="shrink-0 rounded-full"
                   />
                   <div className="min-w-0">
                     <h2
                       id="faculty-availability-title"
-                      className="text-xl font-bold text-maroon-900"
+                      className="font-display text-xl font-semibold tracking-[-0.03em] text-ink"
                     >
                       Available Schedules
                     </h2>
-                    <p className="mt-1 break-words font-bold text-slate-900">
+                    <p className="mt-1 break-words font-semibold text-ink">
                       {formatPersonName(selected.name)}
                     </p>
-                    <p className="break-words text-sm text-slate-600">
+                    <p className="break-words text-sm text-stone-600">
                       {selected.position || "Position not provided"}
                     </p>
                   </div>
@@ -268,43 +287,43 @@ export default function FindFaculty() {
                   aria-label="Close faculty availability"
                   onClick={() => setAvailabilityOpen(false)}
                   autoFocus
-                  className="shrink-0 rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                  className="-mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-md text-stone-500 transition-colors hover:bg-cream hover:text-ink"
                 >
                   <X />
                 </button>
               </header>
-              <div className="px-5 py-5 sm:px-6">
-                <p className="mb-5 text-sm text-slate-600">
+              <div className="px-4 py-5 sm:px-6">
+                <p className="mb-5 text-sm text-stone-600">
                   Select an available consultation schedule.
                 </p>
                 {(selected.specialization ||
                   selected.office ||
                   selected.consultationModes?.length > 0) && (
-                  <dl className="mb-6 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm sm:grid-cols-2">
+                  <dl className="mb-6 grid gap-3 rounded-md border border-line bg-cream/60 p-4 text-sm sm:grid-cols-2">
                     {selected.specialization && (
                       <div>
-                        <dt className="font-semibold text-slate-500">
+                        <dt className="text-xs font-medium uppercase tracking-[0.12em] text-stone-500">
                           Specialization
                         </dt>
-                        <dd className="mt-1 text-slate-800">
+                        <dd className="mt-1 text-ink">
                           {selected.specialization}
                         </dd>
                       </div>
                     )}
                     {selected.office && (
                       <div>
-                        <dt className="font-semibold text-slate-500">Office</dt>
-                        <dd className="mt-1 text-slate-800">
+                        <dt className="text-xs font-medium uppercase tracking-[0.12em] text-stone-500">Office</dt>
+                        <dd className="mt-1 text-ink">
                           {selected.office}
                         </dd>
                       </div>
                     )}
                     {selected.consultationModes?.length > 0 && (
                       <div>
-                        <dt className="font-semibold text-slate-500">
+                        <dt className="text-xs font-medium uppercase tracking-[0.12em] text-stone-500">
                           Consultation Mode
                         </dt>
-                        <dd className="mt-1 text-slate-800">
+                        <dd className="mt-1 text-ink">
                           {selected.consultationModes.join(", ")}
                         </dd>
                       </div>
@@ -313,7 +332,7 @@ export default function FindFaculty() {
                 )}
                 {!scheduleLoading &&
                   hasActiveStudentAvailability === false && (
-                    <div className="mb-5 rounded-xl border border-gold-200 bg-gold-50 p-3 text-sm text-slate-700">
+                    <div className="mb-5 rounded-md border border-gold-200 bg-gold-50 p-3 text-sm text-stone-700">
                       <p>
                         No active availability added. These schedules are based
                         on Faculty availability only.
@@ -321,16 +340,14 @@ export default function FindFaculty() {
                       <button
                         type="button"
                         onClick={() => navigate("/student/availability")}
-                        className="mt-2 font-bold text-maroon-800 hover:underline"
+                        className="mt-1 inline-flex min-h-11 items-center font-semibold text-maroon-800 hover:underline"
                       >
                         Manage My Availability
                       </button>
                     </div>
                   )}
                 {scheduleLoading ? (
-                  <p className="py-10 text-center text-sm font-semibold text-maroon-800">
-                    Loading consultation schedules...
-                  </p>
+                  <Loading message="Loading consultation schedules..." />
                 ) : scheduleError ? (
                   <ErrorState message={scheduleError} onRetry={() => void viewAvailability(selected)} retryable={scheduleRetryable} />
                 ) : schedules.length === 0 ? (
@@ -344,9 +361,9 @@ export default function FindFaculty() {
                     {schedules.map((schedule) => (
                       <article
                         key={schedule._id}
-                        className="rounded-xl border border-slate-200 bg-slate-50 p-4"
+                        className="rounded-[10px] border border-line bg-white p-4"
                       >
-                        <p className="font-bold">
+                        <p className="font-display font-semibold tracking-[-0.02em] text-ink">
                           {new Date(schedule.startAt).toLocaleDateString(
                             "en-PH",
                             {
@@ -358,30 +375,30 @@ export default function FindFaculty() {
                             },
                           )}
                         </p>
-                        <p className="mt-1 text-sm">
+                        <p className="mt-1 text-sm text-ink">
                           {time(schedule.startAt)} – {time(schedule.endAt)}
                         </p>
-                        <p className="mt-2 text-sm text-slate-600">
+                        <p className="mt-2 text-sm text-stone-600">
                           {schedule.mode} ·{" "}
                           {schedule.mode === "Online"
                             ? schedule.meetingPlatform ||
                               "Meeting platform not provided"
                             : schedule.location || "Location not provided"}
                         </p>
-                        <p className="mt-3 inline-flex max-w-full rounded-full bg-maroon-50 px-2.5 py-1 text-xs font-bold text-maroon-800">
+                        <p className="mt-3 inline-flex max-w-full rounded-full border border-maroon-100 bg-maroon-50 px-2.5 py-1 text-xs font-semibold text-maroon-800">
                           {schedule.matchingType}
                         </p>
                         {schedule.hasActiveRequest ? (
-                          <div className="mt-4 rounded-xl border border-green-200 bg-green-50 p-3 text-center">
-                            <p className="font-bold text-green-800">
+                          <div className="mt-4 rounded-md border border-maroon-100 bg-maroon-50 p-3 text-center">
+                            <p className="font-semibold text-maroon-800">
                               {schedule.requestStatus === "Confirmed"
                                 ? "✓ Consultation Confirmed"
                                 : schedule.requestStatus === "Reschedule Proposed"
                                   ? "✓ Reschedule Proposed"
                                   : "✓ Request Already Sent"}
                             </p>
-                            <p className="mt-1 text-sm text-green-700">
-                              Status: {schedule.requestStatus}
+                            <p className="mt-1 text-sm text-maroon-700">
+                              Status: {getAppointmentStatusLabel(schedule.requestStatus)}
                             </p>
                           </div>
                         ) : (
@@ -392,13 +409,19 @@ export default function FindFaculty() {
                               setAvailabilityOpen(false);
                               setChosenSchedule(schedule);
                             }}
-                            className="btn-primary mt-4 w-full py-2 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="btn-primary mt-4 w-full disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             Select Schedule
                           </button>
                         )}
                       </article>
                     ))}
+                  </div>
+                )}
+                {!scheduleLoading && !scheduleError && schedules.length > 0 && (
+                  <div className="mt-5 flex flex-col gap-3 rounded-md border border-line bg-cream/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="min-w-0 text-sm text-stone-600">None of these times suit you? Ask for a different one.</p>
+                    <button type="button" className="btn-secondary shrink-0" onClick={() => { setAvailabilityOpen(false); setAlternativeOpen(true); }}>Request Another Schedule</button>
                   </div>
                 )}
               </div>
@@ -410,16 +433,18 @@ export default function FindFaculty() {
         createPortal(
           <div
             ref={requestDialog}
-            className="fixed inset-0 z-[9999] flex h-[100dvh] w-full min-w-0 items-center justify-center overflow-hidden bg-black/50 p-3 sm:p-4"
+            className="fixed inset-0 z-[9999] flex h-[100dvh] w-full min-w-0 items-center justify-center overflow-hidden bg-ink/55 p-3 sm:p-4"
             onMouseDown={(event) =>
-              event.target === event.currentTarget && setChosenSchedule(null)
+              event.target === event.currentTarget && closeRequest()
             }
           >
             <ConsultationRequestForm
               provider={selected}
               slot={chosenSchedule}
-              onCancel={() => setChosenSchedule(null)}
-              onSlotUnavailable={() => {
+              initialDraft={requestDraft.current}
+              onDraftChange={(draft) => { requestDraft.current = draft; }}
+              onCancel={closeRequest}
+              onChooseAnotherTime={() => {
                 setChosenSchedule(null);
                 scheduleCache.current.delete(String(selected._id));
                 setAvailabilityOpen(true);
@@ -427,6 +452,7 @@ export default function FindFaculty() {
               }}
               onSuccess={(data) => {
                 setChosenSchedule(null);
+                requestDraft.current = null;
                 scheduleCache.current.delete(String(selected._id));
                 toast.success(
                   data.message || "Consultation request submitted successfully.",
@@ -440,6 +466,19 @@ export default function FindFaculty() {
           </div>,
           document.body,
         )}
+      <ConfirmDialog
+        open={discardOpen}
+        title="Discard this request?"
+        message="What you typed and any files you attached will be lost."
+        confirmLabel="Discard"
+        cancelLabel="Keep editing"
+        onCancel={() => setDiscardOpen(false)}
+        onConfirm={() => {
+          requestDraft.current = null;
+          setDiscardOpen(false);
+          setChosenSchedule(null);
+        }}
+      />
       {selected && alternativeOpen &&
         <AlternativeScheduleRequestForm
           provider={selected}

@@ -27,17 +27,17 @@ export default function ConsultationDocumentViewer({ recordId, documents }) {
     } catch (error) { if (!controller.signal.aborted) setState({ error: deanUiError(error, "document") }); }
   }
   return <section aria-label="Supporting documents" className="space-y-3">
-    <h3 className="font-bold">Supporting documents</h3>
+    <h3 className="border-b border-line pb-2 font-display text-base font-semibold tracking-[-0.02em] text-ink">Supporting documents</h3>
     {!documents.length && <p>No supporting documents were provided.</p>}
-    {documents.map((document, index) => <div key={document.documentId || index} className="flex flex-wrap items-center gap-3 rounded border p-3">
-      <span className="break-all">{document.name}</span>
+    {documents.map((document, index) => <div key={document.documentId || index} className="flex flex-wrap items-center gap-3 rounded-md border border-line p-3">
+      <span className="break-all text-sm font-medium text-ink">{document.name}</span>
       <button type="button" className="btn-secondary" onClick={() => view(document)} disabled={state.loading}>View document</button>
     </div>)}
     {state.loading && <p role="status">Loading document…</p>}
     {state.error && <p role="alert">{state.error}</p>}
-    {state.url && state.type?.startsWith("image/") && <img src={state.url} alt={state.name} className="max-h-96 max-w-full object-contain" />}
-    {state.url && state.type === "application/pdf" && <iframe sandbox="" referrerPolicy="no-referrer" title={state.name} src={state.url} className="h-96 w-full" />}
-    {state.text !== null && state.text !== undefined && <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words">{state.text}</pre>}
-    {state.url && <p><a className="font-semibold text-maroon-800 underline" href={state.url} download={state.name}>Download {state.name}</a> — authorized copy ready.</p>}
+    {state.url && state.type?.startsWith("image/") && <img src={state.url} alt={state.name} className="max-h-96 max-w-full rounded-md border border-line object-contain" />}
+    {state.url && state.type === "application/pdf" && <iframe referrerPolicy="no-referrer" title={state.name} src={state.url} className="h-96 w-full rounded-md border border-line" />}
+    {state.text !== null && state.text !== undefined && <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words rounded-md border border-line bg-cream/60 p-3 text-sm">{state.text}</pre>}
+    {state.url && <p><a className="inline-flex min-h-11 items-center font-semibold text-maroon-800 underline hover:text-maroon-700" href={state.url} download={state.name}>Download {state.name}</a> — authorized copy ready.</p>}
   </section>;
 }

@@ -37,10 +37,10 @@ export default function CalendarDownload({ appointment }) {
     }
   };
   if (!canDownloadCalendar(appointment) && !busy && !message) return null;
-  return <section className="rounded border p-4" aria-busy={busy}>
-    <h3 className="font-bold">Add to Calendar</h3>
-    <p className="my-2 text-sm">This file is a one-way snapshot. External calendar changes do not update SOCConsult; calendars are not synchronized. Downloads are available only before the consultation ends.</p>
+  return <section className="rounded-[10px] border border-line p-4 sm:p-5" aria-busy={busy}>
+    <h3 className="font-display text-base font-semibold tracking-[-0.02em] text-ink">Add to Calendar</h3>
+    <p className="my-2 text-sm leading-6 text-stone-600">This file is a one-way snapshot. External calendar changes do not update SOCConsult; calendars are not synchronized. Downloads are available only before the consultation ends.</p>
     <button type="button" className="btn-primary" disabled={busy || !canDownloadCalendar(appointment)} onClick={download}>{busy ? "Downloading..." : "Download .ics"}</button>
-    {message && <p className="mt-2" role={failed ? "alert" : "status"}>{message}</p>}
+    {message && <p className={`mt-2 text-sm ${failed ? "text-red-700" : "text-stone-600"}`} role={failed ? "alert" : "status"}>{message}</p>}
   </section>;
 }

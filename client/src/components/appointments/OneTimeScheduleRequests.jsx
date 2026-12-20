@@ -1,11 +1,11 @@
 import useDialogFocus from "../../hooks/useDialogFocus";
-import { useEffect, useRef, useState } from "react";
+import useUnsavedChanges, { leaveForm } from "../../hooks/useUnsavedChanges";
+import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { api } from "../../api/apiClient";
-import { StatusBadge } from "../UI";
-import AppointmentRequestDetailsModal from "./AppointmentRequestDetailsModal";
 import { useToast } from "../../context/ToastContext";
 import { formatPersonName } from "../../utils/formatPersonName";
+import { formatDateOnly, manilaInputParts } from "../../utils/formatDateTime";
 
 const SAFE_APPROVAL_MESSAGES = new Set([
   "Choose a valid future date and time with a timezone.",
@@ -47,50 +47,29 @@ const initial = {
   meetingLink: "",
 };
 const firstAvailableTime = request => request?.availableTimeSlots?.[0]?.startTime || request?.requestedConsultationTime || "";
+const formFor = request => ({
+  ...initial,
+  date: request?.requestedConsultationDate || "",
+  time: firstAvailableTime(request),
+  mode: request?.consultationMode || "Face-to-Face",
+  durationMinutes: String(request?.estimatedDurationMinutes || 30), reason: "",
+});
 const displayTime = value => value ? new Date(`2000-01-01T${value}:00+08:00`).toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila" }) : "Not provided";
 
 export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDecided, onConflict } = {}) {
   const toast = useToast();
-  const [requests, setRequests] = useState([]);
   const [selected, setSelected] = useState(reviewRequest || null);
-  const [details, setDetails] = useState(null);
-  const requestedDate = reviewRequest?.requestedConsultationDate || "";
-  const [form, setForm] = useState({ ...initial, date: requestedDate,
-    time: firstAvailableTime(reviewRequest),
-    mode: reviewRequest?.consultationMode || "Face-to-Face",
-    durationMinutes: String(reviewRequest?.estimatedDurationMinutes || 30), reason: "" });
+  const [form, setForm] = useState(formFor(reviewRequest));
   const [reviewAction, setReviewAction] = useState("approve");
   const [decisionError, setDecisionError] = useState("");
   const [busy, setBusy] = useState(false);
-  const reviewButtonRef = useRef(null);
   const reviewDialogRef = useRef(null);
   const busyRef = useRef(false);
   busyRef.current = busy;
   const closeReview = () => { setSelected(null); setDecisionError(""); onClose?.(); };
-  const load = () =>
-    api("/schedule-requests/mine")
-      .then((data) => setRequests(data.requests || []))
-      .catch(() => toast.error("Unable to load schedule requests."));
-  useEffect(() => {
-    if (reviewRequest) return;
-    void load();
-    const timer = window.setInterval(load, 20000);
-    return () => window.clearInterval(timer);
-  }, []);
-  useDialogFocus(reviewDialogRef, { open: Boolean(selected), busy, onClose: () => { if (!busyRef.current) closeReview(); }, restoreTarget: reviewButtonRef.current });
-  const choose = (request, opener) => {
-    reviewButtonRef.current = opener;
-    setSelected(request);
-    setDecisionError("");
-    setForm({
-      ...initial,
-      date: request.requestedConsultationDate || "",
-      time: firstAvailableTime(request),
-      mode: request.consultationMode || "Face-to-Face",
-      durationMinutes: String(request.estimatedDurationMinutes || 30), reason: "",
-    });
-    setReviewAction("approve");
-  };
+  const unchanged = formFor(selected);
+  useUnsavedChanges(Boolean(selected) && Object.keys(form).some(key => form[key] !== unchanged[key]));
+  useDialogFocus(reviewDialogRef, { open: Boolean(selected), busy, onClose: () => { if (!busyRef.current) leaveForm(closeReview); } });
   const decide = async (decision) => {
     if (!selected || busyRef.current) return;
     busyRef.current = true;
@@ -139,20 +118,18 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
           meetingLink: form.meetingLink,
         };
       }
-      const data = decision === "reschedule"
-        ? await api(`/faculty/appointments/${selected._id}/reschedule`, { method: "PATCH", body: JSON.stringify({
+      if (decision === "reschedule") await api(`/faculty/appointments/${selected._id}/reschedule`, { method: "PATCH", body: JSON.stringify({
           consultationDate: form.date, startTime: form.time, duration: Number(form.durationMinutes), mode: form.mode,
           location: form.location, meetingPlatform: form.meetingPlatform, meetingLink: form.meetingLink,
           reason: form.reason.trim(), expectedVersion: selected.__v,
-        }) })
-        : await api(`/schedule-requests/${selected._id}/approve`, {
+        }) });
+      else await api(`/schedule-requests/${selected._id}/approve`, {
           method: "PUT", body: JSON.stringify({ ...body, expectedVersion: selected.__v }),
         });
       toast.success(decision === "approve" ? "Consultation approved and scheduled successfully."
         : "Reschedule proposal sent to the Student successfully.");
       closeReview();
-      if (reviewRequest) onDecided?.();
-      else await load();
+      onDecided?.();
     } catch (error) {
       const message = error?.status ? actionError(error, decision === "reschedule" ? "approve" : decision)
         : error?.message === "Reload request details." ? "Reload request details before deciding." : actionError(error, decision);
@@ -167,71 +144,14 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
 
   return (
     <section className="w-full max-w-none space-y-3">
-      {!reviewRequest && <>
-      <div>
-        <h2 className="text-lg font-bold text-maroon-900">
-          Requests for a Schedule
-        </h2>
-        <p className="mt-1 text-sm text-slate-500">
-          Students here have not chosen a published schedule. Approve with a
-          one-time consultation time or reject.
-        </p>
-      </div>
-      <div className="min-w-0 space-y-3">
-        {requests.length === 0 ? (
-          <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500">
-            No pending schedule requests.
-          </p>
-        ) : (
-          requests.map((request) => (
-            <article
-              key={request._id}
-              className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h3 className="font-bold text-maroon-900">
-                    {request.subject}
-                  </h3>
-                  <p className="mt-1 text-sm text-slate-700">
-                    {formatPersonName(request.student?.name)} ·{" "}
-                    {request.estimatedDurationMinutes} minutes
-                  </p>
-                  <p className="mt-1 text-sm text-slate-600">
-                    {request.reason}
-                  </p>
-                </div>
-                <StatusBadge appointment status={request.status} allowWrap />
-              </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => setDetails(request)}
-                >
-                  View Details
-                </button>
-                <button
-                  type="button"
-                  className="btn-primary"
-                  onClick={(event) => choose(request, event.currentTarget)}
-                >
-                  Review Request
-                </button>
-              </div>
-            </article>
-          ))
-        )}
-      </div>
-      </>}
       {selected &&
         createPortal(
           <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4 sm:p-6"
+            className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-ink/55 p-4 sm:p-6"
             role="presentation"
             onMouseDown={(event) => {
               if (event.target === event.currentTarget && !busy) {
-                closeReview();
+                leaveForm(closeReview);
               }
             }}
           >
@@ -241,39 +161,41 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
               aria-modal="true"
               aria-labelledby="review-schedule-request-title"
               tabIndex={-1}
-              className="flex max-h-[calc(100dvh-48px)] w-[min(680px,calc(100vw-32px))] min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl outline-none"
+              className="flex max-h-[calc(100dvh-48px)] w-[min(680px,calc(100vw-32px))] min-w-0 flex-col overflow-hidden rounded-[10px] border border-line bg-white shadow-[0_30px_70px_-30px_rgba(26,7,9,0.45)] outline-none"
               onMouseDown={(event) => event.stopPropagation()}
             >
-              <header className="shrink-0 border-b border-slate-200 px-4 py-4 sm:px-6 sm:py-5">
+              <div aria-hidden="true" className="pixel-divider shrink-0" />
+              <header className="shrink-0 border-b border-line px-4 py-4 sm:px-6 sm:py-5">
                 <h3
                   id="review-schedule-request-title"
-                  className="text-xl font-bold text-maroon-900"
+                  className="break-words font-display text-xl font-semibold tracking-[-0.03em] text-ink"
                 >
                   Review Request
                 </h3>
-                <p className="mt-2 break-words text-sm text-slate-700">
+                <p className="mt-2 break-words text-sm text-stone-700">
                   {formatPersonName(selected.student?.name)} ·{" "}
                   {selected.subject}
                 </p>
-                <p className="mt-1 break-words text-sm text-slate-600">
+                <p className="mt-1 break-words text-sm text-stone-600">
                   {selected.reason}
                 </p>
-                <p className="mt-1 text-sm text-slate-600">Requested date: <strong>{selected.requestedConsultationDate || "Legacy request"}</strong> · Preferred mode: <strong>{selected.consultationMode || "Not provided"}</strong></p>
-                {selected.availableTimeSlots?.length ? <div className="mt-3 rounded-lg border border-maroon-100 bg-maroon-50/50 p-3 text-sm"><p className="font-bold text-maroon-900">Student available times (Asia/Manila)</p><ul className="mt-1 list-disc space-y-1 pl-5">{selected.availableTimeSlots.map((slot, index) => <li key={`${slot.startTime}-${slot.endTime}-${index}`}>{displayTime(slot.startTime)} – {displayTime(slot.endTime)}</li>)}</ul></div>
-                  : <p className="mt-1 text-sm text-slate-600">Preferred time: <strong>{selected.requestedConsultationTime || "Not provided"}</strong></p>}
+                <p className="mt-1 text-sm text-stone-600">Requested date: <strong>{selected.requestedConsultationDate ? formatDateOnly(selected.requestedConsultationDate) : "Not recorded"}</strong> · Preferred mode: <strong>{selected.consultationMode || "Not provided"}</strong></p>
+                {selected.availableTimeSlots?.length ? <div className="mt-3 rounded-md border border-maroon-100 bg-maroon-50/60 p-3 text-sm"><p className="font-display font-semibold tracking-[-0.02em] text-ink">Student available times (Asia/Manila)</p><ul className="mt-1 list-disc space-y-1 pl-5">{selected.availableTimeSlots.map((slot, index) => <li key={`${slot.startTime}-${slot.endTime}-${index}`}>{displayTime(slot.startTime)} – {displayTime(slot.endTime)}</li>)}</ul></div>
+                  : <p className="mt-1 text-sm text-stone-600">Preferred time: <strong>{selected.requestedConsultationTime ? displayTime(selected.requestedConsultationTime) : "Not provided"}</strong></p>}
               </header>
               <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-4 sm:px-6 sm:py-5">
-                <label className="mb-4 block text-sm font-semibold">Review Action
+                <label className="mb-4 block max-w-sm text-sm font-semibold text-ink">Review Action
                   <select className="field mt-1" disabled={busy} value={reviewAction} onChange={event => { setReviewAction(event.target.value); setDecisionError(""); }}>
                     <option value="approve">Approve and Schedule</option>
                     <option value="reschedule">Reschedule Request</option>
                   </select>
                 </label>
                 <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
-                  <label className="text-sm font-semibold">
-                    {reviewAction === "reschedule" ? "Proposed consultation date" : "Consultation date"}
+                  <label className="text-sm font-semibold text-ink">
+                    <span className="required-label">{reviewAction === "reschedule" ? "Proposed consultation date" : "Consultation date"}</span>
                     <input disabled={busy || (reviewAction === "approve" && Boolean(selected.requestedConsultationDate))}
                       type="date"
+                      min={manilaInputParts(new Date()).date}
                       className="field mt-1"
                       value={form.date}
                       onChange={(event) =>
@@ -281,8 +203,8 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
                       }
                     />
                   </label>
-                  <label className="text-sm font-semibold">
-                    Start time (Asia/Manila)
+                  <label className="text-sm font-semibold text-ink">
+                    <span className="required-label">Start time (Asia/Manila)</span>
                     <input disabled={busy || (reviewAction === "approve" && Boolean(selected.requestedConsultationTime) && !selected.availableTimeSlots?.length)}
                       type="time"
                       className="field mt-1"
@@ -292,8 +214,8 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
                       }
                     />
                   </label>
-                  <label className="text-sm font-semibold">
-                    Duration (minutes)
+                  <label className="text-sm font-semibold text-ink">
+                    <span className="required-label">Duration (minutes)</span>
                     <input disabled={busy}
                       type="number"
                       min="5"
@@ -308,8 +230,8 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
                       }
                     />
                   </label>
-                  <label className="text-sm font-semibold">
-                    Mode
+                  <label className="text-sm font-semibold text-ink">
+                    <span className="required-label">Mode</span>
                     <select disabled={busy}
                       className="field mt-1"
                       value={form.mode}
@@ -322,8 +244,8 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
                     </select>
                   </label>
                   {form.mode === "Face-to-Face" ? (
-                    <label className="text-sm font-semibold sm:col-span-2">
-                      Location
+                    <label className="text-sm font-semibold text-ink sm:col-span-2">
+                      <span className="required-label">Location</span>
                       <input disabled={busy}
                         className="field mt-1"
                         maxLength="150"
@@ -335,8 +257,8 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
                     </label>
                   ) : (
                     <>
-                      <label className="text-sm font-semibold">
-                        Meeting platform
+                      <label className="text-sm font-semibold text-ink">
+                        <span className="required-label">Meeting platform</span>
                         <input disabled={busy}
                           className="field mt-1"
                           maxLength="100"
@@ -349,7 +271,7 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
                           }
                         />
                       </label>
-                      <label className="text-sm font-semibold">
+                      <label className="text-sm font-semibold text-ink">
                         Meeting link (optional)
                         <input disabled={busy}
                           type="url"
@@ -365,18 +287,18 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
                       </label>
                     </>
                   )}
-                  {reviewAction === "reschedule" && <label className="text-sm font-semibold sm:col-span-2">Reason for rescheduling (required)
+                  {reviewAction === "reschedule" && <label className="text-sm font-semibold text-ink sm:col-span-2"><span className="required-label">Reason for rescheduling</span>
                     <textarea disabled={busy} className="field mt-1 min-h-20 resize-y" maxLength="500" value={form.reason} onChange={event => setForm({ ...form, reason: event.target.value })} />
                   </label>}
                 </div>
-                {decisionError && <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{decisionError}</p>}
+                {decisionError && <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700">{decisionError}</p>}
               </div>
-              <footer className="sticky bottom-0 flex shrink-0 flex-col-reverse gap-2 border-t border-slate-200 bg-white px-4 py-3 min-[460px]:flex-row min-[460px]:flex-wrap min-[460px]:justify-end sm:px-6 sm:py-4">
+              <footer className="sticky bottom-0 flex shrink-0 flex-col-reverse gap-2 border-t border-line bg-cream px-4 py-3 min-[460px]:flex-row min-[460px]:flex-wrap min-[460px]:justify-end sm:px-6 sm:py-4">
                 <button
                   type="button"
                   className="btn-secondary w-full min-[460px]:w-auto"
                   disabled={busy}
-                  onClick={closeReview}
+                  onClick={() => leaveForm(closeReview)}
                 >
                   Close
                 </button>
@@ -393,12 +315,6 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
           </div>,
           document.body,
         )}
-      {details && (
-        <AppointmentRequestDetailsModal
-          appointment={details}
-          onClose={() => setDetails(null)}
-        />
-      )}
     </section>
   );
 }

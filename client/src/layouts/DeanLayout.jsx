@@ -7,6 +7,7 @@ import {
   FileBarChart,
   History,
   LayoutDashboard,
+  ScrollText,
   Settings,
   Users,
 } from "lucide-react";
@@ -27,6 +28,7 @@ const management = [
     path: "/dean/attendance-review",
   },
   { icon: FileBarChart, label: "Reports & Analytics", path: "/dean/reports" },
+  { icon: ScrollText, label: "Audit Logs", path: "/dean/audit-logs" },
 ];
 const personal = [
   {
@@ -46,7 +48,7 @@ const personal = [
     path: "/dean/faculty/calendar",
   },
   {
-    icon: CalendarDays,
+    icon: ClipboardList,
     label: "Consultations / Requests",
     path: "/dean/faculty/consultations",
   },

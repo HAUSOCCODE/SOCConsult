@@ -5,6 +5,7 @@ import { formatPersonName } from "../../utils/formatPersonName";
 import { safeStudentError } from "../../utils/studentUiErrors";
 import AvailableTimeSlots from "../appointments/AvailableTimeSlots";
 import { validateAvailableTimeSlots } from "../../utils/availableTimeSlots";
+import useUnsavedChanges, { leaveForm } from "../../hooks/useUnsavedChanges";
 
 const initial = { subject: "", reason: "", requestedConsultationDate: "", availableTimeSlots: [{ startTime: "", endTime: "" }], mode: "Face-to-Face" };
 const todayInManila = () => new Intl.DateTimeFormat("en-CA", {
@@ -33,6 +34,8 @@ const requestErrorMessage = error => validationMessages[error?.code] ||
 export default function AlternativeScheduleRequestForm({ provider, onClose, onSuccess }) {
   const [form, setForm] = useState(initial), [busy, setBusy] = useState(false), [error, setError] = useState(""), [slotErrors, setSlotErrors] = useState([]);
   const inFlight = useRef(false);
+  const sent = useUnsavedChanges(JSON.stringify(form) !== JSON.stringify(initial));
+  const close = () => { if (!inFlight.current) leaveForm(onClose); };
   const change = (key, value) => setForm(current => ({ ...current, [key]: value }));
   const submit = async event => {
     event.preventDefault();
@@ -52,22 +55,23 @@ export default function AlternativeScheduleRequestForm({ provider, onClose, onSu
         availableTimeSlots: JSON.stringify(form.availableTimeSlots), mode: form.mode })
         .forEach(([key, value]) => body.append(key, value));
       const data = await api("/schedule-requests", { method: "POST", body });
+      sent();
       await onSuccess?.(data);
     } catch (requestError) {
       setError(requestErrorMessage(requestError));
     } finally { inFlight.current = false; setBusy(false); }
   };
-  return <Modal onClose={() => !busy && onClose()} title="Request Another Schedule">
+  return <Modal onClose={close} title="Request Another Schedule">
     <form className="space-y-4" onSubmit={submit}>
-      <p className="text-sm text-slate-600">Faculty: <strong>{formatPersonName(provider)}</strong>. This is a request, not a confirmed booking.</p>
-      <label className="block font-semibold">Consultation subject<input className="field mt-1 w-full" required maxLength={150} value={form.subject} onChange={e => change("subject", e.target.value)} /></label>
-      <label className="block font-semibold">Reason and scheduling explanation<textarea className="field mt-1 w-full" required maxLength={1000} rows={4} value={form.reason} onChange={e => change("reason", e.target.value)} /></label>
-      <label className="block font-semibold">Preferred consultation date<input className="field mt-1 w-full" type="date" min={todayInManila()} required value={form.requestedConsultationDate} onChange={e => change("requestedConsultationDate", e.target.value)} /></label>
+      <p className="text-sm text-stone-600">Faculty: <strong className="text-ink">{formatPersonName(provider)}</strong>. This is a request, not a confirmed booking.</p>
+      <label className="block text-sm font-semibold text-ink"><span className="required-label">Consultation subject</span><input className="field mt-1 w-full" required maxLength={150} value={form.subject} onChange={e => change("subject", e.target.value)} /></label>
+      <label className="block text-sm font-semibold text-ink"><span className="required-label">Reason and scheduling explanation</span><textarea className="field mt-1 w-full" required maxLength={1000} rows={4} value={form.reason} onChange={e => change("reason", e.target.value)} /></label>
+      <label className="block text-sm font-semibold text-ink"><span className="required-label">Preferred consultation date</span><input className="field mt-1 w-full" type="date" min={todayInManila()} required value={form.requestedConsultationDate} onChange={e => change("requestedConsultationDate", e.target.value)} /></label>
       <AvailableTimeSlots value={form.availableTimeSlots} onChange={value => { change("availableTimeSlots", value); setSlotErrors([]); }} errors={slotErrors} disabled={busy} idPrefix="student-availability" />
-      <label className="block font-semibold">Preferred Consultation Mode<select className="field mt-1 w-full" value={form.mode} onChange={e => change("mode", e.target.value)}><option>Face-to-Face</option><option>Online</option></select></label>
-      <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">Your preferred date and available times will be reviewed by the Faculty. They are not a confirmed booking.</p>
-      {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><button type="button" className="btn-secondary" disabled={busy} onClick={onClose}>Cancel</button><button className="btn-primary" disabled={busy}>{busy ? "Sending..." : "Send Schedule Request"}</button></div>
+      <label className="block text-sm font-semibold text-ink"><span className="required-label">Preferred Consultation Mode</span><select className="field mt-1 w-full" value={form.mode} onChange={e => change("mode", e.target.value)}><option>Face-to-Face</option><option>Online</option></select></label>
+      <p className="rounded-md border border-line bg-cream/60 p-3 text-sm text-stone-600">Your preferred date and available times will be reviewed by the Faculty. They are not a confirmed booking.</p>
+      {error && <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      <div className="-mx-4 -mb-4 flex flex-col-reverse gap-3 border-t border-line bg-cream/60 px-4 py-4 sm:-mx-6 sm:-mb-5 sm:flex-row sm:justify-end sm:px-6"><button type="button" className="btn-secondary" disabled={busy} onClick={close}>Cancel</button><button className="btn-primary" disabled={busy}>{busy ? "Sending..." : "Send Schedule Request"}</button></div>
     </form>
   </Modal>;
 }

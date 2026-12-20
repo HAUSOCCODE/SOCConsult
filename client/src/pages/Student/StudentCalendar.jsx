@@ -11,7 +11,9 @@ export default function StudentCalendar() {
   const closeDetails = useCallback(() => setSelectedAppointment(null), []);
 
   return (
-    <>
+    <div className="min-w-0">
+      {/* Eyebrow for the shared calendar's page title (rendered inside ConsultationCalendar). */}
+      <p className="eyebrow mb-2">Student · Calendar</p>
       <ConsultationCalendar
         apiPath="/calendar/student"
         consultationsPath="/student/consultations"
@@ -28,7 +30,7 @@ export default function StudentCalendar() {
           onClose={closeDetails}
         />
       )}
-    </>
+    </div>
   );
 }
 
@@ -46,9 +48,9 @@ function StudentCalendarDetails({ selection, onClose }) {
       .catch(error => { if (!controller.signal.aborted) setResult({ error: safeStudentError(error, "Unable to load consultation details. Please try again.") }); });
     return () => controller.abort();
   }, [selection.id, retry]);
-  if (result.appointment) return <StudentAppointmentDetailsModal appointment={result.appointment} opener={selection.opener} onClose={onClose} />;
+  if (result.appointment) return <StudentAppointmentDetailsModal appointment={result.appointment} opener={selection.opener} onClose={onClose} manageTo={`/student/consultations?appointment=${selection.id}`} />;
   return <DetailLoadingDialog title="Consultation Details" opener={selection.opener} onClose={onClose}>
-    {result.loading ? <p>Loading consultation details...</p> : <><p role="alert">{result.error}</p><button type="button" className="btn-secondary" onClick={() => setRetry(value => value + 1)}>Retry details</button></>}
+    {result.loading ? <p>Loading consultation details...</p> : <><p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-red-700">{result.error}</p><button type="button" className="btn-secondary" onClick={() => setRetry(value => value + 1)}>Retry details</button></>}
     <button type="button" className="btn-secondary" onClick={onClose}>Close</button>
   </DetailLoadingDialog>;
 }

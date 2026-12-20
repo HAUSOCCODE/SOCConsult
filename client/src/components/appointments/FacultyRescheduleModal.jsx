@@ -1,5 +1,6 @@
 import { safeStudentError } from "../../utils/studentUiErrors";
 import useDialogFocus from "../../hooks/useDialogFocus";
+import useUnsavedChanges, { leaveForm } from "../../hooks/useUnsavedChanges";
 import { useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
@@ -75,7 +76,10 @@ export default function FacultyRescheduleModal({
     return `${String(Math.floor(total / 60) % 24).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
   }, [duration, form.startTime]);
 
-  useDialogFocus(dialogRef, { onClose, busy: submitting, initialFocus: firstFieldRef, restoreTarget: opener });
+  const unchanged = useRef(form);
+  useUnsavedChanges(Object.keys(form).some((key) => form[key] !== unchanged.current[key]));
+  const close = () => { if (!submittingRef.current) leaveForm(onClose); };
+  useDialogFocus(dialogRef, { onClose: close, busy: submitting, initialFocus: firstFieldRef, restoreTarget: opener });
 
   const set = (name) => (event) => {
     setForm((currentForm) => ({
@@ -84,7 +88,6 @@ export default function FacultyRescheduleModal({
     }));
     setError(""); setReviewed(false);
   };
-  const close = () => !submittingRef.current && onClose();
   const submit = async (event) => {
     event.preventDefault();
     if (submittingRef.current) return;
@@ -140,7 +143,7 @@ export default function FacultyRescheduleModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[10000] flex h-[100dvh] w-full min-w-0 items-center justify-center bg-black/60 p-2 sm:p-4"
+      className="fixed inset-0 z-[10000] flex h-[100dvh] w-full min-w-0 items-center justify-center bg-ink/55 p-2 sm:p-4"
       onMouseDown={(event) => event.target === event.currentTarget && close()}
     >
       <section
@@ -149,17 +152,18 @@ export default function FacultyRescheduleModal({
         aria-modal="true"
         aria-labelledby="faculty-reschedule-title"
         onMouseDown={(event) => event.stopPropagation()}
-        className="flex max-h-[calc(100dvh-1rem)] w-full max-w-3xl min-w-0 flex-col overflow-hidden rounded-2xl bg-white shadow-2xl sm:max-h-[92vh]"
+        className="flex max-h-[calc(100dvh-1rem)] w-full max-w-3xl min-w-0 flex-col overflow-hidden rounded-[10px] border border-line bg-white shadow-[0_30px_70px_-30px_rgba(26,7,9,0.45)] sm:max-h-[92vh]"
       >
-        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-200 px-4 py-4 sm:px-6">
+        <div aria-hidden="true" className="pixel-divider shrink-0" />
+        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-line px-4 py-4 sm:px-6">
           <div className="min-w-0">
             <h2
               id="faculty-reschedule-title"
-              className="text-xl font-bold text-maroon-900"
+              className="break-words font-display text-xl font-semibold tracking-[-0.03em] text-ink"
             >
               Propose Schedule
             </h2>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 text-sm text-stone-600">
               Times use Asia/Manila. The current schedule stays reserved until the Student accepts.
             </p>
           </div>
@@ -168,7 +172,7 @@ export default function FacultyRescheduleModal({
             onClick={close}
             disabled={submitting}
             aria-label="Close reschedule consultation"
-            className="shrink-0 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-50"
+            className="-mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-md text-stone-500 transition-colors hover:bg-cream hover:text-ink disabled:opacity-50"
           >
             <X aria-hidden="true" size={21} />
           </button>
@@ -176,8 +180,8 @@ export default function FacultyRescheduleModal({
 
         <form aria-describedby={error ? "faculty-reschedule-error" : undefined} onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
           <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
-            <section className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <h3 className="font-bold text-maroon-900">
+            <section className="rounded-[10px] border border-line bg-cream/60 p-4">
+              <h3 className="font-display font-semibold tracking-[-0.02em] text-ink">
                 Current Consultation
               </h3>
               <dl className="mt-3 grid min-w-0 gap-3 text-sm sm:grid-cols-2">
@@ -250,7 +254,7 @@ export default function FacultyRescheduleModal({
                 <input disabled={submitting}
                   readOnly
                   value={newEndTime}
-                  className="field mt-1.5 bg-slate-100"
+                  className="field mt-1.5 bg-stone-100"
                   aria-label="Calculated new end time"
                 />
               </Field>
@@ -311,7 +315,7 @@ export default function FacultyRescheduleModal({
                   className="field mt-1.5 resize-y"
                   placeholder="Faculty emergency requiring the consultation to be moved to another available time."
                 />
-                <span className="mt-1 block text-right text-xs text-slate-500">
+                <span className="mt-1 block text-right text-xs text-stone-500">
                   {form.reason.length}/500
                 </span>
               </Field>
@@ -320,14 +324,14 @@ export default function FacultyRescheduleModal({
             {error && (
               <p
                 id="faculty-reschedule-error" role="alert"
-                className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+                className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800"
               >
                 {error}
               </p>
             )}
           </div>
 
-          <footer className="flex shrink-0 flex-col-reverse gap-3 border-t border-slate-200 bg-white px-4 py-4 sm:flex-row sm:justify-end sm:px-6">
+          <footer className="flex shrink-0 flex-col-reverse gap-3 border-t border-line bg-cream px-4 py-4 sm:flex-row sm:justify-end sm:px-6">
             <button
               type="button"
               onClick={close}
@@ -354,7 +358,7 @@ export default function FacultyRescheduleModal({
 function Field({ label, required, wide, children }) {
   return (
     <label
-      className={`min-w-0 text-sm font-semibold text-slate-700 ${wide ? "sm:col-span-2" : ""}`}
+      className={`min-w-0 text-sm font-semibold text-ink ${wide ? "sm:col-span-2" : ""}`}
     >
       {label}
       {required && <span className="text-red-700"> *</span>}
@@ -365,10 +369,10 @@ function Field({ label, required, wide, children }) {
 function Detail({ label, value, wide }) {
   return (
     <div className={`min-w-0 ${wide ? "sm:col-span-2" : ""}`}>
-      <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+      <dt className="text-xs font-medium uppercase tracking-[0.12em] text-stone-500">
         {label}
       </dt>
-      <dd className="mt-1 break-words text-slate-800">
+      <dd className="mt-1 break-words text-ink">
         {value || "Not provided"}
       </dd>
     </div>

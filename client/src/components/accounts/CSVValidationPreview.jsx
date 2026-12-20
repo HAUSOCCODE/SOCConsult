@@ -8,7 +8,7 @@ export default function CSVValidationPreview({ preview }) {
     new Date(preview.expiresAt).getTime() > Date.now();
   return (
     <section aria-label="CSV validation preview" className="space-y-3">
-      <div className={`rounded-lg px-4 py-3 ${ready ? "bg-emerald-50 text-emerald-900" : "bg-amber-50 text-amber-950"}`}>
+      <div className={`rounded-md border px-4 py-3 ${ready ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-gold-200 bg-gold-50 text-gold-700"}`}>
         <p role="status" className="font-semibold">{ready ? `${validRows} ${validRows === 1 ? "account" : "accounts"} ready to import` :
           `${validRows} of ${totalRows} accounts passed validation`}</p>
         <p className="mt-1 text-sm">{students} {students === 1 ? "Student" : "Students"} · {faculty} Faculty</p>

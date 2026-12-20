@@ -1,7 +1,7 @@
 import { deanUiError } from "../../utils/deanUiErrors";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/apiClient";
-import { APPOINTMENT_STATUSES } from "../../utils/appointmentStatus";
+import { APPOINTMENT_STATUSES, getAppointmentStatusLabel } from "../../utils/appointmentStatus";
 
 import ReportNarrativePanel from "../../components/dean/ReportNarrativePanel";
 
@@ -124,27 +124,28 @@ export default function ReportsAnalytics() {
   };
   return (
     <div className="mx-auto max-w-7xl space-y-6 pb-16">
-      <div>
-        <h1 className="text-2xl font-bold text-maroon-900">
+      <header className="min-w-0">
+        <p className="eyebrow">Dean · Reports</p>
+        <h1 className="page-title mt-2">
           Reports & Analytics
         </h1>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm leading-6 text-stone-600 sm:text-[15px]">
           School of Computing consultation reporting. Choose one set of filters
           for your PDF report and SOC Insights.
         </p>
-      </div>
+      </header>
       <form aria-describedby={error ? "report-filter-error" : undefined}
         onSubmit={generate}
-        className="space-y-5 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6"
+        className="surface-card space-y-5 p-4 sm:p-6"
         aria-busy={busy}
       >
         <fieldset
           disabled={busy}
           aria-describedby={error ? "report-filter-error" : undefined} className="min-w-0 space-y-4"
         >
-          <legend className="text-lg font-semibold text-slate-900">Report filters</legend>
-          <p className="text-sm text-slate-600">Applies to both features below. Dates use request creation time in Asia/Manila (up to 366 days).</p>
-          <div className="grid min-w-0 gap-4 text-sm font-medium text-slate-700 sm:grid-cols-2 lg:grid-cols-3">
+          <legend className="section-title">Report filters</legend>
+          <p className="text-sm text-stone-600">Applies to both features below. Dates use request creation time in Asia/Manila (up to 366 days).</p>
+          <div className="grid min-w-0 gap-4 text-sm font-semibold text-ink sm:grid-cols-2 lg:grid-cols-3">
           <label>
             Start date
             <input aria-describedby={error ? "report-filter-error" : undefined}
@@ -187,8 +188,8 @@ export default function ReportsAnalytics() {
                 ))}
               </select>
             </label>
-            <details className="mt-2 text-xs font-normal text-slate-600">
-              <summary className="cursor-pointer rounded py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-maroon-700">Search faculty directory</summary>
+            <details className="mt-2 text-xs font-normal text-stone-600">
+              <summary className="flex min-h-11 cursor-pointer items-center rounded font-semibold text-maroon-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-maroon-700">Search faculty directory</summary>
             <label>
               Faculty name
               <input aria-describedby={error ? "report-filter-error" : undefined}
@@ -200,7 +201,7 @@ export default function ReportsAnalytics() {
               />
             </label>
             </details>
-            <p className="mt-1 text-xs font-normal text-slate-500" role="status">
+            <p className="mt-1 text-xs font-normal text-stone-500" role="status">
               {optionsState === "loading"
                 ? "Loading faculty…"
                 : optionsState === "error"
@@ -213,13 +214,11 @@ export default function ReportsAnalytics() {
             </p>
           </div>
           </div>
-          <details className="rounded-xl border border-slate-200 bg-slate-50 p-3 sm:p-4">
-            <summary className="cursor-pointer rounded text-sm font-semibold text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-maroon-700">
-              More filters{[filters.status, filters.attendanceOutcome, filters.mode].filter(Boolean).length > 0 && ` (${
-                [filters.status, filters.attendanceOutcome, filters.mode].filter(Boolean).length
-              } active)`}
+          <details>
+            <summary className="flex min-h-11 w-fit cursor-pointer items-center text-sm font-semibold text-maroon-800 hover:text-maroon-700">
+              More filters{[filters.status, filters.attendanceOutcome, filters.mode].some(Boolean) ? ` · ${[filters.status, filters.attendanceOutcome, filters.mode].filter(Boolean).length} active` : ""}
             </summary>
-            <div className="mt-4 grid min-w-0 gap-4 text-sm font-medium text-slate-700 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-4 grid min-w-0 gap-4 border-t border-line pt-4 text-sm font-semibold text-ink sm:grid-cols-2 lg:grid-cols-3">
           {[
             ["status", "Appointment status", APPOINTMENT_STATUSES],
             ["attendanceOutcome", "Attendance outcome", outcomes],
@@ -235,7 +234,7 @@ export default function ReportsAnalytics() {
                 <option value="">All</option>
                 {values.map((value) => (
                   <option key={value} value={value}>
-                    {value}
+                    {key === "status" ? getAppointmentStatusLabel(value) : value}
                   </option>
                 ))}
               </select>
@@ -244,12 +243,12 @@ export default function ReportsAnalytics() {
             </div>
           </details>
         </fieldset>
-        <div className="border-t border-slate-200 pt-5">
+        <div className="border-t border-line pt-5">
           <p className="insights-eyebrow">Academic report export</p>
-          <h2 className="mt-1 font-display text-2xl text-maroon-900">PDF report</h2>
-          <p className="mt-1 text-sm text-slate-600">Download an academic report with an executive overview, classification tables, and consultation records.</p>
+          <h2 className="mt-1 font-display text-2xl font-semibold tracking-[-0.03em] text-ink">PDF report</h2>
+          <p className="mt-1 text-sm text-stone-600">Download an academic report with an executive overview, classification tables, and consultation records.</p>
         </div>
-        <p className="text-xs leading-relaxed text-slate-500">
+        <p className="text-xs leading-relaxed text-stone-500">
           Maximum 366 days and 1,000 records. Completed status alone does not
           establish attendance. Historical records are labeled separately.
           Counts are not Faculty rankings or disciplinary findings.
@@ -259,14 +258,14 @@ export default function ReportsAnalytics() {
             Generate PDF Report
           </button>
         </div>
-        {busy && <p role="status">Generating PDF report…</p>}
+        {busy && <p role="status" className="flex items-center gap-2.5 text-sm text-stone-600"><span aria-hidden="true" className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-line border-t-maroon-800" />Generating PDF report…</p>}
         {error && (
-          <p id="report-filter-error" role="alert" className="text-red-700">
+          <p id="report-filter-error" role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
             {error}
           </p>
         )}
         {message && (
-          <p role="status" className="text-slate-700">
+          <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
             {message}
           </p>
         )}
