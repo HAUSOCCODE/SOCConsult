@@ -441,7 +441,7 @@ export default function UserManagement() {
       <ConfirmDialog
         open={Boolean(resetTarget)}
         title="Reset password"
-        message="This will reset the user's password to their institutional ID and sign them out on all devices. The user may change it later from Account Settings."
+        message="This will reset the user's password to their institutional ID and sign them out on all devices. They must choose a new password when they next sign in."
         confirmLabel="Reset Password"
         loadingLabel="Resetting..."
         loading={busy}

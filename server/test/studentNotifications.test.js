@@ -55,8 +55,9 @@ test("SMTP adapter is optional, supports mocked delivery, and hides provider fai
 
 test("24-hour reminder processor is bounded, Confirmed-only, idempotent, and keeps in-app delivery when email is unavailable", async () => {
   const now = new Date("2026-12-15T00:00:00Z"), student = newId(), appointmentId = newId();
-  const originalFind = Appointment.find, originalCreate = Notification.create, originalUser = User.findById;
+  const originalFind = Appointment.find, originalCreate = Notification.create, originalUser = User.findById, originalUpdate = Appointment.updateOne;
   const records = [], keys = new Set();
+  Appointment.updateOne = async () => ({ modifiedCount: 1 });
   Appointment.find = filter => {
     assert.deepEqual(filter.status, "Confirmed");
     assert.equal(+filter.startAt.$gt, +now);
@@ -79,7 +80,7 @@ test("24-hour reminder processor is bounded, Confirmed-only, idempotent, and kee
     assert.deepEqual(first, { scanned: 1, created: 1, skipped: 0, errors: 0, incomplete: 0 });
     assert.deepEqual(second, { scanned: 1, created: 0, skipped: 1, errors: 0, incomplete: 0 });
     assert.equal(records.length, 1); assert.equal(records[0].type, "upcoming_reminder");
-  } finally { Appointment.find = originalFind; Notification.create = originalCreate; User.findById = originalUser; }
+  } finally { Appointment.updateOne = originalUpdate; Appointment.find = originalFind; Notification.create = originalCreate; User.findById = originalUser; }
 });
 
 test("Student UI excludes obsolete action items and performs only validated SOCConsult navigation", async () => {

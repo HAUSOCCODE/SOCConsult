@@ -35,7 +35,7 @@ test("Faculty sidebar has separate canonical Availability and Calendar entries",
     useLocation: () => ({ pathname: "/faculty/calendar" }),
     RoleLayout: () => null,
   });
-  const navigation = React.Children.toArray(Component().props.children).find(child => child.props?.navigation).props.navigation;
+  const { navigation } = Component().props;
   const labels = [
     "Dashboard",
     "Find Student",

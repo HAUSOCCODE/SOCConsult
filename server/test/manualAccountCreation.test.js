@@ -108,9 +108,9 @@ test("Student and Faculty mapping, optional middle name, password safety, and im
       const res = response();
       await login({ params: { role }, body: { identifier: user.email, password: "000123" } }, res);
       assert.equal(res.statusCode, 200); assert.ok(res.body.token); assert.equal(res.body.user.role, role);
-      const { recommendPasswordChange, ...credentialsFreeBody } = res.body;
-      assert.equal(recommendPasswordChange, role === "faculty" ? true : undefined);
-      assert.doesNotMatch(JSON.stringify(credentialsFreeBody), /password|\$2[aby]\$/i);
+      const { passwordChangeRequired, ...credentialsFreeUser } = res.body.user;
+      assert.equal(passwordChangeRequired, true);
+      assert.doesNotMatch(JSON.stringify(credentialsFreeUser), /password|\$2[aby]\$/i);
     } finally { h.restore(); }
   }
 });

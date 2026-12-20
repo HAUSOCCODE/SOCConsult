@@ -142,7 +142,7 @@ async function harness() {
 test("confirmation warning, empty body, version, synchronous guard and preserved list view", async () => {
  const h=await harness();h.state[8]=user;elements(h.renderDetails(),e=>e.type==="button"&&e.props.children==="Reset Password")[0].props.onClick();
  assert.equal(h.calls.length,0);assert.equal(h.dialog().props.open,true);assert.equal(h.dialog().props.inputLabel,undefined);
- assert.equal(h.dialog().props.message,"This will reset the user's password to their institutional ID and sign them out on all devices. The user may change it later from Account Settings.");
+ assert.equal(h.dialog().props.message,"This will reset the user's password to their institutional ID and sign them out on all devices. They must choose a new password when they next sign in.");
  const first=h.dialog().props.onConfirm(),second=h.dialog().props.onConfirm();assert.equal(h.calls.length,1);assert.equal(h.dialog().props.loading,true);
  assert.equal(h.calls[0].options.method,"POST");assert.equal(h.calls[0].options.body,undefined);assert.equal(h.calls[0].options.headers["If-Match"],JSON.stringify(user.version));
  h.dialog().props.onCancel();assert.equal(h.dialog().props.open,true);

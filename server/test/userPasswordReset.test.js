@@ -10,7 +10,8 @@ import { env } from "../src/config/env.js";
 import User from "../src/models/User.js";
 import AuditLog from "../src/models/AuditLog.js";
 import Appointment from "../src/models/Appointment.js";
-import { authenticate } from "../src/middleware/auth.js";
+import { authenticate, authenticatePendingPassword } from "../src/middleware/auth.js";
+import RevokedSession from "../src/models/RevokedSession.js";
 import {
   listManagedUsers,
   readManagedUser,
@@ -310,12 +311,14 @@ test("new login uses reset credential, old password and issued sessions end, oth
     h.patch(User,"findOne",()=>({select(){return Promise.resolve({...h.users[0],id:String(original._id)});}}));
     h.patch(User,"findById",async()=>({...h.users[0],id:String(original._id)}));
     h.patch(AuditLog,"create",async()=>({}));
+    h.patch(RevokedSession,"exists",async()=>null);
     const attempt=async(password)=>{const res={statusCode:200,status(n){this.statusCode=n;return this;},json(body){this.body=body;return this;}};await login({params:{role:"student"},body:{identifier:original.email,password}},res);return res;};
     assert.equal((await attempt("000123")).statusCode,200);assert.equal((await attempt("OldPassword1")).statusCode,401);
     assert.equal(await bcrypt.compare("OtherPassword1",h.users[1].password),true);
-    const check=async(token)=>{let status=200;await authenticate({headers:{authorization:`Bearer ${token}`}}, {status(code){status=code;return this;},json(){}},()=>{});return status;};
+    const check=async(token,verify=authenticatePendingPassword)=>{let status=200;await verify({headers:{authorization:`Bearer ${token}`}}, {status(code){status=code;return this;},json(){}},()=>{});return status;};
     assert.equal(await check(issuedToken),401);
-    const token=(await attempt("000123")).body.token;assert.equal(await check(token),200);
+    const reissued=(await attempt("000123")).body,token=reissued.token;assert.equal(await check(token),200);
+    assert.equal(reissued.user.passwordChangeRequired,true);assert.equal(await check(token,authenticate),403,"a reset password must be replaced first");
     h.users[0].accountStatus="Inactive";assert.equal((await attempt("000123")).statusCode,401);assert.equal(await check(token),403);
   }finally{h.restore();}
 });

@@ -299,8 +299,8 @@ export default function ProfilePage() {
   );
 }
 
-export function SecuritySettings({ onPasswordChanged, compact = false } = {}) {
-  const { user, clearPasswordRecommendation } = useAuth();
+// "required" is the first sign-in version: one column and only what is needed to continue.
+export function SecuritySettings({ onPasswordChanged, compact = false, required = false } = {}) {
   const toast = useToast();
   const empty = { currentPassword: "", newPassword: "", confirmPassword: "" };
   const [passwords, setPasswords] = useState(empty);
@@ -365,7 +365,6 @@ export function SecuritySettings({ onPasswordChanged, compact = false } = {}) {
           confirmNewPassword: passwords.confirmPassword,
         }),
       });
-      if (user?.role === "faculty") clearPasswordRecommendation?.();
       if (!mounted.current) return;
       clear();
       onPasswordChanged?.();
@@ -399,9 +398,9 @@ export function SecuritySettings({ onPasswordChanged, compact = false } = {}) {
           Use at least 8 characters, one uppercase letter, and one number.
           Spaces are not allowed. Maximum 72 UTF-8 bytes.
         </p>
-        <p className="mt-1 text-sm text-stone-500">
+        {!required && <p className="mt-1 text-sm text-stone-500">
           Changing it keeps you signed in here and signs you out on your other devices.
-        </p>
+        </p>}
         {submitting && <p role="status">Changing password...</p>}
         {validationError && (
           <p id="password-validation-error"
@@ -411,9 +410,9 @@ export function SecuritySettings({ onPasswordChanged, compact = false } = {}) {
             {validationError}
           </p>
         )}
-        <div className={compact ? "mt-4 grid min-w-0 gap-4 lg:grid-cols-3" : "mt-6 grid gap-5 lg:grid-cols-3"}>
+        <div className={required ? "mt-5 grid min-w-0 gap-5" : compact ? "mt-4 grid min-w-0 gap-4 lg:grid-cols-3" : "mt-6 grid gap-5 lg:grid-cols-3"}>
           {[
-            ["currentPassword", "Current Password"],
+            ["currentPassword", required ? "Current Password (your school ID)" : "Current Password"],
             ["newPassword", "New Password"],
             ["confirmPassword", "Confirm New Password"],
           ].map(([key, label]) => (
@@ -468,7 +467,7 @@ export function SecuritySettings({ onPasswordChanged, compact = false } = {}) {
           <button
             type="submit"
             disabled={submitting}
-            className={compact ? "btn-primary text-sm disabled:cursor-not-allowed disabled:opacity-60" : "btn-primary disabled:cursor-not-allowed disabled:opacity-60"}
+            className={compact ? `btn-primary text-sm disabled:cursor-not-allowed disabled:opacity-60 ${required ? "w-full" : ""}` : "btn-primary disabled:cursor-not-allowed disabled:opacity-60"}
           >
             {submitting ? "Changing Password..." : "Change Password"}
           </button>

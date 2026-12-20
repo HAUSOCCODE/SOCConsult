@@ -230,7 +230,7 @@ test("actual legacy Faculty layout redirects Dean only and preserves URL details
   );
   assert.equal(redirect.props.replace, true);
   role = "faculty";
-  assert.equal(FacultyLayout().type, React.Fragment);
+  assert.equal(FacultyLayout().props.role, "faculty");
 });
 
 test("switcher navigates from URL without changing session or role", async () => {

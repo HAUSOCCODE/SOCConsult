@@ -1,13 +1,14 @@
-import { recommendInitialPasswordChange } from "../services/facultyPasswordRecommendation.js";
+import crypto from "node:crypto";
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 import AuditLog from "../models/AuditLog.js";
+import RevokedSession from "../models/RevokedSession.js";
 import { env } from "../config/env.js";
 import { eligibleAccount, eligibleAccountFilter, eligibleRegistrationState } from "../services/accountEligibility.js";
 import { normalizeUsername, validDeanUsername } from "../services/deanUsername.js";
-import { passwordValidationError } from "../services/passwordPolicy.js";
+import { isSchoolIdPassword, passwordValidationError, schoolIdPasswordMessage } from "../services/passwordPolicy.js";
 import {
   formatFullName,
   validatePersonName,
@@ -58,8 +59,13 @@ const publicUser = (user) => ({
       ? user.profilePicture
       : user.profilePicture?.url,
 });
-const tokenFor = (user) =>
-  jwt.sign({ sub: user.id, authRevision: user.authRevision ?? 0 }, env.jwtSecret, { expiresIn: "8h" });
+// The ID lets a logout end this sign-in alone. The password flag travels in the token, so
+// nothing is stored on the account.
+const tokenFor = (user, { passwordChangeRequired = false } = {}) =>
+  jwt.sign({ sub: user.id, authRevision: user.authRevision ?? 0, ...(passwordChangeRequired && { passwordChangeRequired }) },
+    env.jwtSecret, { expiresIn: "8h", jwtid: crypto.randomUUID() });
+const signedInUser = (user, passwordChangeRequired) =>
+  ({ ...publicUser(user), ...(passwordChangeRequired && { passwordChangeRequired: true }) });
 
 export async function login(req, res) {
   const requestedRole = req.params.role;
@@ -116,13 +122,15 @@ export async function login(req, res) {
     });
   if (user.role === "dean") { try { await recordAuthenticationAudit(user, "login"); } catch { return res.status(503).json({ message: "Sign-in temporarily unavailable." }); }
   } else await logActivity("login", user.id, "User", user.id, { role: user.role });
-  res.json({ token: tokenFor(user), user: publicUser(user),
-    ...(user.role === "faculty" && { recommendPasswordChange: await recommendInitialPasswordChange(user) }),
-  });
+  const passwordChangeRequired = isSchoolIdPassword(user, password);
+  res.json({ token: tokenFor(user, { passwordChangeRequired }), user: signedInUser(user, passwordChangeRequired) });
 }
 
-// Logout records activity; JWT expiry remains the existing session boundary.
+// Ends only the sign-in this request came from. Tokens issued before they had an ID
+// cannot be ended early and simply expire.
 export async function logout(req, res) {
+  if (req.session?.id)
+    await RevokedSession.updateOne({ _id: req.session.id }, { $setOnInsert: { expiresAt: req.session.expiresAt } }, { upsert: true });
   if (req.user.role === "dean") { try { await recordAuthenticationAudit(req.user, "logout"); } catch { return res.status(503).json({ message: "Unable to record sign-out." }); }
   } else await logActivity("logout", req.user.id, "User", req.user.id, { role: req.user.role });
   res.json({ message: "Signed out successfully." });
@@ -132,7 +140,7 @@ export async function me(req, res) {
   const user = await User.findById(req.user.id).select("+profilePicture");
   if (!user || (user.authRevision ?? 0) !== (req.user.authRevision ?? 0))
     return res.status(401).json({ message: "Authentication required." });
-  res.json({ user: publicUser(user) });
+  res.json({ user: signedInUser(user, req.passwordChangeRequired) });
 }
 
 export async function updateProfile(req, res) {
@@ -284,6 +292,8 @@ export async function changePassword(req, res) {
   const validationError = passwordValidationError(newPassword);
   if (validationError)
     return res.status(400).json({ code: "PASSWORD_INPUT_INVALID", message: validationError });
+  if (isSchoolIdPassword(req.user, newPassword))
+    return res.status(400).json({ code: "PASSWORD_IS_SCHOOL_ID", message: schoolIdPasswordMessage });
   let session;
   try {
     session = await mongoose.startSession();

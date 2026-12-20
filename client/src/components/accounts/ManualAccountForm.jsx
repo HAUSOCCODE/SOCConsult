@@ -77,7 +77,7 @@ export default function ManualAccountForm({ onClose, onSuccess }) {
           </div>
           <p className="mt-3 rounded-md border border-line bg-cream/60 p-3 text-sm leading-6 text-stone-600">
             The official email will be the username. The institutional ID will be the initial password.
-            The account will be active immediately. The user can change the password later.
+            The account will be active immediately. The user must choose a new password at the first sign-in.
           </p>
           {error && <p role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
           {errors.name && <p role="alert" className="mt-3 text-sm text-red-700">{errors.name}</p>}
@@ -112,7 +112,7 @@ export default function ManualAccountForm({ onClose, onSuccess }) {
       </div>
       <ConfirmDialog open={confirming} title="Create this account?" variant="primary" confirmLabel="Create Account"
         message="Create one active account with the entered information?"
-        supportingText="The official email is the username. The institutional ID is the initial password. The account is activated immediately and the user can change the password later."
+        supportingText="The official email is the username. The institutional ID is the initial password. The account is activated immediately, and the user must choose a new password at the first sign-in."
         loading={busy} loadingLabel="Creating..." onConfirm={create} onCancel={() => { if (!inFlight.current) setConfirming(false); }} />
     </>, document.body,
   );

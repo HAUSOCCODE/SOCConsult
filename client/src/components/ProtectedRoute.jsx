@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import RequiredPasswordChange from "./auth/RequiredPasswordChange";
 import { ErrorState } from "./UI";
 export default function ProtectedRoute({ role }) {
   const { user, loading, sessionUnchecked, retrySession } = useAuth();
@@ -20,6 +21,7 @@ export default function ProtectedRoute({ role }) {
       </main>
     );
   if (!user) return <Navigate to={`/${allowedRoles[0]}/login`} replace state={{ from: `${location.pathname}${location.search}${location.hash}` }} />;
+  if (user.passwordChangeRequired) return <RequiredPasswordChange />;
   if (!allowedRoles.includes(user.role))
     return <Navigate to={`/${user.role}/dashboard`} replace />;
   return <Outlet />;

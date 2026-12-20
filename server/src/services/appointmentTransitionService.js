@@ -211,7 +211,8 @@ export async function transitionAppointment({ id, actor, action, reason = "", sc
       if (!appointment) fail("Appointment not found.", 404, "APPOINTMENT_NOT_FOUND");
       // Includes proposals, confirmations, acceptance and reservation releases.
       // Both participants must serialize interval checks, including across Faculty.
-      await lockProviderSchedules([appointment.faculty, appointment.student], session);
+      // Expiry only releases time, so the scheduled job leaves the accounts untouched.
+      if (action !== "expire") await lockProviderSchedules([appointment.faculty, appointment.student], session);
       if (action === "expire" && appointment.status !== "Pending")
         fail("This appointment changed.", 409, "APPOINTMENT_CONCURRENT_CHANGE");
       if (bookingMethod && appointment.bookingMethod !== bookingMethod) fail("Appointment not found.", 404);

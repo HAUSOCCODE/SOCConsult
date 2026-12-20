@@ -127,12 +127,13 @@ test("client logout clears its session after success, server failure, or timeout
       called = true;
       assert.equal(path, "/auth/logout");
       assert.equal(options.method, "POST");
+      assert.equal(options.keepalive, true, "closing the tab does not stop the request");
       assert.equal(storage.get("consultio_token"), "session-token");
       if (mode === "failure") throw new Error("Server unavailable");
       if (mode === "timeout") await new Promise((resolve, reject) => options.signal.addEventListener("abort", () => reject(new Error("Aborted")), { once: true }));
     };
-    const run = new AsyncFunction("api", "sessionStorage", "setUser", "AbortController", "setTimeout", "clearTimeout", "clearPasswordRecommendation", clearSession + functionBody);
-    const finished = run(api, { removeItem: key => storage.delete(key) }, value => { currentUser = value; }, AbortController, (callback, delay) => { assert.equal(delay, 5000); return setTimeout(callback, 5); }, clearTimeout, () => {});
+    const run = new AsyncFunction("api", "sessionStorage", "setUser", "AbortController", "setTimeout", "clearTimeout", clearSession + functionBody);
+    const finished = run(api, { removeItem: key => storage.delete(key) }, value => { currentUser = value; }, AbortController, (callback, delay) => { assert.equal(delay, 5000); return setTimeout(callback, 5); }, clearTimeout);
     assert.ok(called);
     assert.equal(storage.size, 0, "this device is signed out before the server answers");
     assert.equal(currentUser, null);

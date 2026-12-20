@@ -10,7 +10,7 @@ import {
   updateProfile,
   updateProfilePicture,
 } from "../controllers/authController.js";
-import { authenticate, authorize } from "../middleware/auth.js";
+import { authenticate, authenticatePendingPassword, authorize } from "../middleware/auth.js";
 import { profilePictureUpload } from "../middleware/profilePictureUpload.js";
 
 import { accountLimit, accountMutation } from "../middleware/accountSecurity.js";
@@ -40,8 +40,8 @@ const loginAccountLimit = loginLimit(10, (req) => {
   return `${req.ip} ${typeof identifier === "string" ? normalizeUsername(identifier).slice(0, 254) : ""}`;
 });
 router.post("/login/:role", addressLimit, loginAccountLimit, login);
-router.post("/logout", authenticate, logout);
-router.get("/me", authenticate, me);
+router.post("/logout", authenticatePendingPassword, logout);
+router.get("/me", authenticatePendingPassword, me);
 router.put("/me", authenticate, authorize("student", "faculty", "dean"), profileLimit, accountMutation("profile"), updateProfile);
 router.patch(
   "/me/profile-picture",
@@ -60,6 +60,6 @@ router.delete(
   accountMutation("avatar"),
   removeProfilePicture,
 );
-router.put("/change-password", authenticate, authorize("student", "faculty", "dean"), passwordLimit, accountMutation("password"), changePassword);
+router.put("/change-password", authenticatePendingPassword, authorize("student", "faculty", "dean"), passwordLimit, accountMutation("password"), changePassword);
 router.put("/me/username", authenticate, authorize("dean"), usernameLimit, accountMutation("password"), changeDeanUsername);
 export default router;

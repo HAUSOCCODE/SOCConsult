@@ -50,8 +50,8 @@ test("Faculty account UI consolidates safe profile and password settings", async
   assert.match(page, /ProfilePictureEditor/);
   assert.match(page, /SecuritySettings/);
   assert.doesNotMatch(page, /Department/);
-  assert.match(page, /For account security, consider changing your initial password/);
-  assert.doesNotMatch(page, /forcePassword|mustReset|mustChange/);
+  // A first password is replaced on its own screen before this page can open.
+  assert.doesNotMatch(page, /initial password|passwordChangeRequired/);
   assert.match(password, /current-password/);
   assert.match(password, /new-password/);
   assert.match(password, /confirmNewPassword: passwords\.confirmPassword/);

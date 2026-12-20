@@ -6,6 +6,7 @@ import jwt from "jsonwebtoken";
 import app from "../src/app.js";
 import User from "../src/models/User.js";
 import AuditLog from "../src/models/AuditLog.js";
+import RevokedSession from "../src/models/RevokedSession.js";
 import cloudinary from "../src/config/cloudinary.js";
 import { env } from "../src/config/env.js";
 import { changeDeanUsername, changePassword, updateProfile, me } from "../src/controllers/authController.js";
@@ -25,6 +26,7 @@ async function harness(role = "dean") {
     catch (error) { if (!h.uncertain) { h.user = before; h.audits = audits; } throw error; }
   }, async endSession() { h.ended++; } };
   h.patch(mongoose, "startSession", async () => h.session);
+  h.patch(RevokedSession, "exists", async () => null);
   h.patch(User, "findById", () => chain(() => ({ ...h.user })));
   const matchesDean = filter => filter._id === h.user.id &&
     filter.role === h.user.role && filter.accountStatus === h.user.accountStatus &&

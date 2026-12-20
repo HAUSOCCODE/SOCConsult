@@ -52,8 +52,15 @@ controls. No password/status/source/permission/approval controls exist. Success
 clears/closes the form, shows a generic message, and refreshes the list preserving
 the selected filter/page where valid. No initial password value appears in results.
 Existing login accepts these Active/Approved accounts immediately using official
-email and institutional ID. Password change remains optional through the existing
-security settings; no password email or forced change is introduced.
+email and institutional ID. No password email is sent.
+
+Anyone who signs in with their school ID as the password must choose a new one before
+the server answers anything except `GET /auth/me`, `PUT /auth/change-password` and
+`POST /auth/logout` (other routes: 403 `PASSWORD_CHANGE_REQUIRED`). This covers first
+sign-ins and Dean resets. The check compares the typed password with the stored IDs at
+sign-in and keeps the result in the token. Nothing is stored on the account, and no
+password changes until the user submits the form. The school ID is refused as the new
+password.
 
 After an uncertain response, refresh the list before retrying: the transaction may
 have committed. Unique indexes protect duplicate attempts, but this endpoint has

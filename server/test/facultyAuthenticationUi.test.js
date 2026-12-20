@@ -86,26 +86,33 @@ test('a failed session check only signs out when the server refuses the account'
 });
 test('a page that could not check the session offers a retry instead of the login page', async () => {
   let auth = { user: null, loading: false, sessionUnchecked: true, retrySession() {} };
-  const route = await load('components/ProtectedRoute.jsx', 'ProtectedRoute', { useAuth: () => auth, useLocation: () => ({ pathname: '/student/calendar', search: '', hash: '' }), Navigate: 'navigate', Outlet: 'outlet', ErrorState: 'error-state' });
+  const route = await load('components/ProtectedRoute.jsx', 'ProtectedRoute', { useAuth: () => auth, useLocation: () => ({ pathname: '/student/calendar', search: '', hash: '' }), Navigate: 'navigate', Outlet: 'outlet', ErrorState: 'error-state', RequiredPasswordChange: 'required-password' });
   let tree = nodes(route.render({ role: 'student' }));
   assert.equal(tree.find(n => n.type === 'error-state').props.onRetry, auth.retrySession); assert.ok(!tree.some(n => n.type === 'navigate'));
   auth = { user: null, loading: false, sessionUnchecked: false }; tree = nodes(route.render({ role: 'student' }));
   assert.equal(tree.find(n => n.type === 'navigate').props.to, '/student/login');
 });
-test('Faculty recommendation persists across hydration and clears after password change and logout', async () => {
+test('a first password has to be replaced before any signed-in page opens, also after a refresh', async () => {
   const storage = new Map(); globalThis.sessionStorage = { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) }; globalThis.localStorage = { removeItem() {} };
   globalThis.window = { addEventListener() {}, removeEventListener() {} };
-  const user = { id: 'faculty-id', role: 'faculty' }; let loginCalls = 0;
-  const api = async path => path === '/auth/login/faculty' ? (loginCalls++, { user, token: 'session', recommendPasswordChange: true }) : { user };
+  const user = { id: 'student-id', role: 'student', passwordChangeRequired: true };
+  const api = async path => path === '/auth/login/student' ? { user, token: 'session' } : { user };
   try {
-    const h = await load('context/AuthContext.jsx', 'AuthProvider', { api });
-    await h.render({}).props.value.login('faculty', {});
-    assert.equal(h.render({}).props.value.recommendPasswordChange, true);
+    const signedIn = await load('context/AuthContext.jsx', 'AuthProvider', { api });
+    await signedIn.render({}).props.value.login('student', {});
     const refreshed = await load('context/AuthContext.jsx', 'AuthProvider', { api }); refreshed.render({}); refreshed.effects[0](); await new Promise(resolve => setImmediate(resolve));
-    assert.equal(refreshed.render({}).props.value.recommendPasswordChange, true); assert.equal(loginCalls, 1);
-    refreshed.render({}).props.value.clearPasswordRecommendation(); assert.equal(refreshed.render({}).props.value.recommendPasswordChange, false);
-    await refreshed.render({}).props.value.login('faculty', {}); await refreshed.render({}).props.value.logout(); assert.equal(storage.size, 0); assert.equal(refreshed.render({}).props.value.user, null);
-    const layout = await load('layouts/FacultyLayout.jsx', 'FacultyLayout', { useAuth: () => ({ user, recommendPasswordChange: true }), useLocation: () => ({}), Link: 'link', Navigate: 'navigate', RoleLayout: 'layout', legacyFacultyDestination() {}, Bell: 0, CalendarClock: 0, CalendarDays: 0, ClipboardList: 0, History: 0, LayoutDashboard: 0, UserRound: 0, FileBarChart: 0 });
-    const tree = layout.render(); assert.equal(nodes(tree).find(n => n.type === 'link').props.to, '/faculty/account'); assert.ok(nodes(tree).some(n => n.type === 'layout'));
-  } finally { delete globalThis.sessionStorage; delete globalThis.localStorage; delete globalThis.window; }
+    for (const context of [signedIn, refreshed]) {
+      const auth = () => ({ ...context.render({}).props.value, loading: false });
+      const route = await load('components/ProtectedRoute.jsx', 'ProtectedRoute', { useAuth: auth, useLocation: () => ({ pathname: '/student/calendar', search: '', hash: '' }), Navigate: 'navigate', Outlet: 'outlet', ErrorState: 'error-state', RequiredPasswordChange: 'required-password' });
+      for (const role of ['student', 'dean']) assert.equal(route.render({ role }).type, 'required-password');
+      const document = globalThis.document = { title: 'Calendar' }, gone = [];
+      const screen = await load('components/auth/RequiredPasswordChange.jsx', 'RequiredPasswordChange', { useAuth: auth, useNavigate: () => path => gone.push(path), useLocation: () => ({ pathname: '/student/calendar' }), SecuritySettings: 'password-form', Brand: 'brand', LogOut: 'icon' });
+      const tree = nodes(screen.render()), form = tree.find(n => n.type === 'password-form');
+      assert.equal(form.props.required, true);
+      const restore = screen.effects[0](); assert.match(document.title, /New Password/); restore(); assert.equal(document.title, 'Calendar');
+      form.props.onPasswordChanged(); assert.equal(route.render({ role: 'student' }).type, 'outlet', 'the page they wanted opens right away');
+      tree.find(n => n.type === 'button').props.onClick(); assert.deepEqual(gone, ['/']); assert.equal(auth().user, null);
+      storage.set('consultio_token', 'session');
+    }
+  } finally { for (const name of ['sessionStorage', 'localStorage', 'window', 'document']) delete globalThis[name]; }
 });

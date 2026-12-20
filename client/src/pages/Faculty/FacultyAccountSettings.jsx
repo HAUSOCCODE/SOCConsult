@@ -131,7 +131,7 @@ function FacultyProfileSettings() {
 }
 
 export default function FacultyAccountSettings() {
-  const { updateUser, recommendPasswordChange } = useAuth();
+  const { updateUser } = useAuth();
   const [activeTab, setActiveTab] = useState("profile");
   const selectTabFromKeyboard = (event, index) => {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
@@ -145,7 +145,6 @@ export default function FacultyAccountSettings() {
   return <div className="space-y-6">
     <header><p className="eyebrow">Account</p><h1 className="page-title mt-2">Account Settings</h1>
       <p className="mt-2 text-sm leading-6 text-stone-600 sm:text-[15px]">Manage your Faculty profile, profile picture, and password.</p></header>
-    {recommendPasswordChange && <p role="status" className="rounded-md border border-gold-200 bg-gold-50 p-3 text-sm text-gold-700">For account security, consider changing your initial password.</p>}
     <div role="tablist" aria-label="Faculty account settings" className="flex border-b border-line">
       {tabs.map((tab, index) => <button key={tab.id} id={`faculty-account-${tab.id}-tab`} type="button" role="tab"
         aria-selected={activeTab === tab.id} aria-controls={`faculty-account-${tab.id}-panel`}

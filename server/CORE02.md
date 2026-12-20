@@ -111,16 +111,27 @@ isolated replica-set staging deployment before production.
 
 ### DEPLOY-01 ? Configure the appointment-expiration scheduled job
 
-Automatic scheduling is not yet configured. CORE-02 is complete as the shared code foundation
-once validation passes; DEPLOY-01 is a separate follow-up required before production deployment,
-not before merging CORE-02. After hosting is selected, configure a managed periodic one-shot job
-that invokes `npm run appointments:expire`, injects `MONGODB_URI` securely, sets execution limits,
-and monitors exit status and aggregate failure/incomplete counts. Choose the cadence when the
-hosting/runtime requirements are known: cadence determines expiration latency after startAt.
-Overlapping jobs should be safe, but require the staging concurrency check above. Alert on
-nonzero exits, investigate blocked records, and rerun after repair; do not suppress these failures.
-No persistent timer, new scheduler dependency, GET-triggered mutation or platform-specific
-schedule is included. Availability-expiration notifications formerly triggered by reads have
+`server/vercel.json` calls `/api/jobs/run` every 15 minutes (Vercel Schedules, POST) and once a day
+(Vercel Cron, GET) as a fallback. One call runs the reminders, the expiration and the attendance
+job, in that order. The endpoint refuses every request without `Authorization: Bearer CRON_SECRET`,
+including when `CRON_SECRET` is missing or shorter than 16 characters. Vercel sends the header itself.
+
+- Dry run: `?dryRun=true` answers with counts and consultation IDs per new status. It writes nothing
+  and sends nothing. Any other query is refused, so a misspelled dry run never becomes a real run.
+- `JOBS_LIVE=true` turns real runs on. Without it every call is a dry run, scheduled ones included.
+- A real run answers with counts only. It returns 500 when a job has failed records or errors, so the
+  run shows up as failed in Vercel. The log line starts with `[Jobs]` and never contains IDs.
+- A run stops starting new work after 200 seconds and reports `incomplete: 1`; the next run continues.
+- Running twice, also at the same moment, changes and emails nothing twice. Status changes are
+  guarded by transactions. Reminders are guarded by the unique notification index (the job refuses
+  to run without it) and by `reminderSentFor` on the appointment, because users can delete
+  notifications.
+- The jobs never write to User records. Expiration therefore skips the account scheduling lock: it
+  only releases time, and the appointment version check still decides a race.
+
+The `npm run appointments:*` commands still run one job by hand. They have no dry run.
+Overlapping jobs should be safe, but require the staging concurrency check above. Investigate
+blocked records and rerun after repair; do not suppress these failures. Availability-expiration notifications formerly triggered by reads have
 no replacement availability-notification job in this foundation.
 
 Confirmed-to-attendance and subsequent attendance transitions are documented as deferred rules

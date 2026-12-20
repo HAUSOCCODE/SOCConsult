@@ -64,7 +64,8 @@ test("Faculty notifications use the trusted recipient, stable types, safe base r
 
 test("shared reminder processor creates one Student and one Faculty notice and deduplicates reruns", async () => {
   const appointmentId = newId(), student = newId(), faculty = newId(), keys = new Set(), records = [];
-  const originalFind = Appointment.find, originalCreate = Notification.create, originalFindById = User.findById;
+  const originalFind = Appointment.find, originalCreate = Notification.create, originalFindById = User.findById, originalUpdate = Appointment.updateOne;
+  Appointment.updateOne = async () => ({ modifiedCount: 1 });
   Appointment.find = () => { const query = { select() { return query; }, populate() { return query; }, sort() { return query; }, limit() { return query; },
     async lean() { return [{ _id: appointmentId, student, faculty, status: "Confirmed", subject: "Consultation",
       reason: "Scheduled review", consultationMode: "Online", meetingPlatform: "SOCConsult",
@@ -75,7 +76,7 @@ test("shared reminder processor creates one Student and one Faculty notice and d
     assert.deepEqual(await processConsultationReminders({ now: new Date("2026-11-01T00:00:00Z") }), { scanned: 1, created: 1, skipped: 0, errors: 0, incomplete: 0 });
     assert.deepEqual(await processConsultationReminders({ now: new Date("2026-11-01T00:00:00Z") }), { scanned: 1, created: 0, skipped: 1, errors: 0, incomplete: 0 });
     assert.deepEqual(records.map(row => row.type).sort(), ["faculty_upcoming_reminder", "upcoming_reminder"]);
-  } finally { Appointment.find = originalFind; Notification.create = originalCreate; User.findById = originalFindById; }
+  } finally { Appointment.updateOne = originalUpdate; Appointment.find = originalFind; Notification.create = originalCreate; User.findById = originalFindById; }
 });
 
 test("Faculty notification UI preserves shared read controls and validates deep links", async () => {

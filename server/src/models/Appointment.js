@@ -233,6 +233,9 @@ const appointmentSchema = new mongoose.Schema(
       // Written by the participant who disputes a report; only the Dean's review returns it.
       disputeReason: { type: String, maxlength: 500 },
     }, { _id: false }), select: false, default: undefined },
+    // The start time the last reminder was for. Users can delete their notifications, so
+    // those alone cannot show that a reminder already went out.
+    reminderSentFor: { type: Date, select: false },
     responseNote: { type: String, trim: true, maxlength: 500 },
     statusMigration: {
       version: String,
