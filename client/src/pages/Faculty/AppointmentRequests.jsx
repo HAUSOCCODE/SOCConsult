@@ -11,17 +11,14 @@ import { formatManilaDisplay } from "../../utils/formatDateTime";
 import { useToast } from "../../context/ToastContext";
 import { isRecoverableUiError, safeUiError } from "../../utils/safeUiErrors";
 
-import { getAppointmentStatusLabel } from "../../utils/appointmentStatus";
 
-const filters = ["Pending", "Reschedule Proposed", "Confirmed", "Rejected", "Cancelled", "Expired", "All"];
 const timestamp = value => value && Number.isFinite(new Date(value).getTime()) ? formatManilaDisplay(new Date(value), undefined, "timestamp") : "Not scheduled";
 
-export default function AppointmentRequests({ embedded = false, directOnly = false, initialAppointmentId = "", onDirectClose, onDirectDecision } = {}) {
+export default function AppointmentRequests({ directOnly = false, initialAppointmentId = "", onDirectClose, onDirectDecision } = {}) {
   const toast = useToast();
   const searchParams = new URLSearchParams(window.location?.search || "");
   const linkedAppointment = searchParams.getAll("appointment").length === 1 && /^[a-f\d]{24}$/i.test(searchParams.get("appointment") || "")
     ? searchParams.get("appointment") : "";
-  const [status, setStatus] = useState("Pending");
   const [page, setPage] = useState(1);
   const [revision, setRevision] = useState(0);
   const [list, setList] = useState({ loading: true });
@@ -42,11 +39,11 @@ export default function AppointmentRequests({ embedded = false, directOnly = fal
     const load = async () => {
       controller?.abort(); controller = new AbortController();
       const current = controller; listRequest.current = current;
-      // Refreshes of the same filter and page keep the current records on screen.
-      const view = `${status}:${page}`;
+      // Refreshes of the same page keep the current records on screen.
+      const view = page;
       setList(current => current.data && current.view === view ? current : { loading: true });
       try {
-        const data = await api(`/appointments/requests?status=${encodeURIComponent(status)}&page=${page}`, { signal: current.signal, cache: "no-store" });
+        const data = await api(`/appointments/requests?status=Pending&page=${page}`, { signal: current.signal, cache: "no-store" });
         if (!current.signal.aborted) {
           if (page > Math.max(1, data.pagination.totalPages)) setPage(Math.max(1, data.pagination.totalPages));
           else setList({ view, data });
@@ -58,7 +55,7 @@ export default function AppointmentRequests({ embedded = false, directOnly = fal
     const focus = () => { if (!busyRef.current) void load(); };
     window.addEventListener("focus", focus);
     return () => { controller?.abort(); window.removeEventListener("focus", focus); };
-  }, [status, page, revision]);
+  }, [page, revision]);
   const close = () => {
     if (busyRef.current) return;
     detailRequest.current?.abort(); setSelectedId(""); setDetail({}); setRejecting(false); setNote(""); setConfirming(false); setDecisionError("");
@@ -100,18 +97,10 @@ export default function AppointmentRequests({ embedded = false, directOnly = fal
   const pending = appointment?.status === "Pending" && appointment.initiatedByRole !== "faculty";
   return <div className={directOnly ? "contents" : "min-w-0 space-y-5"}>
     {!directOnly && <>
-    {!embedded && <header className="min-w-0"><p className="eyebrow">Faculty · Requests</p><h1 className="page-title mt-2">Appointment Requests</h1>
-    <p className="mt-2 text-sm leading-6 text-stone-600 sm:text-[15px]">Review your Student requests. Times are shown in Asia/Manila.</p></header>}
-    {!embedded && <label className="block max-w-xs text-sm font-semibold text-ink">Status
-      <select className="field mt-1" value={status} onChange={event => { close(); setStatus(event.target.value); setPage(1); }}>
-        {filters.map(value => <option key={value} value={value}>{getAppointmentStatusLabel(value)}</option>)}
-      </select>
-    </label>}
-    {status === "All" && <p className="text-sm text-stone-600">All includes attendance, finalized, and retained legacy records.</p>}
-    {status === "Pending" && <p className="text-sm text-stone-600">Earliest requested schedule first. Unscheduled requests appear last.</p>}
+    <p className="text-sm text-stone-600">Earliest requested schedule first. Unscheduled requests appear last.</p>
     {list.loading ? <Loading message="Loading consultation requests..." /> : list.error ? <ErrorState message={list.error} onRetry={() => setRevision(value => value + 1)} retryable={isRecoverableUiError(list.requestError)} /> : <>
       {list.stale && <StaleNotice />}
-      {!list.data?.requests.length ? <EmptyState title={status === "Pending" ? "No pending consultation requests." : "No appointment requests match this filter."} text="New matching requests will appear here." /> : <div className="grid min-w-0 gap-3 lg:grid-cols-2">
+      {!list.data?.requests.length ? <EmptyState title="No pending consultation requests." text="New matching requests will appear here." /> : <div className="grid min-w-0 gap-3 lg:grid-cols-2">
         {list.data.requests.map(request => <article key={request._id} className="surface-card space-y-2 p-4 text-sm text-stone-600 sm:p-5">
           <h2 className="break-words font-display text-lg font-semibold leading-snug tracking-[-0.02em] text-ink">{request.student.name}</h2>
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-gold-700">{request.initiatedByRole === "faculty" ? "Requested by You" : "Requested by Student"}</p>
@@ -131,7 +120,7 @@ export default function AppointmentRequests({ embedded = false, directOnly = fal
     </>}
     </>}
     {selectedId && !appointment && <RequestLoadingDialog loading={detail.loading} onClose={close} onRetry={() => void open(selectedId)} />}
-    {appointment && !legacyReview && <AppointmentRequestDetailsModal appointment={appointment} personalRequest onClose={close} actions={pending && <>
+    {appointment && !legacyReview && <AppointmentRequestDetailsModal appointment={appointment} onClose={close} actions={pending && <>
       {decisionError && <p role="alert" className="w-full rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{decisionError}</p>}
       {confirming && <p role="status" className="w-full text-sm font-medium text-ink">Confirm this request at its current schedule?</p>}
       {(confirming || rejecting) && <button className="btn-secondary" disabled={busy} onClick={() => { setConfirming(false); setRejecting(false); setDecisionError(""); }}>Back</button>}

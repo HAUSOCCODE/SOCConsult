@@ -92,7 +92,7 @@ export default function FacultyConsultationHistory() {
     </section>}
     {selected && detail.loading && <DetailState title="Loading consultation record..." onClose={closeDetails} />}
     {selected && detail.error && <DetailState title={detail.error} onClose={closeDetails} />}
-    {selected && detail.appointment && <FacultyAppointmentDetailsModal personal appointment={detail.appointment} onClose={closeDetails} />}
+    {selected && detail.appointment && <FacultyAppointmentDetailsModal appointment={detail.appointment} onClose={closeDetails} />}
   </div>;
 }
 

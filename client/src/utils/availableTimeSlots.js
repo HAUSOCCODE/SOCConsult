@@ -1,4 +1,3 @@
-export const EMPTY_TIME_SLOT = Object.freeze({ startTime: "", endTime: "" });
 export const MAX_AVAILABLE_TIME_SLOTS = 8;
 
 const TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/;

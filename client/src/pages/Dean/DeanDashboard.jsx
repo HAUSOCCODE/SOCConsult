@@ -1,7 +1,6 @@
 import { formatDateOnly } from "../../utils/formatDateTime";
 import { formatManilaDisplay } from "../../utils/formatDateTime";
 import ResponsiveTable from "../../components/ResponsiveTable";
-import AttendanceSummary from "../../components/appointments/AttendanceSummary";
 import { useEffect, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";

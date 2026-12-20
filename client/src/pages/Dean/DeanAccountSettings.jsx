@@ -10,6 +10,7 @@ import DeanPrivilegeTransfer from "./DeanPrivilegeTransfer";
 import { SecuritySettings } from "../../components/profile/ProfileForm";
 import ProfilePictureEditor from "../../components/profile/ProfilePictureEditor";
 import { StatusBadge } from "../../components/UI";
+import useUnsavedChanges from "../../hooks/useUnsavedChanges";
 import {
   formatPersonName,
   validatePersonNameFields,
@@ -106,6 +107,8 @@ export default function DeanAccountSettings() {
   const { pathname, search } = useLocation();
   const toast = useToast();
   const [form, setForm] = useState(() => profileValues(user));
+  const saved = profileValues(user);
+  useUnsavedChanges(editable.some(key => form[key] !== saved[key]));
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const pending = useRef(false);

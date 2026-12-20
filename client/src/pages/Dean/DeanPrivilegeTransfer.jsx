@@ -6,6 +6,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { deanUiError, isAbortError } from "../../utils/deanUiErrors";
 import { formatPersonName } from "../../utils/formatPersonName";
+import { forgetUnsavedChanges } from "../../hooks/useUnsavedChanges";
 
 const endpoint = "/dean/privilege-transfer";
 const feedback = code => deanUiError({ code }, "transfer");
@@ -85,6 +86,8 @@ export default function DeanPrivilegeTransfer() {
       });
       if (result.code !== "TRANSFER_COMPLETED") throw new Error("Unconfirmed transfer");
       toast.success("Dean privileges transferred. The incoming Dean can now sign in with their own credentials.", { duration: 8000 });
+      // This account is signed out now, so nothing on the page can be saved anymore.
+      forgetUnsavedChanges();
       startTransition(() => {
         clearSession();
         navigate(disposition === "Active" ? "/faculty/login" : "/dean/login", { replace: true });

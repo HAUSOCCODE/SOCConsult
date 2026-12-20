@@ -2,8 +2,6 @@ const clean = (value) =>
   typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
 const NAME_PATTERN = /^[\p{L}\p{M}]+(?:[\p{L}\p{M} .'’\-]*[\p{L}\p{M}.])?$/u;
 
-export const normalizeNamePart = clean;
-
 export function validatePersonNameFields(person = {}) {
   const values = {
     firstName: clean(person.firstName),

@@ -1,6 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { api } from "../../api/apiClient";
 import { EmptyState, ErrorState, Loading, StaleNotice, StatusBadge } from "../UI";
@@ -29,12 +27,10 @@ const tabs = [
 const proposalTime = appointment => appointment?.proposedAt ||
   appointment?.statusHistory?.filter(entry => entry.newStatus === "Reschedule Proposed").at(-1)?.changedAt;
 export default function FacultyConsultationsView({ detailOnly = false, selection, onChanged, onDetailClose } = {}) {
-  const { user } = useAuth();
   const toast = useToast();
   const searchParams = new URLSearchParams(window.location?.search || "");
   const linkedAppointment = searchParams.getAll("appointment").length === 1 && /^[a-f\d]{24}$/i.test(searchParams.get("appointment") || "")
     ? searchParams.get("appointment") : "";
-  const base = user.role === "dean" ? "/dean/faculty" : "/faculty";
   const [section, setSection] = useState(tabs.find(tab => tab.id === searchParams.get("tab"))?.section || "All"), [page, setPage] = useState(1), [revision, setRevision] = useState(0);
   const [list, setList] = useState({ loading: true }), [detail, setDetail] = useState(null), [selected, setSelected] = useState("");
   const [proposing, setProposing] = useState(false), [cancelling, setCancelling] = useState(false), [reason, setReason] = useState(""), [busy, setBusy] = useState(false), [actionError, setActionError] = useState("");
@@ -134,10 +130,8 @@ export default function FacultyConsultationsView({ detailOnly = false, selection
     <header className="flex flex-wrap items-start justify-between gap-4"><div className="min-w-0"><p className="eyebrow">Faculty · Consultations</p><h1 className="page-title mt-2">Consultations / Requests</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-stone-600 sm:text-[15px]">Manage your consultation requests, upcoming appointments, and scheduling responses.</p></div><button type="button" className="btn-primary" onClick={() => setRequesting(true)}>Request Consultation</button></header>
     <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 xl:grid-cols-3" role="tablist" aria-label="Consultation sections" onKeyDown={moveBetweenTabs}>{tabs.map(tab => <button type="button" role="tab" key={tab.section} aria-selected={section === tab.section} tabIndex={section === tab.section ? 0 : -1} className={`flex min-h-11 min-w-0 items-center rounded-md border px-3 py-2.5 text-left text-sm font-semibold transition-colors ${section === tab.section ? "border-maroon-200 bg-maroon-50 text-maroon-800" : "border-line bg-white text-stone-700 hover:border-maroon-200 hover:text-maroon-800"}`} onClick={() => openTab(tab)}>{tab.label}</button>)}</div>
     <h2 className="section-title">{tabs.find(tab => tab.section === section)?.label || section}</h2>
-    {section === "Recently Finalized" && <p className="text-sm text-stone-600">Latest 20 finalized records. <Link className="font-semibold text-maroon-800 underline hover:text-maroon-700" to={`${base}/history`}>Full Consultation History</Link></p>}
-    {section === "Compatibility" && <p className="text-sm text-stone-600">Latest 20 historical or malformed records requiring review. Read-only; retired statuses are historical labels.</p>}
     {section === "Awaiting Attendance Update" && <p className="text-sm text-stone-600">Submit your attendance response from the consultation details. Responses are accepted once and cannot be edited.</p>}
-    {section === "Incoming Requests" ? <AppointmentRequests embedded /> : list.loading ? <Loading message="Loading your consultations..." /> : list.error ? <ErrorState message={list.error} onRetry={() => setRevision(v => v + 1)} retryable={isRecoverableUiError(list.requestError)} /> : <>
+    {section === "Incoming Requests" ? <AppointmentRequests /> : list.loading ? <Loading message="Loading your consultations..." /> : list.error ? <ErrorState message={list.error} onRetry={() => setRevision(v => v + 1)} retryable={isRecoverableUiError(list.requestError)} /> : <>
       {list.stale && <StaleNotice />}
       {!list.data.appointments.length ? <EmptyState title={current.empty} text={current.text} /> : <div className="grid min-w-0 gap-3 lg:grid-cols-2">{list.data.appointments.map(row => {
         const ended = Number.isFinite(new Date(row.endAt).getTime()) && new Date(row.endAt).getTime() <= Date.now();
@@ -146,11 +140,11 @@ export default function FacultyConsultationsView({ detailOnly = false, selection
         const awaitingOtherReporter = initiatorWorkflow && row.initiatedByRole !== "faculty" && ended && ["Confirmed", "Awaiting Attendance Update"].includes(row.status);
         return <article key={row._id} className="surface-card space-y-2 p-4 sm:p-5"><h3 className="break-words font-display text-lg font-semibold leading-snug tracking-[-0.02em] text-ink">{row.student?.name}</h3><p className="text-xs font-semibold uppercase tracking-[0.12em] text-gold-700">{row.initiatedByRole === "faculty" ? "Requested by You" : "Requested by Student"}</p><StatusBadge appointment status={row.status} /><p className="break-words font-medium text-ink">{row.subject || "Consultation"}</p><p className="text-sm text-stone-600">{row.startAt ? `${consultationTime(row.startAt)} - ${consultationTime(row.endAt)}` : row.requestedConsultationDate ? `Requested date: ${requestedDateLabel(row.requestedConsultationDate)}${row.requestedConsultationTime ? ` · Preferred time: ${preferredTimeLabel(row.requestedConsultationTime)}` : ""}` : "Not scheduled"}</p><p className="text-sm text-stone-600">{row.consultationMode}</p><div className="flex flex-wrap gap-2 border-t border-line pt-3"><button type="button" className="btn-secondary" onClick={e => open(row._id, e.currentTarget)}>View Details</button>{canReportOutcome && <button type="button" className="btn-primary" onClick={e => open(row._id, e.currentTarget)}>Report Outcome</button>}{awaitingOtherReporter && <p className="self-center text-sm font-semibold text-stone-600">Awaiting Student Outcome Report</p>}</div></article>;
       })}</div>}
-      {!["Recently Finalized", "Compatibility"].includes(section) && list.data.pagination.total > 0 && <Pagination card currentPage={page} totalItems={list.data.pagination.total} itemsPerPage={list.data.pagination.limit} itemLabel="consultations" onPageChange={setPage} />}
+      {list.data.pagination.total > 0 && <Pagination card currentPage={page} totalItems={list.data.pagination.total} itemsPerPage={list.data.pagination.limit} itemLabel="consultations" onPageChange={setPage} />}
     </>}
     </>}
     {selected && !a && <DetailLoadingDialog onClose={close} opener={opener.current}>{detail?.loading ? "Loading consultation details..." : <><p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-red-700">{detail?.error}</p><button type="button" className="btn-secondary" onClick={() => open(selected)}>Retry details</button></>}<button type="button" className="btn-secondary" onClick={close}>Close details</button></DetailLoadingDialog>}
-    {a && <FacultyAppointmentDetailsModal appointment={a} personal opener={opener.current} onClose={close} onAttendanceSubmitted={async () => { setRevision(v => v + 1); onChanged?.(); await open(selected); }}>
+    {a && <FacultyAppointmentDetailsModal appointment={a} opener={opener.current} onClose={close} onAttendanceSubmitted={async () => { setRevision(v => v + 1); onChanged?.(); await open(selected); }}>
       <div className="flex flex-wrap gap-3">
         {a.status === "Pending" && (a.actions.confirm || a.actions.reject || a.actions.propose) && <button type="button" className="btn-secondary" onClick={() => openDirectReview(a._id)}>Review Request Decisions</button>}
         {a.status === "Confirmed" && a.actions.propose && <button type="button" className="btn-secondary" onClick={() => setProposing(true)}>Propose reschedule</button>}
@@ -163,7 +157,7 @@ export default function FacultyConsultationsView({ detailOnly = false, selection
     <ConfirmDialog open={cancelling} title="Cancel consultation" message="Cancel this consultation?" inputLabel="Cancellation reason (required, up to 500 characters)" inputRequired inputError={reasonError} inputMaxLength={500} inputValue={reason} onInputChange={value => { setReason(value); setReasonError(""); }} confirmLabel="Cancel consultation" loadingLabel="Cancelling..." loading={busy} onCancel={() => !busyRef.current && setCancelling(false)} onConfirm={cancel} />
     <FacultyConsultationRequestModal open={requesting} onClose={() => setRequesting(false)} onSuccess={async () => { setRevision(v => v + 1); openTab(tabs.find(tab => tab.id === "sent")); }} />
     <ConfirmDialog open={Boolean(proposalDecision)} variant={proposalDecision === "accept" ? "primary" : "danger"} title={`${proposalDecision === "accept" ? "Accept" : "Reject"} Student proposal`} message={`${proposalDecision === "accept" ? "Accept" : "Reject"} the Student's proposed schedule?`} supportingText={proposalDecision === "reject" ? "The consultation goes back to Pending, even if it was confirmed before." : undefined} confirmLabel={`${proposalDecision === "accept" ? "Accept" : "Reject"} Proposal`} loading={busy} loadingLabel="Saving..." onCancel={() => !busyRef.current && setProposalDecision("")} onConfirm={respondToStudentProposal} />
-    {directReviewId && <AppointmentRequests embedded directOnly initialAppointmentId={directReviewId}
+    {directReviewId && <AppointmentRequests directOnly initialAppointmentId={directReviewId}
       onDirectClose={() => { const id = directReviewId; setDirectReviewId(""); setRevision(value => value + 1); void open(id); }}
       onDirectDecision={() => { setRevision(value => value + 1); onChanged?.(); }} />}
   </div>;

@@ -35,7 +35,6 @@ const FacultyNotifications = lazyPage(() => import("./pages/Faculty/FacultyNotif
 const FacultyAccountSettings = lazyPage(() => import("./pages/Faculty/FacultyAccountSettings"));
 const FacultyAvailabilityCalendar = lazyPage(() => import("./pages/Faculty/FacultyAvailabilityCalendar"));
 const FindStudent = lazyPage(() => import("./pages/Faculty/FindStudent"));
-const DeferredFeaturePage = lazyPage(() => import("./pages/Dean/DeferredFeaturePage"));
 const DeanDashboard = lazyPage(() => import("./pages/Dean/DeanDashboard"));
 const UserManagement = lazyPage(() => import("./pages/Dean/UserManagement"));
 const ConsultationMonitoring = lazyPage(() => import("./pages/Dean/ConsultationMonitoring"));

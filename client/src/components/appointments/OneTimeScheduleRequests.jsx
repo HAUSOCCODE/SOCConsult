@@ -1,10 +1,8 @@
 import useDialogFocus from "../../hooks/useDialogFocus";
 import useUnsavedChanges, { leaveForm } from "../../hooks/useUnsavedChanges";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { api } from "../../api/apiClient";
-import { StatusBadge } from "../UI";
-import AppointmentRequestDetailsModal from "./AppointmentRequestDetailsModal";
 import { useToast } from "../../context/ToastContext";
 import { formatPersonName } from "../../utils/formatPersonName";
 import { formatDateOnly, manilaInputParts } from "../../utils/formatDateTime";
@@ -60,38 +58,18 @@ const displayTime = value => value ? new Date(`2000-01-01T${value}:00+08:00`).to
 
 export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDecided, onConflict } = {}) {
   const toast = useToast();
-  const [requests, setRequests] = useState([]);
   const [selected, setSelected] = useState(reviewRequest || null);
-  const [details, setDetails] = useState(null);
   const [form, setForm] = useState(formFor(reviewRequest));
   const [reviewAction, setReviewAction] = useState("approve");
   const [decisionError, setDecisionError] = useState("");
   const [busy, setBusy] = useState(false);
-  const reviewButtonRef = useRef(null);
   const reviewDialogRef = useRef(null);
   const busyRef = useRef(false);
   busyRef.current = busy;
   const closeReview = () => { setSelected(null); setDecisionError(""); onClose?.(); };
   const unchanged = formFor(selected);
   useUnsavedChanges(Boolean(selected) && Object.keys(form).some(key => form[key] !== unchanged[key]));
-  const load = () =>
-    api("/schedule-requests/mine")
-      .then((data) => setRequests(data.requests || []))
-      .catch(() => toast.error("Unable to load schedule requests."));
-  useEffect(() => {
-    if (reviewRequest) return;
-    void load();
-    const timer = window.setInterval(load, 20000);
-    return () => window.clearInterval(timer);
-  }, []);
-  useDialogFocus(reviewDialogRef, { open: Boolean(selected), busy, onClose: () => { if (!busyRef.current) leaveForm(closeReview); }, restoreTarget: reviewButtonRef.current });
-  const choose = (request, opener) => {
-    reviewButtonRef.current = opener;
-    setSelected(request);
-    setDecisionError("");
-    setForm(formFor(request));
-    setReviewAction("approve");
-  };
+  useDialogFocus(reviewDialogRef, { open: Boolean(selected), busy, onClose: () => { if (!busyRef.current) leaveForm(closeReview); } });
   const decide = async (decision) => {
     if (!selected || busyRef.current) return;
     busyRef.current = true;
@@ -140,20 +118,18 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
           meetingLink: form.meetingLink,
         };
       }
-      const data = decision === "reschedule"
-        ? await api(`/faculty/appointments/${selected._id}/reschedule`, { method: "PATCH", body: JSON.stringify({
+      if (decision === "reschedule") await api(`/faculty/appointments/${selected._id}/reschedule`, { method: "PATCH", body: JSON.stringify({
           consultationDate: form.date, startTime: form.time, duration: Number(form.durationMinutes), mode: form.mode,
           location: form.location, meetingPlatform: form.meetingPlatform, meetingLink: form.meetingLink,
           reason: form.reason.trim(), expectedVersion: selected.__v,
-        }) })
-        : await api(`/schedule-requests/${selected._id}/approve`, {
+        }) });
+      else await api(`/schedule-requests/${selected._id}/approve`, {
           method: "PUT", body: JSON.stringify({ ...body, expectedVersion: selected.__v }),
         });
       toast.success(decision === "approve" ? "Consultation approved and scheduled successfully."
         : "Reschedule proposal sent to the Student successfully.");
       closeReview();
-      if (reviewRequest) onDecided?.();
-      else await load();
+      onDecided?.();
     } catch (error) {
       const message = error?.status ? actionError(error, decision === "reschedule" ? "approve" : decision)
         : error?.message === "Reload request details." ? "Reload request details before deciding." : actionError(error, decision);
@@ -168,63 +144,6 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
 
   return (
     <section className="w-full max-w-none space-y-3">
-      {!reviewRequest && <>
-      <div>
-        <h2 className="text-lg font-display font-semibold tracking-[-0.02em] text-ink">
-          Requests for a Schedule
-        </h2>
-        <p className="mt-1 text-sm text-stone-500">
-          Students here have not chosen a published schedule. Approve with a
-          one-time consultation time or reject.
-        </p>
-      </div>
-      <div className="min-w-0 space-y-3">
-        {requests.length === 0 ? (
-          <p className="rounded-[10px] border border-line bg-white p-4 text-sm text-stone-500">
-            No pending schedule requests.
-          </p>
-        ) : (
-          requests.map((request) => (
-            <article
-              key={request._id}
-              className="surface-card p-4 sm:p-5"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h3 className="font-display font-semibold tracking-[-0.02em] text-ink">
-                    {request.subject}
-                  </h3>
-                  <p className="mt-1 text-sm text-stone-700">
-                    {formatPersonName(request.student?.name)} ·{" "}
-                    {request.estimatedDurationMinutes} minutes
-                  </p>
-                  <p className="mt-1 text-sm text-stone-600">
-                    {request.reason}
-                  </p>
-                </div>
-                <StatusBadge appointment status={request.status} allowWrap />
-              </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => setDetails(request)}
-                >
-                  View Details
-                </button>
-                <button
-                  type="button"
-                  className="btn-primary"
-                  onClick={(event) => choose(request, event.currentTarget)}
-                >
-                  Review Request
-                </button>
-              </div>
-            </article>
-          ))
-        )}
-      </div>
-      </>}
       {selected &&
         createPortal(
           <div
@@ -396,12 +315,6 @@ export default function OneTimeScheduleRequests({ reviewRequest, onClose, onDeci
           </div>,
           document.body,
         )}
-      {details && (
-        <AppointmentRequestDetailsModal
-          appointment={details}
-          onClose={() => setDetails(null)}
-        />
-      )}
     </section>
   );
 }

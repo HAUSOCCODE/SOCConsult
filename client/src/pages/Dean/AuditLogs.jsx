@@ -246,7 +246,7 @@ export default function AuditLogs() {
         ? `Download started. Only the newest ${EXPORT_LIMIT.toLocaleString("en-US")} records are in the file. Choose a shorter date range to export the older ones.`
         : "Audit export generated; download started.");
       URL.revokeObjectURL(url);
-    } catch (error) {
+    } catch {
       if (!controller.signal.aborted) setExportError("Unable to generate the audit export. Check the filters and try again.");
     } finally {
       exportPending.current = false;
@@ -267,7 +267,7 @@ export default function AuditLogs() {
         </p>
       </header>
       <ManagementAuditFeed />
-      {exporting && <p role="status" className="text-sm text-stone-600">Generating audit export?</p>}
+      {exporting && <p role="status" className="text-sm text-stone-600">Generating audit export…</p>}
       {exportMessage && <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">{exportMessage}</p>}
       {exportError && <p id="audit-export-error" role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{exportError}</p>}
       <section className="surface-card p-3 sm:p-4">

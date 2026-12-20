@@ -5,7 +5,6 @@ import { useRef } from "react";
 import { createPortal } from "react-dom";
 import { StatusBadge } from "../UI";
 import SupportingDocumentViewer from "./SupportingDocumentViewer";
-import OnlineMeetingDetails from "./OnlineMeetingDetails";
 import { formatPersonName } from "../../utils/formatPersonName";
 import RequestedAvailability from "./RequestedAvailability";
 import { REQUEST_TIMEOUT_EXPLANATION } from "../../utils/appointmentStatus";
@@ -23,7 +22,6 @@ const time = (value) =>
 export default function AppointmentRequestDetailsModal({
   appointment,
   onClose,
-  personalRequest = false,
   actions,
 }) {
   const dialogRef = useRef(null);
@@ -86,25 +84,9 @@ export default function AppointmentRequestDetailsModal({
                 label="Full Name"
                 value={formatPersonName(appointment.student?.name)}
               />
-              {!personalRequest && <>
-              <Detail
-                label="Official Student Email"
-                value={appointment.student?.email}
-                breakAll
-              />
-              <Detail
-                label="Student ID"
-                value={appointment.student?.studentId}
-              />
-              <Detail label="Program" value={appointment.student?.program} />
-              <Detail
-                label="Year Level"
-                value={appointment.yearLevel || appointment.student?.yearLevel}
-              />
-              </>}
             </DetailSection>
             <DetailSection title="Consultation Information">
-              <Detail label={personalRequest ? "Subject / Course" : "Subject / Topic"} value={appointment.subject} />
+              <Detail label="Subject / Course" value={appointment.subject} />
               {appointment.estimatedDurationMinutes && <Detail
                 label="Estimated Consultation Time"
                 value={
@@ -114,7 +96,7 @@ export default function AppointmentRequestDetailsModal({
                 }
               />}
               <Detail
-                label={personalRequest ? "Consultation Concern" : "Reason for Consultation"}
+                label="Consultation Concern"
                 value={appointment.reason}
                 wide
                 breakAnywhere
@@ -142,17 +124,11 @@ export default function AppointmentRequestDetailsModal({
             </DetailSection>
           </div>
 
-          {!personalRequest && <OnlineMeetingDetails
-            appointment={appointment}
-            allowLink
-            emptyLinkText="Meeting link not provided."
-          />}
-
           <DetailSection title="Supporting Documents">
             <div className="sm:col-span-2">
               <SupportingDocumentViewer
                 appointment={appointment}
-                personalRequest={personalRequest}
+                personalRequest
                 wrapFileNames
               />
             </div>

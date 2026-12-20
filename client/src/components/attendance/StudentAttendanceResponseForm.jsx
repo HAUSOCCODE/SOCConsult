@@ -11,8 +11,6 @@ const OUTCOMES = [
 ];
 
 export const ATTENDANCE_REASON_LIMIT = 500;
-export const ATTENDANCE_NOTICE =
-  "The original consultation requester records the outcome. The other participant does not need to submit a second response.";
 
 export default function StudentAttendanceResponseForm({ onSubmit, allowProof = false }) {
   const toast = useToast();

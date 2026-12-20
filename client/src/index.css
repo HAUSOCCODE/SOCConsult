@@ -164,9 +164,6 @@ body,
   .btn-danger-action-sm {
     @apply inline-flex min-h-[30px] max-w-full items-center justify-center gap-1 whitespace-nowrap rounded-md border border-red-200 bg-white px-2 text-center text-xs font-semibold leading-none text-red-700 transition-colors hover:border-red-300 hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-100 disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-11 [@media(pointer:coarse)]:min-h-11;
   }
-  .btn-table-primary {
-    @apply inline-flex min-h-[30px] max-w-full items-center justify-center gap-1 whitespace-nowrap rounded-md border border-maroon-800 bg-maroon-800 px-2.5 text-center text-xs font-semibold leading-none text-white transition-colors hover:border-maroon-700 hover:bg-maroon-700 focus-visible:ring-2 focus-visible:ring-maroon-200 disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-11 [@media(pointer:coarse)]:min-h-11;
-  }
   .field {
     @apply w-full min-w-0 max-w-full rounded-md border border-line bg-white px-4 py-3 text-base font-normal text-ink shadow-[0_1px_2px_rgba(26,7,9,0.04)] outline-none transition duration-200 placeholder:text-stone-500 md:text-sm hover:border-stone-300 focus:border-maroon-700 focus:ring-4 focus:ring-maroon-100 disabled:cursor-not-allowed disabled:bg-cream disabled:text-stone-500;
   }
@@ -183,17 +180,11 @@ body,
   .panel {
     @apply w-full min-w-0 max-w-full rounded-[10px] border border-line bg-white p-4 shadow-[0_1px_2px_rgba(26,7,9,0.04)] sm:p-6;
   }
-  .responsive-table-shell {
-    @apply w-full min-w-0 max-w-full rounded-t-[10px] border border-line bg-white shadow-[0_1px_2px_rgba(26,7,9,0.04)];
-  }
   .responsive-table-scroll {
     @apply w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain;
   }
   .responsive-table {
     @apply w-full table-fixed text-left;
-  }
-  .table-action-group {
-    @apply flex min-w-0 items-center gap-1.5;
   }
   /* Page heading pair, same as the landing's SectionHeading: a small gold
      uppercase eyebrow, then an Inter Tight title with tight tracking. */
@@ -332,18 +323,6 @@ body,
 .student-history {
   container-type: inline-size;
 }
-.consultation-history-table {
-  display: none;
-}
-.consultation-history-cards {
-  display: grid;
-}
-.appointment-schedule-list {
-  container-type: inline-size;
-}
-.faculty-calendar-page {
-  container-type: inline-size;
-}
 .faculty-calendar-layout {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -352,82 +331,6 @@ body,
     grid-template-columns: minmax(0, 2.2fr) minmax(18rem, 0.8fr);
     align-items: start;
   }
-}
-.appointment-schedule-card {
-  grid-template-columns: minmax(0, 1fr);
-  overflow: hidden;
-}
-@container (min-width: 760px) {
-  .appointment-schedule-card {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .appointment-schedule-info {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  .appointment-schedule-action {
-    grid-column: 2;
-    grid-row: 1;
-    border-bottom: 1px solid #e8ddd3;
-  }
-  .appointment-schedule-status {
-    grid-column: 1;
-    grid-row: 2;
-    border-right: 1px solid #e8ddd3;
-    border-bottom: 0;
-  }
-  .appointment-schedule-time {
-    grid-column: 2;
-    grid-row: 2;
-    min-width: 31rem;
-    border-bottom: 0;
-  }
-}
-@container (min-width: 1060px) {
-  .appointment-schedule-card {
-    grid-template-columns:
-      minmax(15rem, 1.25fr) minmax(14rem, 0.9fr)
-      minmax(25rem, 1.5fr) auto;
-  }
-  .appointment-schedule-info,
-  .appointment-schedule-status,
-  .appointment-schedule-time,
-  .appointment-schedule-action {
-    grid-row: 1;
-    border-bottom: 0;
-  }
-  .appointment-schedule-info {
-    grid-column: 1;
-    border-right: 1px solid #e8ddd3;
-  }
-  .appointment-schedule-status {
-    grid-column: 2;
-  }
-  .appointment-schedule-time {
-    grid-column: 3;
-    min-width: 0;
-    border-left: 1px solid #e8ddd3;
-  }
-  .appointment-schedule-action {
-    grid-column: 4;
-  }
-}
-.consultation-history-pagination > div {
-  padding-right: 5rem;
-}
-.student-consultation-history-table th,
-.student-consultation-history-table td {
-  padding-left: 0.75rem;
-  padding-right: 0.75rem;
-}
-.student-history-table-actions {
-  gap: 0.375rem;
-}
-.student-history-table-actions .btn-action-sm,
-.student-history-table-actions .btn-table-primary {
-  padding-left: 0.375rem;
-  padding-right: 0.375rem;
-  font-size: 0.75rem;
 }
 @container (min-width: 920px) {
   .student-notifications-heading {
@@ -449,57 +352,6 @@ body,
   }
   .student-notifications-cards {
     display: none;
-  }
-}
-@container (min-width: 900px) {
-  .student-history-toolbar {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .student-history-filters {
-    display: flex;
-    flex-wrap: nowrap;
-    column-gap: 0.25rem;
-  }
-  .student-history-sort {
-    margin-left: auto;
-  }
-}
-@container (min-width: 920px) {
-  .consultation-history-table {
-    display: block;
-  }
-  .consultation-history-cards {
-    display: none;
-  }
-  .consultation-history-pagination {
-    border-top-width: 0;
-    border-top-left-radius: 0;
-    border-top-right-radius: 0;
-  }
-}
-@container (min-width: 1100px) {
-  .student-consultation-history-table th,
-  .student-consultation-history-table td {
-    padding-left: 1rem;
-    padding-right: 1rem;
-  }
-  .student-history-table-actions {
-    gap: 0.5rem;
-  }
-  .student-history-table-actions .btn-action-sm,
-  .student-history-table-actions .btn-table-primary {
-    padding-left: 0.5rem;
-    padding-right: 0.5rem;
-    font-size: 0.75rem;
-  }
-}
-@container (min-width: 1200px) {
-  .student-consultation-history-table th,
-  .student-consultation-history-table td {
-    padding-left: 1.25rem;
-    padding-right: 1.25rem;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

@@ -6,6 +6,7 @@ import { manilaInputNow } from "../../utils/formatDateTime";
 import { useToast } from "../../context/ToastContext";
 import AvailableTimeSlots from "./AvailableTimeSlots";
 import { validateAvailableTimeSlots } from "../../utils/availableTimeSlots";
+import useUnsavedChanges, { leaveForm } from "../../hooks/useUnsavedChanges";
 
 const initial = { studentId: "", subject: "", reason: "", startAt: "", endAt: "", availableTimeSlots: [{ startTime: "", endTime: "" }], mode: "Face-to-Face", location: "", meetingPlatform: "", meetingLink: "" };
 const timestamp = value => value ? `${value}:00+08:00` : "";
@@ -20,7 +21,7 @@ const scheduleError = ({ startAt, endAt }) => {
   if (end <= start) return "The proposed end must be after the start.";
   return "";
 };
-export default function FacultyConsultationRequestModal({ open, onClose, onSuccess, opener, initialStudent }) {
+export default function FacultyConsultationRequestModal({ open, onClose, onSuccess, initialStudent }) {
   const toast = useToast();
   const [form, setForm] = useState(initial), [query, setQuery] = useState(""), [students, setStudents] = useState([]);
   const [searching, setSearching] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState("");
@@ -29,12 +30,14 @@ export default function FacultyConsultationRequestModal({ open, onClose, onSucce
   const formId = useId();
   useEffect(() => {
     if (open && initialStudent?.id) {
-      // A draft stays with the Student it was written for.
+      // A request never shows up for another Student than the one it was written for.
       setForm(current => current.studentId === initialStudent.id ? current : { ...initial, studentId: initialStudent.id });
       setError(""); setSlotErrors([]);
       setStudents([initialStudent]); setQuery(initialStudent.name || "");
     }
   }, [open, initialStudent]);
+  const unchanged = { ...initial, studentId: initialStudent?.id || "" };
+  useUnsavedChanges(open && JSON.stringify(form) !== JSON.stringify(unchanged));
   const change = (key, value) => setForm(current => ({ ...current, [key]: value }));
   const search = async () => {
     if (query.trim().length < 2 || searching) return;
@@ -60,7 +63,7 @@ export default function FacultyConsultationRequestModal({ open, onClose, onSucce
     finally { inFlight.current = false; setBusy(false); }
   };
   if (!open) return null;
-  const close = () => !inFlight.current && onClose();
+  const close = () => { if (!inFlight.current) leaveForm(() => { setForm(initial); setError(""); setSlotErrors([]); onClose(); }); };
   return <Modal onClose={close} title="Request Consultation" busy={busy} maxWidth="2xl" actions={<><button type="button" className="btn-secondary" disabled={busy} onClick={close}>Cancel</button><button type="submit" form={formId} className="btn-primary" disabled={busy || !form.studentId}>{busy ? "Sending..." : "Send Consultation Request"}</button></>}>
     <form id={formId} className="space-y-4" onSubmit={submit}>
       <fieldset className="space-y-2"><legend className="text-sm font-semibold text-ink">Selected Student</legend>{!initialStudent && <div className="flex flex-col gap-2 sm:flex-row"><label className="min-w-0 flex-1 text-sm font-semibold text-ink">Name or institutional ID<input className="field mt-1 w-full" value={query} onChange={event => setQuery(event.target.value)} /></label><button type="button" className="btn-secondary self-end" disabled={searching || query.trim().length < 2} onClick={search}>{searching ? "Searching..." : "Search"}</button></div>}

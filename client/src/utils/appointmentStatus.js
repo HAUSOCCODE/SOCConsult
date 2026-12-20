@@ -52,9 +52,6 @@ export const getAppointmentStatusMeta = (status) =>
 export const getAppointmentDisplayStatus = (appointment) =>
   getAppointmentStatusMeta(appointment?.status).label;
 
-export const isAwaitingFacultyUpdate = (appointment) =>
-  appointment?.status === "Awaiting Attendance Update";
-
 export const canStudentCancelAppointment = (appointment, now = new Date()) => {
   if (!STUDENT_CANCELLABLE_STATUSES.includes(appointment?.status)) return false;
   if (appointment.bookingMethod === "schedule_request" && appointment.startAt == null &&
